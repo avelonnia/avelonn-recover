@@ -6,13 +6,32 @@ import {
 } from '@/components/dashboard/DashboardClient';
 import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
+import { buildDemoDataset } from '@/lib/demo-data';
 import { todayInTimezoneISO } from '@/lib/billing/dates';
 import type { ContactRow, PlaybookRow, ReceivableRow, ReminderLogRow } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
-  const { workspace, userEmail } = await requireWorkspaceContext();
+  const { workspace, userEmail, isDemo } = await requireWorkspaceContext();
+
+  if (isDemo) {
+    const demo = buildDemoDataset(userEmail, workspace.company_name);
+    return (
+      <AppShell workspace={workspace} userEmail={userEmail} isDemo>
+        <DashboardClient
+          workspace={workspace}
+          isDemo
+          todayISO={demo.todayISO}
+          playbooks={demo.playbooks}
+          receivables={demo.receivables}
+          draftLogs={demo.draftLogs}
+          problemLogsByReceivable={demo.problemLogsByReceivable}
+        />
+      </AppShell>
+    );
+  }
+
   const supabase = await createClient();
 
   const [{ data: playbooks }, { data: receivablesRaw }, { data: logsRaw }] = await Promise.all([

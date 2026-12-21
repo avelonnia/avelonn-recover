@@ -1,12 +1,21 @@
 'use client';
 
 import { useState } from 'react';
-import { Save, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { Save, Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { PLAYBOOK_LABELS } from '@/lib/i18n';
 import type { AutomationMode, PlaybookRow } from '@/lib/types';
 
-export function PlaybooksClient({ initialPlaybooks }: { initialPlaybooks: PlaybookRow[] }) {
+export function PlaybooksClient({
+  initialPlaybooks,
+  planTier = 'TRIAL',
+  isDemo = false,
+}: {
+  initialPlaybooks: PlaybookRow[];
+  planTier?: 'TRIAL' | 'SOLO' | 'PRO';
+  isDemo?: boolean;
+}) {
   const [playbooks, setPlaybooks] = useState<PlaybookRow[]>(initialPlaybooks);
   const [savingId, setSavingId] = useState<string | null>(null);
 
@@ -15,6 +24,10 @@ export function PlaybooksClient({ initialPlaybooks }: { initialPlaybooks: Playbo
   };
 
   const handleSave = async (pb: PlaybookRow) => {
+    if (isDemo) {
+      toast.success(`Playbook « ${pb.name} » mis à jour (Mode Essai).`);
+      return;
+    }
     setSavingId(pb.id);
     try {
       const res = await fetch('/api/playbooks', {
@@ -123,6 +136,18 @@ export function PlaybooksClient({ initialPlaybooks }: { initialPlaybooks: Playbo
                     />
                   </div>
                 </div>
+
+                {planTier === 'TRIAL' && pb.automation_mode === 'AUTO' && (
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-avelonn-violet/30 bg-avelonn-violet-soft/60 px-3 py-2 text-xs text-avelonn-violet-deep">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                      L’envoi 100 % automatique est inclus dès Solo (29 €/mois).
+                    </span>
+                    <Link href="/checkout?plan=SOLO" className="shrink-0 font-bold underline">
+                      Passer à Solo
+                    </Link>
+                  </div>
+                )}
 
                 <div className="space-y-2 pt-1 text-xs">
                   <label className="flex items-center gap-2 text-text-primary">

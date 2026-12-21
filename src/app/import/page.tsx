@@ -6,7 +6,21 @@ import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
 export const dynamic = 'force-dynamic';
 
 export default async function ImportPage() {
-  const { workspace, userEmail } = await requireWorkspaceContext();
+  const { workspace, userEmail, isDemo } = await requireWorkspaceContext();
+
+  if (isDemo) {
+    return (
+      <AppShell workspace={workspace} userEmail={userEmail} isDemo>
+        <ImportClient
+          defaultCurrency={workspace.reporting_currency}
+          defaultLocale={workspace.default_locale}
+          savedCsvMapping={null}
+          isDemo
+        />
+      </AppShell>
+    );
+  }
+
   const supabase = await createClient();
 
   const { data: csvProfile } = await supabase

@@ -16,17 +16,19 @@ import {
   LogOut,
   Zap,
   ShieldCheck,
+  CreditCard,
 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
+import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
 import type { WorkspaceRow } from '@/lib/types';
 
 interface AppShellProps {
   workspace: WorkspaceRow;
   userEmail: string;
+  isDemo?: boolean;
   children: React.ReactNode;
 }
 
-export function AppShell({ workspace, userEmail, children }: AppShellProps) {
+export function AppShell({ workspace, userEmail, isDemo = false, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -74,8 +76,12 @@ export function AppShell({ workspace, userEmail, children }: AppShellProps) {
   ];
 
   const handleSignOut = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    if (isDemo) {
+      await fetch('/api/demo/exit', { method: 'POST' });
+    } else if (isSupabaseClientConfigured()) {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    }
     router.push('/login');
     router.refresh();
   };
@@ -86,7 +92,7 @@ export function AppShell({ workspace, userEmail, children }: AppShellProps) {
         <Link
           href="/dashboard"
           onClick={() => setMobileOpen(false)}
-          className="mb-6 flex items-center gap-2.5 px-2 py-1"
+          className="mb-5 flex items-center gap-2.5 px-2 py-1"
         >
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-avelonn-violet text-white shadow-sm">
             <Zap className="h-4 w-4" />
@@ -171,6 +177,28 @@ export function AppShell({ workspace, userEmail, children }: AppShellProps) {
       </div>
 
       <div className="space-y-3 border-t border-border-subtle pt-4">
+        {(workspace.plan_tier === 'TRIAL' || isDemo) && (
+          <div className="rounded-2xl border border-avelonn-violet/25 bg-avelonn-violet-soft/60 p-3">
+            <div className="flex items-center justify-between text-xs font-bold text-avelonn-violet-deep">
+              <span>{isDemo ? 'Mode Essai Libre' : 'Essai gratuit · 14 j'}</span>
+              <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-avelonn-violet">
+                TRIAL
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] leading-snug text-text-secondary">
+              Passez à Solo (29 €/mois) ou Pro (79 €/mois) pour l’envoi illimité.
+            </p>
+            <Link
+              href="/checkout?plan=SOLO"
+              onClick={() => setMobileOpen(false)}
+              className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-full bg-avelonn-ink px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-avelonn-violet"
+            >
+              <CreditCard className="h-3.5 w-3.5" />
+              Passer à Solo / Pro
+            </Link>
+          </div>
+        )}
+
         <div className="flex items-center gap-2 px-2 text-xs text-text-secondary">
           <ShieldCheck className="h-4 w-4 shrink-0 text-status-paid" />
           <span className="truncate">{userEmail}</span>
@@ -181,7 +209,7 @@ export function AppShell({ workspace, userEmail, children }: AppShellProps) {
           className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:bg-status-overdue-bg hover:text-status-overdue"
         >
           <LogOut className="h-4 w-4" />
-          <span>{locale === 'fr' ? 'Déconnexion' : 'Sign out'}</span>
+          <span>{isDemo ? 'Quitter la démo' : locale === 'fr' ? 'Déconnexion' : 'Sign out'}</span>
         </button>
       </div>
     </div>

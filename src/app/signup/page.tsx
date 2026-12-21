@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Zap, ArrowRight, Loader2 } from 'lucide-react';
+import { Zap, ArrowRight, Loader2, Sparkles, CheckCircle2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
 
 export default function SignupPage() {
@@ -13,21 +14,39 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
+
+  const enterDiscoveryTrial = async (userEmail?: string) => {
+    const res = await fetch('/api/demo/enter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userEmail ? { email: userEmail } : {}),
+    });
+    if (!res.ok) {
+      setError('Impossible d’ouvrir l’espace d’essai.');
+      return;
+    }
+    toast.success('Essai gratuit 14 jours activé !');
+    router.push('/dashboard');
+    router.refresh();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setInfo(null);
-    if (!isSupabaseClientConfigured()) {
-      setError('Variables Supabase manquantes dans .env.local.');
-      return;
-    }
     if (password.length < 8) {
       setError('Le mot de passe doit contenir au moins 8 caractères.');
       return;
     }
+
     setLoading(true);
     try {
+      if (!isSupabaseClientConfigured()) {
+        await enterDiscoveryTrial(email.trim());
+        return;
+      }
+
       const supabase = createClient();
       const { data, error: signUpErr } = await supabase.auth.signUp({
         email,
@@ -44,31 +63,56 @@ export default function SignupPage() {
         router.push('/onboarding');
         router.refresh();
       } else {
-        setInfo('Vérifiez votre boîte mail pour confirmer votre compte et démarrer l’onboarding.');
+        setInfo('Vérifiez votre boîte mail pour confirmer votre compte et démarrer vos 14 jours gratuits.');
       }
     } catch {
-      setError('Erreur réseau lors de l’inscription.');
+      setError('Erreur réseau lors de la création de votre espace.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDemoAccess = async () => {
+    setDemoLoading(true);
+    try {
+      await enterDiscoveryTrial(email.trim() || undefined);
+    } finally {
+      setDemoLoading(false);
     }
   };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-avelonn-violet p-4">
       <div className="w-full max-w-md rounded-3xl border border-border-subtle bg-surface-card p-8 shadow-2xl">
-        <Link href="/" className="mb-6 inline-flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-avelonn-violet text-white">
-            <Zap className="h-4 w-4" />
-          </div>
-          <span className="text-base font-bold text-text-primary">Avelonn Recover</span>
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link href="/" className="inline-flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-avelonn-violet text-white">
+              <Zap className="h-4 w-4" />
+            </div>
+            <span className="text-base font-bold text-text-primary">Avelonn Recover</span>
+          </Link>
+          <span className="rounded-full bg-status-paid-bg px-2.5 py-1 text-xs font-bold text-status-paid">
+            14 j gratuits
+          </span>
+        </div>
 
-        <h1 className="text-2xl font-bold text-text-primary">Créer un espace</h1>
+        <h1 className="mt-5 text-2xl font-bold text-text-primary">Démarrez votre essai gratuit</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Configurez vos relances intelligentes en 2 minutes sans changer de logiciel.
+          Testez librement pendant 14 jours sans carte bancaire, puis choisissez Solo (29 €/mois) ou Pro (79 €/mois).
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <div className="mt-4 rounded-2xl border border-avelonn-violet/25 bg-avelonn-violet-soft/50 p-3.5 text-xs text-avelonn-violet-deep space-y-1.5">
+          <div className="flex items-center gap-2 font-semibold">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-status-paid" />
+            15 extractions PDF IA Vision + mode Co-pilote inclus
+          </div>
+          <div className="flex items-center gap-2 font-semibold">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-status-paid" />
+            Sans engagement · 1 facture récupérée rentabilise l’année
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-text-secondary">
               Email professionnel
@@ -114,16 +158,37 @@ export default function SignupPage() {
             className="flex w-full items-center justify-center gap-2 rounded-full bg-avelonn-ink px-5 py-3 text-sm font-semibold text-white transition hover:bg-avelonn-violet disabled:opacity-60"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-            Démarrer gratuitement
+            Démarrer mes 14 jours gratuits
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-text-secondary">
-          Déjà inscrit ?{' '}
-          <Link href="/login" className="font-semibold text-avelonn-violet hover:underline">
-            Se connecter
+        <div className="my-4 flex items-center gap-3">
+          <div className="h-px flex-1 bg-border-subtle" />
+          <span className="text-xs font-medium text-text-secondary">ou</span>
+          <div className="h-px flex-1 bg-border-subtle" />
+        </div>
+
+        <button
+          type="button"
+          disabled={demoLoading}
+          onClick={handleDemoAccess}
+          className="flex w-full items-center justify-center gap-2 rounded-full border border-avelonn-violet/40 bg-avelonn-violet-soft/60 px-5 py-2.5 text-xs font-bold text-avelonn-violet-deep transition hover:bg-avelonn-violet-soft"
+        >
+          {demoLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+          Essayer librement en 1 clic (Démo interactive)
+        </button>
+
+        <div className="mt-5 flex items-center justify-between text-xs text-text-secondary">
+          <span>
+            Déjà inscrit ?{' '}
+            <Link href="/login" className="font-semibold text-avelonn-violet hover:underline">
+              Se connecter
+            </Link>
+          </span>
+          <Link href="/checkout?plan=SOLO" className="font-semibold text-text-primary hover:underline">
+            Voir les abonnements →
           </Link>
-        </p>
+        </div>
       </div>
     </div>
   );

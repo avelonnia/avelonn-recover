@@ -246,6 +246,13 @@ export function LandingPage() {
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </motion.div>
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-2 rounded-full border border-avelonn-violet/35 bg-avelonn-violet-soft/60 px-5 py-3.5 text-sm font-semibold text-avelonn-violet-deep hover:bg-avelonn-violet-soft"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {locale === 'fr' ? 'Démo libre 1 clic' : '1-click live demo'}
+                </Link>
                 <a
                   href="#calculator"
                   className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-white px-5 py-3.5 text-sm font-semibold text-text-primary hover:bg-surface-hover"
@@ -462,7 +469,7 @@ export function LandingPage() {
                   </ul>
                 </div>
                 <Link
-                  href={`/signup?plan=${plan.tier}`}
+                  href={plan.tier === 'TRIAL' ? '/signup' : `/checkout?plan=${plan.tier}`}
                   className={`mt-6 flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
                     plan.highlight
                       ? 'bg-avelonn-ink text-white hover:bg-avelonn-violet'

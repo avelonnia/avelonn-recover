@@ -21,8 +21,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
+import { TrialBanner } from '@/components/billing/TrialBanner';
 import { formatMoney, toReportingCents } from '@/lib/billing/money';
-import { formatDateISO, diffDaysISO } from '@/lib/billing/dates';
+import { formatDateISO, diffDaysISO, addDaysISO } from '@/lib/billing/dates';
 import { formatDocTypeLabel, formatPlaybookLabel } from '@/lib/i18n';
 import { SPRING_TACTILE, modalSurface, cardHoverProps } from '@/lib/motion/presets';
 import type {
@@ -43,6 +44,7 @@ export interface DashboardDraftLog extends ReminderLogRow {
 
 interface DashboardClientProps {
   workspace: WorkspaceRow;
+  isDemo?: boolean;
   todayISO: string;
   playbooks: PlaybookRow[];
   receivables: DashboardReceivable[];
@@ -54,20 +56,23 @@ type TabKey = 'approve' | 'urgent' | 'pending' | 'blocked';
 
 export function DashboardClient({
   workspace,
+  isDemo = false,
   todayISO,
   playbooks,
-  receivables,
-  draftLogs,
+  receivables: initialReceivables,
+  draftLogs: initialDraftLogs,
   problemLogsByReceivable,
 }: DashboardClientProps) {
   const router = useRouter();
   const locale = workspace.default_locale === 'en' ? 'en' : 'fr';
   const reportingCurrency = workspace.reporting_currency || 'EUR';
 
-  const [activeTab, setActiveTab] = useState<TabKey>(draftLogs.length > 0 ? 'approve' : 'urgent');
+  const [receivables, setReceivables] = useState<DashboardReceivable[]>(initialReceivables);
+  const [draftLogs, setDraftLogs] = useState<DashboardDraftLog[]>(initialDraftLogs);
+  const [activeTab, setActiveTab] = useState<TabKey>(initialDraftLogs.length > 0 ? 'approve' : 'urgent');
   const [searchQuery, setSearchQuery] = useState('');
   const [playbookFilter, setPlaybookFilter] = useState<string>('ALL');
-  const [selectedDraftIds, setSelectedDraftIds] = useState<string[]>(() => draftLogs.map((d) => d.id));
+  const [selectedDraftIds, setSelectedDraftIds] = useState<string[]>(() => initialDraftLogs.map((d) => d.id));
   const [busyId, setBusyId] = useState<string | null>(null);
   const [batchSending, setBatchSending] = useState(false);
 
@@ -171,6 +176,36 @@ export function DashboardClient({
     payload: Record<string, unknown>,
     successMsg: string
   ) => {
+    if (isDemo) {
+      setReceivables((prev) =>
+        prev.map((r) => {
+          if (r.id !== receivableId) return r;
+          if (payload.action === 'RESOLVE') {
+            const newStatus = payload.newStatus as DashboardReceivable['status'];
+            return {
+              ...r,
+              status: newStatus,
+              balance_due_cents: newStatus === 'PAID' ? 0 : r.balance_due_cents,
+              recovered_by_avelonn: ['PAID', 'WON', 'CONVERTED'].includes(newStatus) ? true : r.recovered_by_avelonn,
+              reminders_paused: true,
+            };
+          }
+          if (payload.action === 'SNOOZE') {
+            return { ...r, status: 'SNOOZED', snoozed_until: addDaysISO(todayISO, 7) };
+          }
+          if (payload.action === 'TOGGLE_PAUSE') {
+            return { ...r, reminders_paused: Boolean(payload.paused) };
+          }
+          return r;
+        })
+      );
+      if (payload.action === 'RESOLVE') {
+        setDraftLogs((prev) => prev.filter((d) => d.receivable_id !== receivableId));
+      }
+      toast.success(`${successMsg} (Mode Essai)`);
+      return;
+    }
+
     setBusyId(receivableId);
     try {
       const res = await fetch(`/api/receivables/${receivableId}`, {
@@ -194,6 +229,12 @@ export function DashboardClient({
 
   const handleBatchApprove = async (ids: string[]) => {
     if (!ids.length) return;
+    if (isDemo) {
+      setDraftLogs((prev) => prev.filter((d) => !ids.includes(d.id)));
+      setSelectedDraftIds((prev) => prev.filter((id) => !ids.includes(id)));
+      toast.success(`${ids.length} relance(s) approuvée(s) et simulée(s) (Mode Essai).`);
+      return;
+    }
     setBatchSending(true);
     try {
       const res = await fetch('/api/receivables/approve-send', {
@@ -219,6 +260,13 @@ export function DashboardClient({
   const handleSaveEditedDraft = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingDraft) return;
+    if (isDemo) {
+      setDraftLogs((prev) => prev.filter((d) => d.id !== editingDraft.id));
+      setSelectedDraftIds((prev) => prev.filter((id) => id !== editingDraft.id));
+      setEditingDraft(null);
+      toast.success('Relance personnalisée envoyée (Mode Essai) !');
+      return;
+    }
     setBatchSending(true);
     try {
       const res = await fetch('/api/receivables/approve-send', {
@@ -435,6 +483,12 @@ export function DashboardClient({
 
   return (
     <div className="space-y-6">
+      <TrialBanner
+        planTier={workspace.plan_tier}
+        isDemo={isDemo}
+        recoverableAmountLabel={formatMoney(kpis.overdueCents + kpis.pipelineCents, reportingCurrency, locale)}
+      />
+
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>

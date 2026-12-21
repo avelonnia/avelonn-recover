@@ -18,9 +18,15 @@ interface QuickDocsClientProps {
   defaultCurrency: string;
   defaultLocale: 'fr' | 'en';
   initialDocs: QuickDocumentRow[];
+  isDemo?: boolean;
 }
 
-export function QuickDocsClient({ defaultCurrency, defaultLocale, initialDocs }: QuickDocsClientProps) {
+export function QuickDocsClient({
+  defaultCurrency,
+  defaultLocale,
+  initialDocs,
+  isDemo = false,
+}: QuickDocsClientProps) {
   const router = useRouter();
   const [docs, setDocs] = useState<QuickDocumentRow[]>(initialDocs);
   const [docKind, setDocKind] = useState<'QUOTE' | 'QUICK_INVOICE'>('QUOTE');
@@ -55,6 +61,33 @@ export function QuickDocsClient({ defaultCurrency, defaultLocale, initialDocs }:
 
     if (!parsedLines.length) {
       toast.error('Ajoutez au moins une ligne.');
+      return;
+    }
+
+    if (isDemo) {
+      const demoDoc: QuickDocumentRow = {
+        id: crypto.randomUUID(),
+        workspace_id: 'demo',
+        contact_id: null,
+        doc_kind: docKind,
+        temp_reference: tempRef.trim(),
+        issue_date: issueDate,
+        due_date: dueDate,
+        currency: defaultCurrency,
+        lines_json: parsedLines,
+        total_cents: totalCents,
+        notes: notes.trim() || null,
+        status: transferToRecover ? 'TRANSFERRED_TO_RECOVER' : 'DRAFT',
+        linked_receivable_id: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      setDocs((prev) => [demoDoc, ...prev]);
+      toast.success(
+        transferToRecover
+          ? 'Document créé et transféré dans Recover (Mode Essai) !'
+          : 'Document rapide créé (Mode Essai).'
+      );
       return;
     }
 

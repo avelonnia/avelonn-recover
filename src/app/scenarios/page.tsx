@@ -2,6 +2,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { ScenariosClient } from '@/components/scenarios/ScenariosClient';
 import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
+import { buildDemoDataset } from '@/lib/demo-data';
 import { todayInTimezoneISO } from '@/lib/billing/dates';
 import type { ContactRow, PlaybookRow, ReceivableRow, ReminderRuleRow } from '@/lib/types';
 import type { DashboardReceivable } from '@/components/dashboard/DashboardClient';
@@ -9,9 +10,25 @@ import type { DashboardReceivable } from '@/components/dashboard/DashboardClient
 export const dynamic = 'force-dynamic';
 
 export default async function ScenariosPage() {
-  const { workspace, userEmail } = await requireWorkspaceContext();
-  const supabase = await createClient();
+  const { workspace, userEmail, isDemo } = await requireWorkspaceContext();
 
+  if (isDemo) {
+    const demo = buildDemoDataset(userEmail, workspace.company_name);
+    return (
+      <AppShell workspace={workspace} userEmail={userEmail} isDemo>
+        <ScenariosClient
+          workspace={workspace}
+          todayISO={demo.todayISO}
+          playbooks={demo.playbooks}
+          initialRules={demo.rules}
+          sampleReceivables={demo.receivables}
+          isDemo
+        />
+      </AppShell>
+    );
+  }
+
+  const supabase = await createClient();
   const [{ data: playbooks }, { data: rules }, { data: recs }] = await Promise.all([
     supabase
       .from('playbooks')

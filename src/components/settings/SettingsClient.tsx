@@ -2,11 +2,18 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Save, CreditCard, Loader2, Power } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CountryCode, WorkspaceRow } from '@/lib/types';
 
-export function SettingsClient({ initialWorkspace }: { initialWorkspace: WorkspaceRow }) {
+export function SettingsClient({
+  initialWorkspace,
+  isDemo = false,
+}: {
+  initialWorkspace: WorkspaceRow;
+  isDemo?: boolean;
+}) {
   const router = useRouter();
   const [ws, setWs] = useState(initialWorkspace);
   const [saving, setSaving] = useState(false);
@@ -14,6 +21,10 @@ export function SettingsClient({ initialWorkspace }: { initialWorkspace: Workspa
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDemo) {
+      toast.success('Paramètres mis à jour pour cette session (Mode Essai).');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch('/api/settings', {
@@ -47,25 +58,6 @@ export function SettingsClient({ initialWorkspace }: { initialWorkspace: Workspa
     }
   };
 
-  const handleStripeCheckout = async (plan: 'SOLO' | 'PRO') => {
-    setBillingLoading(true);
-    try {
-      const res = await fetch('/api/billing/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan }),
-      });
-      const json = await res.json();
-      if (res.ok && json.url) {
-        window.location.href = json.url;
-      } else {
-        toast.error('Stripe n’est pas encore configuré dans les variables d’environnement.');
-      }
-    } finally {
-      setBillingLoading(false);
-    }
-  };
-
   const handleStripePortal = async () => {
     setBillingLoading(true);
     try {
@@ -74,7 +66,7 @@ export function SettingsClient({ initialWorkspace }: { initialWorkspace: Workspa
       if (res.ok && json.url) {
         window.location.href = json.url;
       } else {
-        toast.error('Aucun abonnement Stripe actif ou clé manquante.');
+        toast.error('Aucun abonnement Stripe actif pour le moment.');
       }
     } finally {
       setBillingLoading(false);
@@ -282,22 +274,18 @@ export function SettingsClient({ initialWorkspace }: { initialWorkspace: Workspa
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={billingLoading}
-              onClick={() => handleStripeCheckout('SOLO')}
+            <Link
+              href="/checkout?plan=SOLO"
               className="rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
             >
               Passer à Solo (29 €/mois)
-            </button>
-            <button
-              type="button"
-              disabled={billingLoading}
-              onClick={() => handleStripeCheckout('PRO')}
+            </Link>
+            <Link
+              href="/checkout?plan=PRO"
               className="rounded-full bg-avelonn-violet px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet-deep"
             >
               Passer à Pro (79 €/mois)
-            </button>
+            </Link>
             {ws.stripe_customer_id && (
               <button
                 type="button"

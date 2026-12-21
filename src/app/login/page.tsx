@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Zap, ArrowRight, Loader2 } from 'lucide-react';
+import { Zap, ArrowRight, Loader2, Sparkles } from 'lucide-react';
+import { toast } from 'sonner';
 import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
 
 export default function LoginPage() {
@@ -12,16 +13,32 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
+
+  const enterDiscoveryTrial = async (userEmail?: string) => {
+    const res = await fetch('/api/demo/enter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userEmail ? { email: userEmail } : {}),
+    });
+    if (!res.ok) {
+      setError('Impossible d’ouvrir l’accès d’essai.');
+      return;
+    }
+    toast.success('Accès essai 14 jours activé !');
+    router.push('/dashboard');
+    router.refresh();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!isSupabaseClientConfigured()) {
-      setError('Variables Supabase manquantes dans .env.local.');
-      return;
-    }
     setLoading(true);
     try {
+      if (!isSupabaseClientConfigured()) {
+        await enterDiscoveryTrial(email.trim());
+        return;
+      }
       const supabase = createClient();
       const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password });
       if (signInErr) {
@@ -37,19 +54,33 @@ export default function LoginPage() {
     }
   };
 
+  const handleDemoAccess = async () => {
+    setDemoLoading(true);
+    try {
+      await enterDiscoveryTrial(email.trim() || undefined);
+    } finally {
+      setDemoLoading(false);
+    }
+  };
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-avelonn-violet p-4">
       <div className="w-full max-w-md rounded-3xl border border-border-subtle bg-surface-card p-8 shadow-2xl">
-        <Link href="/" className="mb-6 inline-flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-avelonn-violet text-white">
-            <Zap className="h-4 w-4" />
-          </div>
-          <span className="text-base font-bold text-text-primary">Avelonn Recover</span>
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link href="/" className="inline-flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-avelonn-violet text-white">
+              <Zap className="h-4 w-4" />
+            </div>
+            <span className="text-base font-bold text-text-primary">Avelonn Recover</span>
+          </Link>
+          <span className="rounded-full bg-avelonn-violet-soft px-2.5 py-1 text-xs font-bold text-avelonn-violet">
+            Essai 14 j offert
+          </span>
+        </div>
 
-        <h1 className="text-2xl font-bold text-text-primary">Connexion</h1>
+        <h1 className="mt-5 text-2xl font-bold text-text-primary">Connexion</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Accédez à votre cockpit de relances et recouvrement.
+          Accédez à votre cockpit ou testez librement l’essai gratuit de 14 jours.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -99,12 +130,33 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-text-secondary">
-          Pas encore de compte ?{' '}
-          <Link href="/signup" className="font-semibold text-avelonn-violet hover:underline">
-            Créer un espace gratuit
+        <div className="my-4 flex items-center gap-3">
+          <div className="h-px flex-1 bg-border-subtle" />
+          <span className="text-xs font-medium text-text-secondary">ou accès libre</span>
+          <div className="h-px flex-1 bg-border-subtle" />
+        </div>
+
+        <button
+          type="button"
+          disabled={demoLoading}
+          onClick={handleDemoAccess}
+          className="flex w-full items-center justify-center gap-2 rounded-full border border-avelonn-violet/40 bg-avelonn-violet-soft/60 px-5 py-2.5 text-xs font-bold text-avelonn-violet-deep transition hover:bg-avelonn-violet-soft"
+        >
+          {demoLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+          Tester l’essai gratuit sans carte bancaire
+        </button>
+
+        <div className="mt-5 flex items-center justify-between text-xs text-text-secondary">
+          <span>
+            Nouveau ?{' '}
+            <Link href="/signup" className="font-semibold text-avelonn-violet hover:underline">
+              Créer un espace
+            </Link>
+          </span>
+          <Link href="/checkout?plan=SOLO" className="font-semibold text-text-primary hover:underline">
+            Abonnements Stripe →
           </Link>
-        </p>
+        </div>
       </div>
     </div>
   );

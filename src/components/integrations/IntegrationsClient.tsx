@@ -6,7 +6,13 @@ import { Copy, Check, Mail, Sparkles, FileSpreadsheet, Webhook, Clock, ArrowRigh
 import { toast } from 'sonner';
 import type { IntegrationRow } from '@/lib/types';
 
-export function IntegrationsClient({ initialIntegrations }: { initialIntegrations: IntegrationRow[] }) {
+export function IntegrationsClient({
+  initialIntegrations,
+  isDemo = false,
+}: {
+  initialIntegrations: IntegrationRow[];
+  isDemo?: boolean;
+}) {
   const [integrations, setIntegrations] = useState(initialIntegrations);
   const [copied, setCopied] = useState(false);
 
@@ -29,6 +35,13 @@ export function IntegrationsClient({ initialIntegrations }: { initialIntegration
   };
 
   const handleSaveWebhook = async () => {
+    if (isDemo) {
+      setIntegrations((prev) =>
+        prev.map((i) => (i.provider === 'WEBHOOK' ? { ...i, status: 'ACTIVE' } : i))
+      );
+      toast.success('Webhook activé (Mode Essai) !');
+      return;
+    }
     const res = await fetch('/api/integrations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -51,6 +64,10 @@ export function IntegrationsClient({ initialIntegrations }: { initialIntegration
   };
 
   const handleRequestPartner = async (provider: IntegrationRow['provider'], displayName: string) => {
+    if (isDemo) {
+      toast.success(`Demande enregistrée pour ${displayName} (Mode Essai).`);
+      return;
+    }
     const res = await fetch('/api/integrations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

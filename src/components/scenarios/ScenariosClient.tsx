@@ -29,6 +29,7 @@ interface ScenariosClientProps {
   playbooks: PlaybookRow[];
   initialRules: ReminderRuleRow[];
   sampleReceivables: DashboardReceivable[];
+  isDemo?: boolean;
 }
 
 export function ScenariosClient({
@@ -37,6 +38,7 @@ export function ScenariosClient({
   playbooks,
   initialRules,
   sampleReceivables,
+  isDemo = false,
 }: ScenariosClientProps) {
   const [rules, setRules] = useState<ReminderRuleRow[]>(initialRules);
   const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>(playbooks[0]?.id ?? '');
@@ -109,6 +111,10 @@ export function ScenariosClient({
 
   const handleSave = async () => {
     if (!activeRule) return;
+    if (isDemo) {
+      toast.success('Modèle sauvegardé dans cette session (Mode Essai).');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch('/api/scenarios', {
@@ -147,6 +153,10 @@ export function ScenariosClient({
 
   const handleSendTest = async () => {
     if (!activeRule) return;
+    if (isDemo) {
+      toast.success(`Aperçu de mail test prêt pour ${workspace.reply_to_email} (Mode Essai).`);
+      return;
+    }
     setTesting(true);
     try {
       const res = await fetch('/api/scenarios/test-email', {

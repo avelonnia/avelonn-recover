@@ -4,16 +4,19 @@ import { NextResponse, type NextRequest } from 'next/server';
 const PUBLIC_PREFIXES = [
   '/',
   '/pricing',
+  '/checkout',
   '/login',
   '/signup',
   '/forgot-password',
   '/auth/callback',
   '/unsubscribe',
+  '/api/demo/',
   '/api/unsubscribe',
   '/api/webhooks/',
   '/api/cron/',
   '/_next/',
   '/favicon.ico',
+  '/icon.svg',
 ];
 
 function isPublicPath(pathname: string): boolean {
@@ -27,10 +30,14 @@ export async function proxy(request: NextRequest) {
 
   if (isPublicPath(pathname)) return response;
 
+  const isDemoCookie = request.cookies.get('avelonn_demo')?.value === '1';
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
+    if (!pathname.startsWith('/api/') && isDemoCookie) {
+      return response;
+    }
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
@@ -62,6 +69,9 @@ export async function proxy(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
+    if (!pathname.startsWith('/api/') && isDemoCookie) {
+      return response;
+    }
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }

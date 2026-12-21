@@ -9,12 +9,14 @@ import type { ExtractedReceivableDraft } from '@/lib/recover/vision-extractor';
 interface VisionImportFlowProps {
   defaultCurrency?: string;
   defaultLocale?: 'fr' | 'en';
+  isDemo?: boolean;
   onSaved?: () => void;
 }
 
 export function VisionImportFlow({
   defaultCurrency = 'EUR',
   defaultLocale = 'fr',
+  isDemo = false,
   onSaved,
 }: VisionImportFlowProps) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -62,6 +64,42 @@ export function VisionImportFlow({
     setError(null);
     setFileName(file.name);
     setScanning(true);
+
+    if (isDemo) {
+      await new Promise((r) => setTimeout(r, 1100));
+      const today = new Date().toISOString().slice(0, 10);
+      hydrateFromDraft({
+        docType: 'INVOICE',
+        docNumber: 'FA-2026-091',
+        contactName: 'Maison Galaxie SAS',
+        contactFirstName: 'Julie',
+        contactEmail: null,
+        contactCc: [],
+        issueDate: today,
+        dueDate: today,
+        currency: defaultCurrency,
+        totalCents: 189000,
+        amountPaidCents: 0,
+        language: defaultLocale,
+        countryHint: 'FR',
+        externalPaymentUrl: null,
+        sourceSoftwareHint: 'pennylane',
+        confidence: {
+          docNumber: 'high',
+          contactEmail: 'low',
+          totalAmount: 'high',
+          dueDate: 'medium',
+        },
+        warnings: [
+          'Email du client absent sur le PDF : à saisir manuellement (surligné en ambre).',
+          'Date d’échéance estimée : merci de vérifier avant activation.',
+        ],
+      });
+      setScanning(false);
+      toast.success('Simulation IA Vision terminée (Mode Essai) — vérifiez les champs ambre.');
+      return;
+    }
+
     try {
       const formData = new FormData();
       formData.append('file', file);
@@ -119,6 +157,14 @@ export function VisionImportFlow({
     }
     if (!contactEmail.trim() || !docNumber.trim() || !contactName.trim() || !dueDate.trim()) {
       setError('Numéro, client, email et échéance sont obligatoires.');
+      return;
+    }
+
+    if (isDemo) {
+      toast.success(`Dossier ${docNumber.trim()} validé et suivi activé (Mode Essai) !`);
+      setDraft(null);
+      setFileName(null);
+      if (onSaved) onSaved();
       return;
     }
 

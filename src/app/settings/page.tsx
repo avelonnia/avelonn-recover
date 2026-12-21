@@ -5,11 +5,11 @@ import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
 export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
-  const { workspace, userEmail } = await requireWorkspaceContext();
+  const { workspace, userEmail, isDemo } = await requireWorkspaceContext();
 
   return (
-    <AppShell workspace={workspace} userEmail={userEmail}>
-      <SettingsClient initialWorkspace={workspace} />
+    <AppShell workspace={workspace} userEmail={userEmail} isDemo={isDemo}>
+      <SettingsClient initialWorkspace={workspace} isDemo={isDemo} />
     </AppShell>
   );
 }

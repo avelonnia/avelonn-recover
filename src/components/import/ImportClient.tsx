@@ -14,9 +14,15 @@ interface ImportClientProps {
   defaultCurrency: string;
   defaultLocale: 'fr' | 'en';
   savedCsvMapping: Record<string, string> | null;
+  isDemo?: boolean;
 }
 
-export function ImportClient({ defaultCurrency, defaultLocale, savedCsvMapping }: ImportClientProps) {
+export function ImportClient({
+  defaultCurrency,
+  defaultLocale,
+  savedCsvMapping,
+  isDemo = false,
+}: ImportClientProps) {
   const router = useRouter();
   const [tab, setTab] = useState<'vision' | 'csv' | 'quick'>('vision');
 
@@ -64,6 +70,10 @@ export function ImportClient({ defaultCurrency, defaultLocale, savedCsvMapping }
   };
 
   const handleSaveCsvProfile = async () => {
+    if (isDemo) {
+      toast.success('Profil CSV mémorisé (Mode Essai).');
+      return;
+    }
     const res = await fetch('/api/integrations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -111,6 +121,12 @@ export function ImportClient({ defaultCurrency, defaultLocale, savedCsvMapping }
       return;
     }
 
+    if (isDemo) {
+      toast.success(`${items.length} dossier(s) simulé(s) importé(s) (Mode Essai) !`);
+      router.push('/dashboard');
+      return;
+    }
+
     setCsvImporting(true);
     try {
       const res = await fetch('/api/receivables/import-confirm', {
@@ -132,6 +148,11 @@ export function ImportClient({ defaultCurrency, defaultLocale, savedCsvMapping }
 
   const handleQuickSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDemo) {
+      toast.success(`Dossier ${qDocNumber.trim()} ajouté en Mode Essai !`);
+      router.push('/dashboard');
+      return;
+    }
     const totalCents = parseAmountToCents(qAmount) ?? 0;
     setQSaving(true);
     try {
@@ -208,6 +229,7 @@ export function ImportClient({ defaultCurrency, defaultLocale, savedCsvMapping }
         <VisionImportFlow
           defaultCurrency={defaultCurrency}
           defaultLocale={defaultLocale}
+          isDemo={isDemo}
           onSaved={() => {
             router.push('/dashboard');
             router.refresh();
