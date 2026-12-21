@@ -16,17 +16,17 @@ export default function LoginPage() {
   const [demoLoading, setDemoLoading] = useState(false);
 
   const enterDiscoveryTrial = async (userEmail?: string) => {
-    const res = await fetch('/api/demo/enter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(userEmail ? { email: userEmail } : {}),
-    });
-    if (!res.ok) {
-      setError('Impossible d’ouvrir l’accès d’essai.');
-      return;
+    try {
+      await fetch('/api/demo/enter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(userEmail ? { email: userEmail } : {}),
+      });
+    } catch {
+      // Fallback to query param activation below
     }
     toast.success('Accès essai 14 jours activé !');
-    router.push('/dashboard');
+    router.push('/dashboard?demo=1');
     router.refresh();
   };
 

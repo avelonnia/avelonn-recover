@@ -79,17 +79,19 @@ export function CheckoutClient({
           return;
         }
         // In Demo / unauthenticated mode without Stripe live keys, show realistic Stripe preview or route to signup
-        const res = await fetch('/api/demo/enter', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim() }),
-        });
-        if (res.ok) {
-          setSimulatedSuccess(true);
-          toast.success(
-            `Essai gratuit 14 jours activé pour ${plan} — paiement Stripe requis uniquement après l’essai.`
-          );
+        try {
+          await fetch('/api/demo/enter', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email.trim() }),
+          });
+        } catch {
+          // Ignore network block and use /dashboard?demo=1
         }
+        setSimulatedSuccess(true);
+        toast.success(
+          `Essai gratuit 14 jours activé pour ${plan} — paiement Stripe requis uniquement après l’essai.`
+        );
         return;
       }
 
@@ -289,7 +291,7 @@ export function CheckoutClient({
                     <code className="font-mono">STRIPE_WEBHOOK_SECRET</code> sur Vercel.
                   </p>
                   <Link
-                    href="/dashboard"
+                    href={isLoggedIn ? '/dashboard' : '/dashboard?demo=1'}
                     className="inline-flex w-full items-center justify-center rounded-full bg-avelonn-ink px-4 py-2.5 text-xs font-semibold text-white hover:bg-avelonn-violet"
                   >
                     Accéder au tableau de bord →

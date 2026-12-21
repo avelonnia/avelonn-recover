@@ -1,5 +1,5 @@
 import 'server-only';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient, isSupabaseConfigured } from './server';
 import { buildDemoDataset } from '@/lib/demo-data';
@@ -12,12 +12,15 @@ export async function requireWorkspaceContext(): Promise<{
   isDemo: boolean;
 }> {
   const cookieStore = await cookies();
-  const isDemoCookie = cookieStore.get('avelonn_demo')?.value === '1';
+  const headerStore = await headers();
+  const isDemoSession =
+    cookieStore.get('avelonn_demo')?.value === '1' ||
+    headerStore.get('x-avelonn-demo') === '1';
   const demoEmail = cookieStore.get('avelonn_demo_email')?.value || 'camille@atelier-horizon.fr';
   const demoCompany = cookieStore.get('avelonn_demo_company')?.value || 'Atelier Horizon (Essai)';
 
   if (!isSupabaseConfigured()) {
-    if (isDemoCookie) {
+    if (isDemoSession) {
       const demo = buildDemoDataset(demoEmail, demoCompany);
       return {
         userId: demo.workspace.owner_id,
@@ -35,7 +38,7 @@ export async function requireWorkspaceContext(): Promise<{
   } = await supabase.auth.getUser();
 
   if (!user) {
-    if (isDemoCookie) {
+    if (isDemoSession) {
       const demo = buildDemoDataset(demoEmail, demoCompany);
       return {
         userId: demo.workspace.owner_id,

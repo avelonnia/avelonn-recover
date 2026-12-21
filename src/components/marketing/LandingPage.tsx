@@ -247,7 +247,7 @@ export function LandingPage() {
                   </Link>
                 </motion.div>
                 <Link
-                  href="/login"
+                  href="/dashboard?demo=1"
                   className="inline-flex items-center gap-2 rounded-full border border-avelonn-violet/35 bg-avelonn-violet-soft/60 px-5 py-3.5 text-sm font-semibold text-avelonn-violet-deep hover:bg-avelonn-violet-soft"
                 >
                   <Sparkles className="h-4 w-4" />
