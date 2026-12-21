@@ -37,15 +37,25 @@ describe('plans.ts', () => {
     expect(isTrialExpired({ plan_tier: 'SOLO', trial_ends_at: expiredEnd }, now)).toBe(false);
   });
 
-  it('translates Stripe subscription statuses into French badges including expired trial', () => {
+  it('translates Stripe subscription statuses into French badges including expired trial and demo', () => {
     expect(getStripeStatusBadge('PRO', 'active').label).toBe('Actif');
     expect(getStripeStatusBadge('SOLO', 'past_due').label).toBe('Paiement à régulariser');
     expect(getStripeStatusBadge('SOLO', 'canceled').label).toBe('Annulé');
+    expect(getStripeStatusBadge('TRIAL', 'trialing', null, null, true).label).toBe('DÉMO (données fictives)');
 
     const futureTrial = new Date(Date.now() + 5 * 86_400_000).toISOString();
     expect(getStripeStatusBadge('TRIAL', 'trialing', futureTrial).label).toContain('En période d’essai');
 
     const pastTrial = new Date(Date.now() - 86_400_000).toISOString();
     expect(getStripeStatusBadge('TRIAL', 'trialing', pastTrial).label).toBe('Essai terminé');
+  });
+
+  it('enforces aiChatEnabled and monthly limits from PLAN_LIMITS', () => {
+    expect(PLAN_LIMITS.TRIAL.aiChatEnabled).toBe(false);
+    expect(PLAN_LIMITS.TRIAL.aiChatMonthlyLimit).toBe(0);
+    expect(PLAN_LIMITS.SOLO.aiChatEnabled).toBe(true);
+    expect(PLAN_LIMITS.SOLO.aiChatMonthlyLimit).toBe(100);
+    expect(PLAN_LIMITS.PRO.aiChatEnabled).toBe(true);
+    expect(PLAN_LIMITS.PRO.aiChatMonthlyLimit).toBe(500);
   });
 });

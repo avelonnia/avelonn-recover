@@ -10,12 +10,17 @@ import type { DashboardReceivable } from '@/components/dashboard/DashboardClient
 export const dynamic = 'force-dynamic';
 
 export default async function ScenariosPage() {
-  const { workspace, userEmail, isDemo } = await requireWorkspaceContext();
+  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail } = await requireWorkspaceContext();
 
   if (isDemo) {
     const demo = buildDemoDataset(userEmail, workspace.company_name);
     return (
-      <AppShell workspace={workspace} userEmail={userEmail} isDemo>
+      <AppShell
+        workspace={workspace}
+        userEmail={userEmail}
+        isDemoMode
+        hasUsedTrialForDemoEmail={hasUsedTrialForDemoEmail}
+      >
         <ScenariosClient
           workspace={workspace}
           todayISO={demo.todayISO}
@@ -57,7 +62,7 @@ export default async function ScenariosPage() {
   });
 
   return (
-    <AppShell workspace={workspace} userEmail={userEmail}>
+    <AppShell workspace={workspace} userEmail={userEmail} isDemoMode={false}>
       <ScenariosClient
         workspace={workspace}
         todayISO={todayInTimezoneISO(workspace.reminder_timezone)}

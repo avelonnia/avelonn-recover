@@ -13,6 +13,7 @@ import {
   QrCode,
   RefreshCw,
   Search,
+  Send,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -25,18 +26,31 @@ import {
   formatVatRateLabel,
 } from '@/lib/billing/invoice-math';
 import { validateBic, validateIbanMod97 } from '@/lib/billing/sepa';
+import { HelpTip } from '@/components/ui/HelpTip';
+import { ContactContextModal } from '@/components/contacts/ContactContextModal';
 import type {
+  ContactRow,
   PaymentMethodType,
   QuickDocKind,
   QuickDocStatus,
   QuickDocumentLine,
   QuickDocumentRow,
+  ReceivableRow,
   WorkspaceRow,
 } from '@/lib/types';
+
+export interface QuickDocFollowupInfo {
+  sentCount: number;
+  hasDraftPending: boolean;
+  receivableStatus: ReceivableRow['status'];
+}
 
 interface Props {
   workspace: WorkspaceRow;
   initialDocs: QuickDocumentRow[];
+  followupByReceivableId?: Record<string, QuickDocFollowupInfo>;
+  contactsById?: Record<string, ContactRow>;
+  isDemoMode?: boolean;
   isDemo?: boolean;
 }
 
@@ -107,7 +121,15 @@ function formatStatusBadge(status: QuickDocStatus, kind: QuickDocKind): { label:
   }
 }
 
-export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Props) {
+export function QuickDocsClient({
+  workspace,
+  initialDocs,
+  followupByReceivableId = {},
+  contactsById: initialContactsById = {},
+  isDemoMode = false,
+  isDemo = false,
+}: Props) {
+  const demoActive = Boolean(isDemoMode || isDemo);
   const todayISO = useMemo(() => todayInTimezoneISO(workspace.reminder_timezone), [workspace.reminder_timezone]);
   const vatExempt293b = Boolean(workspace.vat_exempt_293b);
   const sepaReady =
@@ -116,6 +138,9 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
     Boolean(workspace.bank_bic && validateBic(workspace.bank_bic));
 
   const [docs, setDocs] = useState<QuickDocumentRow[]>(initialDocs);
+  const [followupsMap, setFollowupsMap] = useState<Record<string, QuickDocFollowupInfo>>(followupByReceivableId);
+  const [contactsMap, setContactsMap] = useState<Record<string, ContactRow>>(initialContactsById);
+  const [contextContact, setContextContact] = useState<ContactRow | null>(null);
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
 
   const [docKind, setDocKind] = useState<'QUOTE' | 'INVOICE'>('QUOTE');
@@ -130,16 +155,7 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
   const [dueDate, setDueDate] = useState(() => addDaysISO(todayISO, 30));
   const [paymentTermsText, setPaymentTermsText] = useState('30 jours à réception');
   const [notes, setNotes] = useState('Bon pour accord, date et signature.');
-  const [lines, setLines] = useState<LineDraft[]>([
-    {
-      label: 'Prestation de conseil',
-      quantityInput: '1',
-      unit: 'forfait',
-      unitPriceInput: '950,00',
-      discountPctInput: '0',
-      vatRateBps: vatExempt293b ? 0 : 2000,
-    },
-  ]);
+  const [lines, setLines] = useState<LineDraft[]>(() => [EMPTY_LINE(vatExempt293b)]);
 
   const [filterKind, setFilterKind] = useState<'ALL' | 'QUOTE' | 'INVOICE' | 'CREDIT_NOTE'>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
@@ -276,9 +292,10 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
       return;
     }
 
-    if (isDemo) {
+    if (demoActive) {
       const isDraft = mode === 'DRAFT';
       const demoNum = isDraft ? null : buildNextDemoNumber(docKind);
+      const linkedId = mode === 'ISSUE_AND_FOLLOW' ? `demo-linked-${docs.length + 1}` : null;
       const demoDoc: QuickDocumentRow = {
         id: editingDraftId ?? `70000000-0000-4000-8000-${String(docs.length + 10).padStart(12, '0')}`,
         workspace_id: workspace.id,
@@ -307,19 +324,31 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
         notes: notes.trim() || null,
         status: isDraft ? 'DRAFT' : mode === 'ISSUE_AND_FOLLOW' ? 'TRANSFERRED_TO_RECOVER' : 'ISSUED',
         is_locked: !isDraft && docKind !== 'QUOTE',
-        linked_receivable_id: mode === 'ISSUE_AND_FOLLOW' ? 'demo-linked' : null,
+        linked_receivable_id: linkedId,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
       setDocs((prev) =>
         editingDraftId ? prev.map((d) => (d.id === editingDraftId ? demoDoc : d)) : [demoDoc, ...prev]
       );
+      if (linkedId) {
+        setFollowupsMap((prev) => ({
+          ...prev,
+          [linkedId]: {
+            sentCount: 0,
+            hasDraftPending: false,
+            receivableStatus: 'PENDING',
+          },
+        }));
+      }
       setSuccessMsg(
-        isDraft
-          ? 'Brouillon enregistré (aperçu démo).'
-          : mode === 'ISSUE_AND_FOLLOW'
-          ? `${demoNum} validé et injecté dans Recover (aperçu démo).`
-          : `${demoNum} validé et numéroté (aperçu démo).`
+        `${
+          isDraft
+            ? 'Brouillon enregistré'
+            : mode === 'ISSUE_AND_FOLLOW'
+            ? `${demoNum} validé et injecté dans Recover`
+            : `${demoNum} validé et numéroté`
+        } — Action simulée en mode Démo : passez à Solo / Pro pour l’activer sur vos vrais clients.`
       );
       resetEditor();
       return;
@@ -454,9 +483,9 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    if (isDemo) {
+    if (demoActive) {
       setDocs((prev) => demoUpdater(prev));
-      setSuccessMsg(`${okText} (aperçu démo)`);
+      setSuccessMsg(`${okText} — Action simulée en mode Démo : passez à Solo / Pro pour l’activer sur vos vrais clients.`);
       setPartialPaymentDocId(null);
       return;
     }
@@ -488,9 +517,9 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
     setSuccessMsg(null);
     if (doc.is_locked) return;
 
-    if (isDemo) {
+    if (demoActive) {
       setDocs((prev) => prev.filter((d) => d.id !== doc.id));
-      setSuccessMsg('Brouillon supprimé (aperçu démo).');
+      setSuccessMsg('Brouillon supprimé — Action simulée en mode Démo : passez à Solo / Pro pour l’activer sur vos vrais clients.');
       return;
     }
 
@@ -507,6 +536,101 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
     } finally {
       setBusyDocId(null);
     }
+  }
+
+  async function handleLaunchFollowup(doc: QuickDocumentRow) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    if (demoActive) {
+      const recId = doc.linked_receivable_id || `demo-rec-${doc.id}`;
+      setDocs((prev) =>
+        prev.map((d) =>
+          d.id === doc.id
+            ? {
+                ...d,
+                linked_receivable_id: recId,
+                status: d.status === 'ISSUED' ? 'TRANSFERRED_TO_RECOVER' : d.status,
+              }
+            : d
+        )
+      );
+      setFollowupsMap((prev) => ({
+        ...prev,
+        [recId]: {
+          sentCount: prev[recId]?.sentCount ?? 0,
+          hasDraftPending: true,
+          receivableStatus: prev[recId]?.receivableStatus ?? 'PENDING',
+        },
+      }));
+      setSuccessMsg(
+        `Relance préparée dans « À approuver aujourd’hui » pour ${doc.doc_number ?? 'ce document'} — Action simulée en mode Démo.`
+      );
+      return;
+    }
+
+    setBusyDocId(doc.id);
+    try {
+      let targetRecId = doc.linked_receivable_id;
+      if (!targetRecId) {
+        const res = await fetch('/api/quick-docs', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ docId: doc.id, action: 'ISSUE_AND_FOLLOW', followInRecover: true }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'FOLLOW_FAILED');
+        setDocs((prev) => prev.map((d) => (d.id === doc.id ? data.doc : d)));
+        targetRecId = data.doc.linked_receivable_id;
+      }
+      if (targetRecId) {
+        const draftRes = await fetch(`/api/receivables/${targetRecId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'PREPARE_FIRST_DRAFT' }),
+        });
+        if (!draftRes.ok) throw new Error('DRAFT_FAILED');
+        setFollowupsMap((prev) => ({
+          ...prev,
+          [targetRecId!]: {
+            sentCount: prev[targetRecId!]?.sentCount ?? 0,
+            hasDraftPending: true,
+            receivableStatus: prev[targetRecId!]?.receivableStatus ?? 'PENDING',
+          },
+        }));
+      }
+      setSuccessMsg('Relance préparée et prête à approuver dans votre Tableau de bord.');
+    } catch {
+      setErrorMsg('Impossible de lancer la relance pour ce document.');
+    } finally {
+      setBusyDocId(null);
+    }
+  }
+
+  function getFollowupBadge(doc: QuickDocumentRow): { label: string; cls: string } {
+    if (doc.status === 'DRAFT') {
+      return { label: 'Brouillon non suivi', cls: 'bg-slate-100 text-slate-600' };
+    }
+    if (doc.status === 'PAID' || doc.status === 'ACCEPTED' || doc.status === 'CONVERTED' || doc.status === 'CREDITED') {
+      return { label: 'Suivi terminé', cls: 'bg-emerald-50 text-emerald-700' };
+    }
+    const info = doc.linked_receivable_id ? followupsMap[doc.linked_receivable_id] : undefined;
+    if (!info) {
+      return { label: 'Jamais relancé · 0', cls: 'bg-amber-50 text-amber-900 border border-amber-200' };
+    }
+    if (info.receivableStatus === 'REPLIED' || info.receivableStatus === 'DISPUTED') {
+      return { label: 'Réponse reçue — À vérifier', cls: 'bg-rose-50 text-rose-700 border border-rose-200' };
+    }
+    if (info.hasDraftPending) {
+      return {
+        label: info.sentCount === 0 ? 'Relance en attente (0/5)' : `Relance en attente (${info.sentCount})`,
+        cls: 'bg-purple-50 text-purple-700 border border-purple-200',
+      };
+    }
+    if (info.sentCount === 0) {
+      return { label: 'Jamais relancé · 0', cls: 'bg-amber-50 text-amber-900 border border-amber-200' };
+    }
+    return { label: `Relancé · ${info.sentCount}×`, cls: 'bg-sky-50 text-sky-800 border border-sky-200' };
   }
 
   const filteredDocs = useMemo(() => {
@@ -531,9 +655,16 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
             <FilePlus2 className="h-3.5 w-3.5" />
             Devis &amp; Factures · Paiement direct 0 %
           </span>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#111318]">
-            Devis &amp; Factures
-          </h1>
+          <div className="mt-2 flex items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#111318]">
+              Devis &amp; Factures
+            </h1>
+            <HelpTip
+              title="Devis, Factures & Suivi Recover"
+              description="Créez des documents séquentiels conformes (DV / FA / AV), générez un PDF avec QR code SEPA direct 0 %, et déclenchez le suivi Co-pilote en 1 clic."
+              guideHref="/aide"
+            />
+          </div>
           <p className="mt-1 text-sm text-[#5B6270]">
             Créez des devis, factures et avoirs conformes avec numérotation séquentielle sans trou, TVA multi-taux et QR code SEPA direct.
           </p>
@@ -988,11 +1119,21 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
             ) : (
               filteredDocs.map((doc) => {
                 const badge = formatStatusBadge(doc.status, doc.doc_kind);
+                const followupBadge = getFollowupBadge(doc);
                 const normalizedKind = doc.doc_kind === 'QUICK_INVOICE' ? 'INVOICE' : doc.doc_kind;
                 const amountPaid = doc.amount_paid_cents ?? 0;
                 const remaining = Math.max(0, doc.total_cents - amountPaid);
                 const docLabel = doc.doc_number ?? doc.temp_reference ?? 'BROUILLON';
                 const isBusy = busyDocId === doc.id;
+                const linkedContact = doc.contact_id ? contactsMap[doc.contact_id] ?? null : null;
+                const canFollowup =
+                  doc.status !== 'DRAFT' &&
+                  doc.status !== 'PAID' &&
+                  doc.status !== 'ACCEPTED' &&
+                  doc.status !== 'CONVERTED' &&
+                  doc.status !== 'CREDITED' &&
+                  normalizedKind !== 'CREDIT_NOTE' &&
+                  remaining > 0;
 
                 return (
                   <div
@@ -1021,13 +1162,21 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
                         </p>
                       </div>
 
-                      <div className="text-right">
-                        <span
-                          className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${badge.cls}`}
-                        >
-                          {badge.label}
-                        </span>
-                        <p className="mt-1.5 text-sm font-semibold text-[#111318]">
+                      <div className="text-right space-y-1">
+                        <div className="flex flex-wrap justify-end gap-1">
+                          <span
+                            className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${badge.cls}`}
+                          >
+                            {badge.label}
+                          </span>
+                          <span
+                            title="Statut de suivi & relance"
+                            className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${followupBadge.cls}`}
+                          >
+                            {followupBadge.label}
+                          </span>
+                        </div>
+                        <p className="text-sm font-semibold text-[#111318]">
                           {formatMoney(doc.total_cents, doc.currency, 'fr')}
                         </p>
                         {normalizedKind === 'INVOICE' && amountPaid > 0 && remaining > 0 && (
@@ -1040,7 +1189,7 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
 
                     {/* Action Bar */}
                     <div className="flex flex-wrap items-center gap-1.5 border-t border-[#F1F3F6] pt-2.5 text-xs">
-                      {!isDemo ? (
+                      {!demoActive ? (
                         <a
                           href={`/api/quick-docs/${doc.id}/pdf`}
                           target="_blank"
@@ -1055,13 +1204,35 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
                           type="button"
                           onClick={() =>
                             setSuccessMsg(
-                              `Aperçu PDF disponible après connexion pour ${docLabel} (incluant mentions légales et QR code SEPA).`
+                              `Aperçu PDF disponible après connexion pour ${docLabel} (incluant mentions légales et QR code SEPA) — Action simulée en mode Démo.`
                             )
                           }
                           className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] px-2.5 py-1 font-medium text-[#111318] hover:bg-[#F8F9FB]"
                         >
                           <FileText className="h-3.5 w-3.5" />
                           PDF
+                        </button>
+                      )}
+
+                      {canFollowup && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleLaunchFollowup(doc)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#6D28D9] px-2.5 py-1 font-medium text-white hover:bg-[#5B21B6]"
+                        >
+                          <Send className="h-3 w-3" />
+                          Lancer la relance
+                        </button>
+                      )}
+
+                      {linkedContact && (
+                        <button
+                          type="button"
+                          onClick={() => setContextContact(linkedContact)}
+                          className="rounded-lg border border-[#E5E7EB] px-2.5 py-1 font-medium text-[#5B6270] hover:bg-[#F8F9FB]"
+                        >
+                          Contexte client
                         </button>
                       )}
 
@@ -1370,6 +1541,18 @@ export function QuickDocsClient({ workspace, initialDocs, isDemo = false }: Prop
           </div>
         </section>
       </div>
+
+      <ContactContextModal
+        key={contextContact?.id ?? 'closed'}
+        open={Boolean(contextContact)}
+        contact={contextContact}
+        isDemoMode={demoActive}
+        onClose={() => setContextContact(null)}
+        onSaved={(updated) => {
+          setContactsMap((prev) => ({ ...prev, [updated.id]: updated }));
+          setSuccessMsg('Contexte relationnel mis à jour.');
+        }}
+      />
     </div>
   );
 }

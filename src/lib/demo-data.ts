@@ -3,6 +3,7 @@ import { DEFAULT_CADENCE_BY_PLAYBOOK, DEFAULT_REMINDER_TEMPLATES } from '@/lib/r
 import type {
   ContactRow,
   IntegrationRow,
+  MeetingNoteRow,
   PlaybookRow,
   QuickDocumentRow,
   ReceivableRow,
@@ -12,7 +13,7 @@ import type {
 } from '@/lib/types';
 import type { DashboardDraftLog, DashboardReceivable } from '@/components/dashboard/DashboardClient';
 
-export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company = 'Atelier Horizon') {
+export function buildDemoDataset(email = 'demo@exemple-avelonn.fr', company = 'Atelier Horizon · DÉMO') {
   const todayISO = todayInTimezoneISO('Europe/Paris');
   const wsId = '00000000-0000-4000-8000-000000000001';
 
@@ -59,11 +60,13 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
     stripe_customer_id: null,
     stripe_subscription_id: null,
     stripe_price_id: null,
-    stripe_subscription_status: 'trialing',
+    stripe_subscription_status: 'demo',
     trial_started_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
     trial_ends_at: new Date(Date.now() + 5 * 86_400_000).toISOString(),
     trial_used_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
     current_period_end: null,
+    require_otp_new_device: false,
+    onboarding_checklist_dismissed: false,
     created_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
     updated_at: new Date().toISOString(),
   };
@@ -154,18 +157,22 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
       workspace_id: wsId,
       display_name: 'Studio Lumière SAS',
       first_name: 'Claire',
+      preferred_name: 'Claire',
       email_primary: 'claire@studiolumiere.fr',
       email_cc: ['compta@studiolumiere.fr'],
       email_bounced: false,
       locale: 'fr',
       country_code: 'FR',
+      relation_tone: 'WARM_VOUS',
+      relationship_context: 'Rencontrée au salon de Nancy · préfère un récapitulatif le matin.',
+      tags: ['Client fidèle'],
       reminders_enabled: true,
       unsubscribed_marketing: false,
       unsubscribed_at: null,
       is_vip_manual_only: false,
       external_provider: null,
       external_id: null,
-      internal_notes: null,
+      internal_notes: 'Note privée : valide toujours ses virements le jeudi.',
       created_at: workspace.created_at,
       updated_at: workspace.updated_at,
     },
@@ -174,11 +181,15 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
       workspace_id: wsId,
       display_name: 'Maison Verrière',
       first_name: 'Thomas',
+      preferred_name: 'Thomas',
       email_primary: 'thomas@maisonverriere.fr',
       email_cc: [],
       email_bounced: false,
       locale: 'fr',
       country_code: 'FR',
+      relation_tone: 'TU',
+      relationship_context: 'Ancien collègue · attend parfois le feu vert de son associé Marc.',
+      tags: ['Premier devis', 'Sensible'],
       reminders_enabled: true,
       unsubscribed_marketing: false,
       unsubscribed_at: null,
@@ -194,11 +205,15 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
       workspace_id: wsId,
       display_name: 'Nordic Craft Studio',
       first_name: 'Elena',
+      preferred_name: 'Elena',
       email_primary: 'elena@nordiccraft.eu',
       email_cc: [],
       email_bounced: false,
       locale: 'en',
       country_code: 'EU',
+      relation_tone: 'FORMAL_VOUS',
+      relationship_context: 'Recommandée par Studio Lumière.',
+      tags: ['Recommandé par...'],
       reminders_enabled: true,
       unsubscribed_marketing: false,
       unsubscribed_at: null,
@@ -214,11 +229,15 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
       workspace_id: wsId,
       display_name: 'Agence Kinetik',
       first_name: 'Marc',
+      preferred_name: 'Marc',
       email_primary: 'marc@kinetik-invalid.fr',
       email_cc: [],
       email_bounced: true,
       locale: 'fr',
       country_code: 'FR',
+      relation_tone: 'WARM_VOUS',
+      relationship_context: 'Joignable directement par téléphone entre 9h et 12h.',
+      tags: ['VIP'],
       reminders_enabled: true,
       unsubscribed_marketing: false,
       unsubscribed_at: null,
@@ -234,11 +253,15 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
       workspace_id: wsId,
       display_name: 'Bistro des Arts',
       first_name: 'Lucie',
+      preferred_name: 'Lucie',
       email_primary: 'lucie@bistroarts.fr',
       email_cc: [],
       email_bounced: false,
       locale: 'fr',
       country_code: 'FR',
+      relation_tone: 'WARM_VOUS',
+      relationship_context: null,
+      tags: ['Client fidèle'],
       reminders_enabled: true,
       unsubscribed_marketing: false,
       unsubscribed_at: null,
@@ -303,6 +326,9 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
         due_date: addDaysISO(todayISO, -15),
         total_cents: 245000,
         status: 'OVERDUE',
+        last_contacted_at: new Date(Date.now() - 8 * 86_400_000).toISOString(),
+        next_action_at: todayISO,
+        next_action_type: 'EMAIL',
       },
       0
     ),
@@ -314,6 +340,9 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
         due_date: addDaysISO(todayISO, -7),
         total_cents: 138000,
         status: 'OVERDUE',
+        last_contacted_at: null,
+        next_action_at: todayISO,
+        next_action_type: 'EMAIL',
       },
       1
     ),
@@ -325,6 +354,9 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
         due_date: addDaysISO(todayISO, -4),
         total_cents: 420000,
         status: 'PENDING',
+        last_contacted_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+        next_action_at: todayISO,
+        next_action_type: 'EMAIL',
         context_note: 'Refonte identité visuelle + kit social media',
       },
       2
@@ -336,8 +368,9 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
         doc_number: 'RDV-KINETIK',
         due_date: addDaysISO(todayISO, -2),
         total_cents: 310000,
-        status: 'PENDING',
-        context_note: 'Démo produit validée avec le directeur',
+        status: 'REPLIED',
+        last_contacted_at: new Date(Date.now() - 1 * 86_400_000).toISOString(),
+        context_note: 'Démo produit validée avec le directeur — rebond email ou réponse à vérifier',
       },
       3
     ),
@@ -352,6 +385,7 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
         status: 'PAID',
         recovered_by_avelonn: true,
         paid_at: new Date().toISOString(),
+        last_contacted_at: new Date(Date.now() - 5 * 86_400_000).toISOString(),
       },
       4
     ),
@@ -364,6 +398,47 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
         total_cents: 200000,
         status: 'WON',
         recovered_by_avelonn: true,
+        last_contacted_at: new Date(Date.now() - 6 * 86_400_000).toISOString(),
+      },
+      0
+    ),
+    makeRec(
+      7,
+      {
+        doc_type: 'QUOTE',
+        doc_number: 'DV-2026-124',
+        due_date: addDaysISO(todayISO, -3),
+        total_cents: 165000,
+        status: 'PENDING',
+        last_contacted_at: null,
+        context_note: 'Création identité & menus saisonniers',
+      },
+      4
+    ),
+    makeRec(
+      8,
+      {
+        doc_type: 'INVOICE',
+        doc_number: 'FA-2026-019',
+        due_date: addDaysISO(todayISO, -34),
+        total_cents: 290000,
+        status: 'STOPPED_MAX_ATTEMPTS',
+        last_contacted_at: new Date(Date.now() - 4 * 86_400_000).toISOString(),
+        context_note: '5 relances email sans réponse — appel téléphonique recommandé',
+      },
+      1
+    ),
+    makeRec(
+      9,
+      {
+        doc_type: 'INVOICE',
+        doc_number: 'FA-2026-052',
+        due_date: addDaysISO(todayISO, 5),
+        total_cents: 95000,
+        status: 'PENDING',
+        last_contacted_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+        next_action_at: addDaysISO(todayISO, 5),
+        next_action_type: 'EMAIL',
       },
       0
     ),
@@ -452,6 +527,18 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
       bounced_at: new Date().toISOString(),
       created_at: new Date().toISOString(),
     },
+  };
+
+  const sentFollowupCountsByReceivable: Record<string, { sentCount: number; lastSentAt: string | null }> = {
+    [receivables[0].id]: { sentCount: 2, lastSentAt: receivables[0].last_contacted_at },
+    [receivables[1].id]: { sentCount: 0, lastSentAt: null },
+    [receivables[2].id]: { sentCount: 1, lastSentAt: receivables[2].last_contacted_at },
+    [receivables[3].id]: { sentCount: 1, lastSentAt: receivables[3].last_contacted_at },
+    [receivables[4].id]: { sentCount: 2, lastSentAt: receivables[4].last_contacted_at },
+    [receivables[5].id]: { sentCount: 1, lastSentAt: receivables[5].last_contacted_at },
+    [receivables[6].id]: { sentCount: 0, lastSentAt: null },
+    [receivables[7].id]: { sentCount: 5, lastSentAt: receivables[7].last_contacted_at },
+    [receivables[8].id]: { sentCount: 1, lastSentAt: receivables[8].last_contacted_at },
   };
 
   const rules: ReminderRuleRow[] = DEFAULT_REMINDER_TEMPLATES.map((tpl, idx) => ({
@@ -627,15 +714,46 @@ export function buildDemoDataset(email = 'camille@atelier-horizon.fr', company =
     },
   ];
 
+  const meetingNotes: MeetingNoteRow[] = [
+    {
+      id: '80000000-0000-4000-8000-000000000001',
+      workspace_id: wsId,
+      contact_id: contacts[2].id,
+      receivable_id: receivables[2].id,
+      quick_document_id: quickDocs[0].id,
+      meeting_type: 'VIDEO',
+      meeting_date: addDaysISO(todayISO, -2),
+      raw_notes:
+        'Visio avec Elena (Nordic Craft). Le devis DV-2026-119 lui plaît, elle attend juste le retour de sa co-fondatrice vendredi pour valider le budget Q1.',
+      ai_summary_json: [
+        'Validation de principe sur le périmètre du devis DV-2026-119',
+        'Décision finale attendue vendredi après point interne avec sa co-fondatrice',
+      ],
+      ai_objections_json: ['Arbitrage budget Q1 en cours'],
+      ai_next_action: 'Envoyer un court message de suivi vendredi matin avec récapitulatif du planning',
+      ai_suggested_due_date: addDaysISO(todayISO, 2),
+      ai_relationship_cues: 'Validation conjointe avec sa co-fondatrice',
+      ai_followup_subject: 'Suite à notre visio — Devis DV-2026-119',
+      ai_followup_body:
+        'Bonjour Elena,\n\nMerci pour notre échange en visio. Comme convenu, je vous laisse faire le point vendredi avec votre co-fondatrice sur le devis DV-2026-119.\n\nJe reste disponible si vous souhaitez ajuster le démarrage.\n\nBien cordialement,',
+      sent_to_approval: false,
+      created_at: workspace.created_at,
+      updated_at: workspace.updated_at,
+    },
+  ];
+
   return {
     todayISO,
     workspace,
     playbooks,
+    contacts,
     receivables,
     draftLogs,
     problemLogsByReceivable,
+    sentFollowupCountsByReceivable,
     rules,
     integrations,
     quickDocs,
+    meetingNotes,
   };
 }

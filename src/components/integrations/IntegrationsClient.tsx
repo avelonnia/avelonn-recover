@@ -18,8 +18,10 @@ import {
   Inbox,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { HelpTip } from '@/components/ui/HelpTip';
+import { ReauthModal } from '@/components/settings/ReauthModal';
 import type { IntegrationRow } from '@/lib/types';
-import type { PlanTier } from '@/lib/plans';
+import type { PlanTier } from '@/config/plans';
 
 interface IntegrationsClientProps {
   initialIntegrations: IntegrationRow[];
@@ -41,6 +43,7 @@ export function IntegrationsClient({
   const [showSecret, setShowSecret] = useState(false);
   const [secret, setSecret] = useState(initialInboundSecret);
   const [regenerating, setRegenerating] = useState(false);
+  const [reauthOpen, setReauthOpen] = useState(false);
 
   const inbound = integrations.find((i) => i.provider === 'INBOUND_EMAIL');
   const webhook = integrations.find((i) => i.provider === 'WEBHOOK');
@@ -64,13 +67,17 @@ export function IntegrationsClient({
   const handleRegenerateSecret = async () => {
     if (isDemo) {
       setSecret(`whsec_demo_${Math.random().toString(16).slice(2, 18)}`);
-      toast.success('Secret régénéré (Mode Essai).');
+      toast.info('Action simulée en mode Démo — passez à Solo / Pro pour l’activer sur vos vrais clients.');
       return;
     }
     setRegenerating(true);
     try {
       const res = await fetch('/api/integrations/inbound-secret', { method: 'POST' });
       const json = await res.json();
+      if (res.status === 403 && json.error === 'REAUTH_REQUIRED') {
+        setReauthOpen(true);
+        return;
+      }
       if (res.ok && json.secret) {
         setSecret(json.secret);
         toast.success('Nouveau secret généré\u00A0!');
@@ -87,7 +94,7 @@ export function IntegrationsClient({
       setIntegrations((prev) =>
         prev.map((i) => (i.provider === 'WEBHOOK' ? { ...i, status: 'ACTIVE' } : i))
       );
-      toast.success('Configuration Webhook enregistrée (Mode Essai)\u00A0!');
+      toast.info('Action simulée en mode Démo — passez à Solo / Pro pour l’activer sur vos vrais clients.');
       return;
     }
     const res = await fetch('/api/integrations', {
@@ -113,7 +120,9 @@ export function IntegrationsClient({
 
   const handleRequestPartner = async (provider: IntegrationRow['provider'], displayName: string) => {
     if (isDemo) {
-      toast.success(`Demande enregistrée pour ${displayName} (Mode Essai).`);
+      toast.success(
+        `Demande enregistrée pour ${displayName} — Action simulée en mode Démo : passez à Solo / Pro pour l’activer sur vos vrais clients.`
+      );
       return;
     }
     const res = await fetch('/api/integrations', {
@@ -134,7 +143,14 @@ export function IntegrationsClient({
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-text-primary">Intégrations &amp; Sources</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-text-primary">Intégrations &amp; Sources</h1>
+          <HelpTip
+            title="Webhook entrant, BCC & Sortie Pro"
+            description="L’URL entrante alimente Recover automatiquement depuis votre CRM/ERP (authentifiée par x-inbound-secret). Le webhook sortant Make/Zapier (inclus Pro) notifie vos outils externes."
+            guideHref="/aide"
+          />
+        </div>
         <p className="mt-1 text-sm text-text-secondary">
           Alimentez Avelonn Recover automatiquement depuis vos outils actuels sans migration comptable.
         </p>
@@ -432,6 +448,13 @@ export function IntegrationsClient({
           ))}
         </div>
       </section>
+
+      <ReauthModal
+        open={reauthOpen}
+        actionLabel="Régénérer le secret de votre webhook entrant"
+        onClose={() => setReauthOpen(false)}
+        onVerified={handleRegenerateSecret}
+      />
     </div>
   );
 }

@@ -9,16 +9,15 @@ import {
   formatTrialEndDateFR,
   getTrialDaysRemaining,
   isTrialExpired,
-} from '@/lib/plans';
+} from '@/config/plans';
 
 interface TrialBannerProps {
   planTier: 'TRIAL' | 'SOLO' | 'PRO';
   stripeStatus?: string | null;
   trialStartedAt?: string | null;
   trialEndsAt?: string | null;
+  isDemoMode?: boolean;
   isDemo?: boolean;
-  userEmail?: string | null;
-  recoverableAmountLabel?: string;
 }
 
 export function TrialBanner({
@@ -26,32 +25,25 @@ export function TrialBanner({
   stripeStatus,
   trialStartedAt,
   trialEndsAt,
+  isDemoMode = false,
   isDemo = false,
-  userEmail,
-  recoverableAmountLabel,
 }: TrialBannerProps) {
   const [dismissed, setDismissed] = useState(false);
+  const demoActive = Boolean(isDemoMode || isDemo);
 
-  if (dismissed || (planTier !== 'TRIAL' && !isDemo)) {
+  // Never show trial banner in Demo mode (AppShell renders the permanent Demo banner)
+  if (demoActive || dismissed || planTier !== 'TRIAL') {
     return null;
   }
 
-  const expired =
-    !isDemo &&
-    isTrialExpired({
-      plan_tier: planTier,
-      stripe_subscription_status: stripeStatus,
-      trial_ends_at: trialEndsAt,
-      trial_started_at: trialStartedAt,
-    });
+  const expired = isTrialExpired({
+    plan_tier: planTier,
+    stripe_subscription_status: stripeStatus,
+    trial_ends_at: trialEndsAt,
+    trial_started_at: trialStartedAt,
+  });
   const daysLeft = getTrialDaysRemaining(trialEndsAt, trialStartedAt);
   const endDateFR = formatTrialEndDateFR(trialEndsAt, trialStartedAt);
-  const checkoutHref = userEmail
-    ? `/checkout?plan=SOLO`
-    : '/checkout?plan=SOLO';
-  const signupHref = userEmail
-    ? `/signup?email=${encodeURIComponent(userEmail)}`
-    : '/signup';
 
   return (
     <div
@@ -71,30 +63,26 @@ export function TrialBanner({
         </div>
         <div>
           <div className="text-xs font-bold text-text-primary sm:text-sm">
-            {isDemo
-              ? `Démo interactive active — Créez votre espace pour activer vos ${TRIAL_DURATION_DAYS}\u00A0jours d’essai gratuit`
-              : expired
+            {expired
               ? `Essai gratuit ${TRIAL_DURATION_DAYS}\u00A0jours terminé — Nouveaux envois et extractions IA mis en pause`
-              : `Essai gratuit ${TRIAL_DURATION_DAYS}\u00A0jours — se termine le ${endDateFR} (${daysLeft}\u00A0${
+              : `Essai gratuit ${TRIAL_DURATION_DAYS}\u00A0jours — ${daysLeft}\u00A0${
                   daysLeft > 1 ? 'jours restants' : 'jour restant'
-                })`}
+                } (fin le ${endDateFR})`}
           </div>
           <p className="mt-0.5 text-xs text-text-secondary">
             {expired
-              ? `Vos dossiers restent accessibles en lecture seule et exportables (RGPD). Choisissez Solo (${PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois) ou Pro (${PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois) pour réactiver.`
-              : recoverableAmountLabel
-              ? `${recoverableAmountLabel} déjà suivis ici · 1 seul essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise (${PLAN_LIMITS.TRIAL.maxExtractions} extractions IA, ${PLAN_LIMITS.TRIAL.maxSentEmails} emails).`
-              : `1 seul essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise : ${PLAN_LIMITS.TRIAL.maxExtractions} extractions IA Vision, ${PLAN_LIMITS.TRIAL.maxSentEmails} emails et ${PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers suivis.`}
+              ? 'Vos dossiers restent accessibles en lecture seule et exportables (RGPD). Activez Solo ou Pro pour reprendre vos envois.'
+              : `1 seul essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise : ${PLAN_LIMITS.TRIAL.maxExtractions} extractions IA, ${PLAN_LIMITS.TRIAL.maxSentEmails} emails, ${PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers suivis.`}
           </p>
         </div>
       </div>
 
       <div className="flex items-center gap-2">
         <Link
-          href={isDemo ? signupHref : checkoutHref}
+          href="/checkout?plan=SOLO"
           className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-ink px-4 py-2 text-xs font-semibold text-white transition hover:bg-avelonn-violet"
         >
-          {isDemo ? 'Créer mon espace' : 'Choisir Solo / Pro'}
+          Choisir Solo / Pro
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
         {!expired && (

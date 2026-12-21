@@ -18,12 +18,24 @@ const actionSchema = z.discriminatedUnion('action', [
     newStatus: z.enum(['PAID', 'WON', 'REPLIED', 'CONVERTED', 'LOST', 'ARCHIVED', 'DISPUTED']),
   }),
   z.object({
+    action: z.literal('RESTORE_STATUS'),
+    previousStatus: z.enum(['PENDING', 'OVERDUE', 'SNOOZED', 'REPLIED', 'STOPPED_MAX_ATTEMPTS']),
+  }),
+  z.object({
     action: z.literal('SNOOZE'),
     days: z.number().int().min(1).max(60).default(7),
   }),
   z.object({
     action: z.literal('TOGGLE_PAUSE'),
     paused: z.boolean(),
+  }),
+  z.object({
+    action: z.literal('PREPARE_FIRST_DRAFT'),
+    ruleId: z.string().uuid().optional(),
+  }),
+  z.object({
+    action: z.literal('CALL_DONE'),
+    note: z.string().trim().max(400).optional(),
   }),
   z.object({
     action: z.literal('MANUAL_SEND'),
@@ -76,6 +88,22 @@ export async function PATCH(
     return NextResponse.json({ ok: true, receivable: data });
   }
 
+  if (parsed.data.action === 'RESTORE_STATUS') {
+    const { data, error } = await supabase
+      .from('receivables')
+      .update({
+        status: parsed.data.previousStatus,
+        reminders_paused: false,
+        snoozed_until: null,
+      })
+      .eq('id', id)
+      .eq('workspace_id', workspace.id)
+      .select('*')
+      .single();
+    if (error) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
+    return NextResponse.json({ ok: true, receivable: data });
+  }
+
   if (parsed.data.action === 'SNOOZE') {
     const todayISO = todayInTimezoneISO(workspace.reminder_timezone);
     const snoozedUntil = addDaysISO(todayISO, parsed.data.days);
@@ -100,6 +128,110 @@ export async function PATCH(
       .single();
     if (error) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
     return NextResponse.json({ ok: true, receivable: data });
+  }
+
+  if (parsed.data.action === 'CALL_DONE') {
+    const { data: rec } = await supabase
+      .from('receivables')
+      .select('id, doc_type, due_date')
+      .eq('id', id)
+      .eq('workspace_id', workspace.id)
+      .single();
+    if (!rec) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+    const todayISO = todayInTimezoneISO(workspace.reminder_timezone);
+    const nextStatus = rec.doc_type === 'INVOICE' && rec.due_date < todayISO ? 'OVERDUE' : 'PENDING';
+    const { data, error } = await supabase
+      .from('receivables')
+      .update({
+        status: nextStatus,
+        last_contacted_at: new Date().toISOString(),
+        next_action_type: 'EMAIL',
+        context_note: parsed.data.note ?? undefined,
+      })
+      .eq('id', id)
+      .eq('workspace_id', workspace.id)
+      .select('*')
+      .single();
+    if (error) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
+    return NextResponse.json({ ok: true, receivable: data });
+  }
+
+  if (parsed.data.action === 'PREPARE_FIRST_DRAFT') {
+    const { data: rec } = await supabase
+      .from('receivables')
+      .select('*, contacts(*)')
+      .eq('id', id)
+      .eq('workspace_id', workspace.id)
+      .single();
+    if (!rec || !rec.contacts) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+    const contact = Array.isArray(rec.contacts) ? rec.contacts[0] : rec.contacts;
+    const { data: rule } = await supabase
+      .from('reminder_rules')
+      .select('*')
+      .eq('workspace_id', workspace.id)
+      .eq('doc_type', rec.doc_type)
+      .eq('is_active', true)
+      .order('offset_days', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    const locale = contact.locale === 'en' ? 'en' : 'fr';
+    const todayISO = todayInTimezoneISO(workspace.reminder_timezone);
+    const rendered = renderReminderEmail({
+      locale,
+      docType: rec.doc_type,
+      formatMode: rule?.format_mode ?? 'PLAIN',
+      subjectTemplate: locale === 'fr' ? (rule?.subject_fr ?? 'Suivi {{numero_doc}}') : (rule?.subject_en ?? 'Follow-up {{numero_doc}}'),
+      bodyTemplate: locale === 'fr' ? (rule?.body_fr ?? '{{salutation}}\n\nPouvez-vous confirmer la suite pour {{numero_doc}} ({{montant_du}}) ?\n\n{{signature}}') : (rule?.body_en ?? '{{salutation}}\n\nFollowing up on {{numero_doc}} ({{montant_du}}).\n\n{{signature}}'),
+      fallbackGreetingFr: rule?.fallback_greeting_fr ?? 'Bonjour,',
+      fallbackGreetingEn: rule?.fallback_greeting_en ?? 'Hello,',
+      includePaymentInstructions: Boolean(rule?.include_payment_instructions),
+      includeLateNotice: Boolean(rule?.include_late_notice),
+      includeUnsubscribeLink: false,
+      contactFirstName: contact.first_name,
+      contactPreferredName: contact.preferred_name,
+      relationTone: contact.relation_tone,
+      relationshipContext: contact.relationship_context,
+      contactCompanyName: contact.display_name,
+      docNumber: rec.doc_number,
+      balanceDueCents: rec.balance_due_cents,
+      currency: rec.currency,
+      dueDateISO: rec.due_date,
+      todayISO,
+      contextNote: rec.context_note,
+      bankAccountHolder: workspace.bank_account_holder,
+      bankIban: workspace.bank_iban,
+      bankBic: workspace.bank_bic,
+      paymentInstructions: workspace.payment_instructions,
+      lateNoticeFr: workspace.legal_late_notice_fr,
+      lateNoticeEn: workspace.legal_late_notice_en,
+      signatureText: workspace.signature_text,
+      unsubscribeUrl: null,
+    });
+    if (!rendered.ok) return NextResponse.json({ error: rendered.reason }, { status: 400 });
+
+    const admin = createSupabaseAdmin();
+    const { data: draftLog, error: logErr } = await admin
+      .from('reminder_logs')
+      .insert({
+        workspace_id: workspace.id,
+        receivable_id: rec.id,
+        rule_id: rule?.id ?? null,
+        cycle_key: rule?.cycle_key ?? `PREP_${Date.now()}`,
+        trigger_type: 'MANUAL',
+        recipient_email: contact.email_primary,
+        cc_emails: contact.email_cc ?? [],
+        bcc_emails: workspace.bcc_owner_email ? [workspace.bcc_owner_email] : [],
+        subject_rendered: rendered.subject,
+        body_rendered: rendered.text,
+        scheduled_for: todayISO,
+        status: 'DRAFT_REVIEW',
+      })
+      .select('*')
+      .single();
+
+    if (logErr || !draftLog) return NextResponse.json({ error: 'DRAFT_CREATE_FAILED' }, { status: 500 });
+    return NextResponse.json({ ok: true, draftLog });
   }
 
   // MANUAL_SEND

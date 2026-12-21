@@ -38,6 +38,8 @@ const settingsSchema = z.object({
   holiday_pause_start: z.string().nullable().optional(),
   holiday_pause_end: z.string().nullable().optional(),
   reminders_global_enabled: z.boolean().optional(),
+  require_otp_new_device: z.boolean().optional(),
+  onboarding_checklist_dismissed: z.boolean().optional(),
 });
 
 export async function PATCH(request: Request) {
@@ -75,6 +77,31 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'INVALID_BIC' }, { status: 400 });
     }
     payload.bank_bic = cleanBic;
+  }
+
+  // Enforce recent re-authentication when modifying IBAN/BIC
+  if (payload.bank_iban !== undefined || payload.bank_bic !== undefined) {
+    const { data: currentWs } = await supabase
+      .from('workspaces')
+      .select('bank_iban, bank_bic')
+      .eq('owner_id', user.id)
+      .maybeSingle();
+
+    const ibanChanged =
+      payload.bank_iban !== undefined && (payload.bank_iban ?? null) !== (currentWs?.bank_iban ?? null);
+    const bicChanged =
+      payload.bank_bic !== undefined && (payload.bank_bic ?? null) !== (currentWs?.bank_bic ?? null);
+
+    if (ibanChanged || bicChanged) {
+      const { hasRecentReauthCookie } = await import('@/lib/security/reauth');
+      const reauthed = await hasRecentReauthCookie(user.id);
+      if (!reauthed) {
+        return NextResponse.json(
+          { error: 'REAUTH_REQUIRED', message: 'Veuillez confirmer votre identité avant de modifier vos coordonnées bancaires.' },
+          { status: 403 }
+        );
+      }
+    }
   }
 
   if (payload.show_sepa_qr_on_pdf) {

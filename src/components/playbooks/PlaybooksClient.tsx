@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Save, Loader2, Sparkles, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import { HelpTip } from '@/components/ui/HelpTip';
 import { formatPlaybookLabel } from '@/lib/i18n';
 import { PLAN_LIMITS, type PlanTier } from '@/lib/plans';
 import { DEFAULT_CADENCE_BY_PLAYBOOK } from '@/lib/recover/default-templates';
@@ -60,7 +61,9 @@ export function PlaybooksClient({
     }
     if (isDemo) {
       updateLocal(pb.id, { cadence_days: parsedCadence });
-      toast.success(`Playbook « ${formatPlaybookLabel(pb.playbook_type, 'fr')} » mis à jour (Mode Essai).`);
+      toast.success(
+        `Playbook « ${formatPlaybookLabel(pb.playbook_type, 'fr')} » mis à jour — Action simulée en mode Démo : passez à Solo / Pro pour l’activer sur vos vrais clients.`
+      );
       return;
     }
     setSavingId(pb.id);
@@ -94,7 +97,14 @@ export function PlaybooksClient({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary">Playbooks de suivi</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-text-primary">Playbooks de suivi</h1>
+            <HelpTip
+              title="Modes & Cadence des Playbooks"
+              description="En Co-pilote, chaque relance passe par « À approuver aujourd’hui » avant envoi. Ajustez les jours de relance (ex. -3, 0, 7, 15, 30) et respectez le plafond quotidien de votre offre."
+              guideHref="/aide"
+            />
+          </div>
           <p className="mt-1 text-sm text-text-secondary">
             Réglez la cadence, le mode d’approbation et les garde-fous pour chacun des 5 flux.
           </p>

@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, CheckCircle2, Loader2, Mail, Sparkles, Zap } from 'lucide-react';
+import { ArrowRight, CheckCircle2, KeyRound, Loader2, Mail, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
-import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/lib/plans';
+import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/config/plans';
 import { DemoLeadModal } from '@/components/marketing/DemoLeadForm';
+import { OtpInput } from '@/components/auth/OtpInput';
 
 interface AuthClientProps {
   mode: 'login' | 'signup';
@@ -16,20 +17,60 @@ interface AuthClientProps {
 }
 
 function getClientRedirectOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin;
+  }
   const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
   if (configured && /^https?:\/\//.test(configured)) {
     return configured.replace(/\/+$/, '');
   }
-  if (typeof window !== 'undefined') {
-    return window.location.origin;
-  }
   return 'http://localhost:3000';
+}
+
+function GoogleLogo() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
+}
+
+function MicrosoftLogo() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 21 21" aria-hidden="true">
+      <rect x="1" y="1" width="9" height="9" fill="#F25022" />
+      <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
+      <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
+      <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
+    </svg>
+  );
 }
 
 export function AuthClient({ mode, initialEmail = '', initialAuthError = null }: AuthClientProps) {
   const router = useRouter();
   const isSignup = mode === 'signup';
-  const [authMethod, setAuthMethod] = useState<'password' | 'magic'>('password');
+  const [authMethod, setAuthMethod] = useState<'password' | 'otp'>('password');
+  const [step, setStep] = useState<'form' | 'otp_verify' | 'mfa_verify'>('form');
+  const [otpPurpose, setOtpPurpose] = useState<'signup' | 'login_code' | 'new_device'>('login_code');
+  const [otpCode, setOtpCode] = useState('');
+  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(initialAuthError);
@@ -38,12 +79,71 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
   const [oauthLoading, setOauthLoading] = useState<'google' | 'azure' | null>(null);
   const [demoModalOpen, setDemoModalOpen] = useState(false);
 
+  const supabaseReady = isSupabaseClientConfigured();
+
+  const finishAuthenticatedSession = async () => {
+    if (!supabaseReady) return;
+    const supabase = createClient();
+
+    // Check if TOTP 2FA challenge is required (AAL2)
+    try {
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+        const { data: factors } = await supabase.auth.mfa.listFactors();
+        const totp = factors?.totp?.find((f) => f.status === 'verified');
+        if (totp) {
+          setMfaFactorId(totp.id);
+          setStep('mfa_verify');
+          return;
+        }
+      }
+    } catch {
+      // Ignore MFA probe error
+    }
+
+    // Check if workspace requires OTP on unrecognized device
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user?.email) {
+        const { data: ws } = await supabase
+          .from('workspaces')
+          .select('id, require_otp_new_device')
+          .eq('owner_id', user.id)
+          .maybeSingle();
+
+        if (ws?.require_otp_new_device) {
+          const tdRes = await fetch('/api/security/trusted-device');
+          const tdJson = tdRes.ok ? await tdRes.json() : { trusted: false };
+          if (!tdJson.trusted) {
+            await supabase.auth.signInWithOtp({
+              email: user.email,
+              options: { shouldCreateUser: false },
+            });
+            setEmail(user.email);
+            setOtpPurpose('new_device');
+            setOtpCode('');
+            setStep('otp_verify');
+            setInfo('Nouvel appareil détecté : saisissez le code à 6 chiffres envoyé à votre email.');
+            return;
+          }
+        }
+      }
+    } catch {
+      // Fallback straight to destination
+    }
+
+    router.push(isSignup ? '/onboarding' : '/dashboard');
+    router.refresh();
+  };
+
   const handleOAuth = async (provider: 'google' | 'azure') => {
     setError(null);
     setInfo(null);
 
-    if (!isSupabaseClientConfigured()) {
-      setDemoModalOpen(true);
+    if (!supabaseReady) {
+      setError('La connexion Google / Microsoft n’est pas encore activée sur cet environnement.');
       return;
     }
 
@@ -63,10 +163,10 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
 
       if (oauthErr) {
         setError('La connexion externe est momentanément indisponible. Utilisez votre email professionnel.');
+        setOauthLoading(null);
       }
     } catch {
       setError('La connexion externe est momentanément indisponible. Réessayez dans quelques instants.');
-    } finally {
       setOauthLoading(null);
     }
   };
@@ -76,7 +176,8 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
     setError(null);
     setInfo(null);
 
-    if (!email.trim() || !email.includes('@')) {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Renseignez une adresse email professionnelle valide.');
       return;
     }
@@ -86,34 +187,36 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
       return;
     }
 
+    if (!supabaseReady) {
+      setDemoModalOpen(true);
+      return;
+    }
+
     setLoading(true);
     try {
-      if (!isSupabaseClientConfigured()) {
-        setDemoModalOpen(true);
-        return;
-      }
-
       const supabase = createClient();
       const nextTarget = isSignup ? '/onboarding' : '/dashboard';
       const redirectUrl = `${getClientRedirectOrigin()}/auth/callback?next=${encodeURIComponent(nextTarget)}`;
 
-      if (authMethod === 'magic') {
+      if (authMethod === 'otp') {
         const { error: otpErr } = await supabase.auth.signInWithOtp({
-          email: email.trim(),
+          email: cleanEmail,
           options: { emailRedirectTo: redirectUrl },
         });
         if (otpErr) {
-          setError('Impossible d’envoyer le lien de connexion pour le moment. Réessayez dans quelques instants.');
+          setError('Impossible d’envoyer le code par email pour le moment. Réessayez dans quelques instants.');
           return;
         }
-        toast.success('Lien magique envoyé\u00A0!');
-        setInfo('Un lien de connexion unique vient d’être envoyé à votre adresse email.');
+        setOtpPurpose('login_code');
+        setOtpCode('');
+        setStep('otp_verify');
+        toast.success('Code à 6 chiffres envoyé par email\u00A0!');
         return;
       }
 
       if (isSignup) {
         const { data, error: signUpErr } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: cleanEmail,
           password,
           options: { emailRedirectTo: redirectUrl },
         });
@@ -125,21 +228,23 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
           router.push('/onboarding');
           router.refresh();
         } else {
+          setOtpPurpose('signup');
+          setOtpCode('');
+          setStep('otp_verify');
           setInfo(
-            `Vérifiez votre boîte mail pour confirmer votre compte et démarrer votre essai gratuit de ${TRIAL_DURATION_DAYS}\u00A0jours.`
+            `Saisissez le code à 6 chiffres envoyé à ${cleanEmail} pour confirmer votre compte.`
           );
         }
       } else {
         const { error: signInErr } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: cleanEmail,
           password,
         });
         if (signInErr) {
           setError('Identifiants invalides ou service de connexion momentanément indisponible.');
           return;
         }
-        router.push('/dashboard');
-        router.refresh();
+        await finishAuthenticatedSession();
       }
     } catch {
       setError(
@@ -147,6 +252,81 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
           ? 'Le service d’inscription est momentanément indisponible. Réessayez dans quelques instants.'
           : 'Le service de connexion est momentanément indisponible. Réessayez dans quelques instants.'
       );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (codeOverride?: string) => {
+    const code = codeOverride ?? otpCode;
+    if (code.length !== 6 || !supabaseReady) return;
+    setError(null);
+    setLoading(true);
+    try {
+      const supabase = createClient();
+      const verifyType = otpPurpose === 'signup' ? 'signup' : 'email';
+      const { error: verErr } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: code,
+        type: verifyType,
+      });
+      if (verErr) {
+        setError('Code invalide ou expiré. Vérifiez les 6 chiffres ou demandez un nouveau code.');
+        return;
+      }
+
+      if (otpPurpose === 'new_device') {
+        await fetch('/api/security/trusted-device', { method: 'POST' });
+        router.push('/dashboard');
+        router.refresh();
+        return;
+      }
+
+      await finishAuthenticatedSession();
+    } catch {
+      setError('Impossible de vérifier ce code pour le moment.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (!supabaseReady) return;
+    const supabase = createClient();
+    const cleanEmail = email.trim().toLowerCase();
+    if (otpPurpose === 'signup') {
+      await supabase.auth.resend({ type: 'signup', email: cleanEmail });
+    } else {
+      await supabase.auth.signInWithOtp({ email: cleanEmail });
+    }
+    toast.success('Nouveau code envoyé\u00A0!');
+  };
+
+  const handleVerifyMfa = async (codeOverride?: string) => {
+    const code = codeOverride ?? mfaCode;
+    if (!mfaFactorId || code.length !== 6 || !supabaseReady) return;
+    setError(null);
+    setLoading(true);
+    try {
+      const supabase = createClient();
+      const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({
+        factorId: mfaFactorId,
+      });
+      if (chErr || !challenge) {
+        setError('Impossible d’initialiser la vérification 2FA.');
+        return;
+      }
+      const { error: verErr } = await supabase.auth.mfa.verify({
+        factorId: mfaFactorId,
+        challengeId: challenge.id,
+        code,
+      });
+      if (verErr) {
+        setError('Code d’authentification à 6 chiffres incorrect.');
+        return;
+      }
+      router.push('/dashboard');
+      router.refresh();
     } finally {
       setLoading(false);
     }
@@ -167,181 +347,277 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
           </span>
         </div>
 
-        <h1 className="mt-5 text-2xl font-bold text-text-primary">
-          {isSignup ? 'Créer votre espace' : 'Connexion'}
-        </h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          {isSignup
-            ? `1 seul essai gratuit de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise, puis Solo (${PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois) ou Pro (${PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois).`
-            : `Accédez à votre cockpit ou démarrez votre essai gratuit de ${TRIAL_DURATION_DAYS}\u00A0jours.`}
-        </p>
+        {step === 'otp_verify' && (
+          <div className="mt-6 space-y-5">
+            <div className="text-center space-y-1.5">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-avelonn-violet-soft text-avelonn-violet">
+                <Mail className="h-5 w-5" />
+              </div>
+              <h1 className="text-xl font-bold text-text-primary">Vérifiez votre email</h1>
+              <p className="text-xs text-text-secondary">
+                Saisissez le code à 6 chiffres envoyé à <strong>{email}</strong>.
+              </p>
+            </div>
 
-        {isSignup && (
-          <div className="mt-4 space-y-1.5 rounded-2xl border border-avelonn-violet/25 bg-avelonn-violet-soft/50 p-3.5 text-xs text-avelonn-violet-deep">
-            <div className="flex items-center gap-2 font-semibold">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-status-paid" />
-              {PLAN_LIMITS.TRIAL.maxExtractions} extractions IA Vision · {PLAN_LIMITS.TRIAL.maxSentEmails} emails · {PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers suivis
-            </div>
-            <div className="flex items-center gap-2 font-semibold">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-status-paid" />
-              Sans carte bancaire · Sans engagement
-            </div>
+            <OtpInput
+              value={otpCode}
+              onChange={setOtpCode}
+              onComplete={(c) => void handleVerifyOtp(c)}
+              onResend={handleResendOtp}
+              disabled={loading}
+            />
+
+            {error && (
+              <p className="rounded-xl bg-status-overdue-bg px-3.5 py-2.5 text-xs font-medium text-status-overdue">
+                {error}
+              </p>
+            )}
+            {info && !error && (
+              <p className="rounded-xl bg-status-paid-bg px-3.5 py-2.5 text-xs font-medium text-status-paid">
+                {info}
+              </p>
+            )}
+
+            <button
+              type="button"
+              disabled={loading || otpCode.length !== 6}
+              onClick={() => void handleVerifyOtp()}
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-avelonn-ink px-5 py-3 text-sm font-semibold text-white transition hover:bg-avelonn-violet disabled:opacity-60"
+            >
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+              Valider le code
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setStep('form');
+                setOtpCode('');
+                setError(null);
+              }}
+              className="w-full text-center text-xs font-semibold text-text-secondary hover:text-text-primary"
+            >
+              ← Modifier mon adresse email
+            </button>
           </div>
         )}
 
-        {/* OAuth Providers */}
-        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <button
-            type="button"
-            disabled={oauthLoading !== null}
-            onClick={() => handleOAuth('google')}
-            className="flex items-center justify-center gap-2 rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-xs font-semibold text-text-primary transition hover:bg-surface-frame disabled:opacity-60"
-          >
-            {oauthLoading === 'google' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <span className="font-bold text-[#4285F4]">G</span>
-            )}
-            Continuer avec Google
-          </button>
-
-          <button
-            type="button"
-            disabled={oauthLoading !== null}
-            onClick={() => handleOAuth('azure')}
-            className="flex items-center justify-center gap-2 rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-xs font-semibold text-text-primary transition hover:bg-surface-frame disabled:opacity-60"
-          >
-            {oauthLoading === 'azure' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <span className="font-bold text-[#00A4EF]">M</span>
-            )}
-            Continuer avec Microsoft
-          </button>
-        </div>
-
-        <div className="my-4 flex items-center gap-3">
-          <div className="h-px flex-1 bg-border-subtle" />
-          <span className="text-[11px] font-medium text-text-secondary">ou par email</span>
-          <div className="h-px flex-1 bg-border-subtle" />
-        </div>
-
-        {/* Auth mode tabs */}
-        <div className="mb-4 grid grid-cols-2 rounded-xl bg-surface-frame p-1 text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => setAuthMethod('password')}
-            className={`rounded-lg py-1.5 transition ${
-              authMethod === 'password' ? 'bg-white text-text-primary shadow-xs' : 'text-text-secondary'
-            }`}
-          >
-            Mot de passe
-          </button>
-          <button
-            type="button"
-            onClick={() => setAuthMethod('magic')}
-            className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition ${
-              authMethod === 'magic' ? 'bg-white text-text-primary shadow-xs' : 'text-text-secondary'
-            }`}
-          >
-            <Mail className="h-3 w-3" />
-            Lien magique
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-text-secondary">
-              Email professionnel
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="vous@entreprise.fr"
-              className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3.5 py-2.5 text-sm outline-none focus:border-avelonn-violet focus:bg-white"
-            />
-          </div>
-
-          {authMethod === 'password' && (
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-semibold text-text-secondary">
-                  {isSignup ? 'Mot de passe (8 caractères min.)' : 'Mot de passe'}
-                </label>
-                {!isSignup && (
-                  <Link href="/forgot-password" className="text-xs font-medium text-avelonn-violet hover:underline">
-                    Oublié&nbsp;?
-                  </Link>
-                )}
+        {step === 'mfa_verify' && (
+          <div className="mt-6 space-y-5">
+            <div className="text-center space-y-1.5">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-avelonn-violet-soft text-avelonn-violet">
+                <KeyRound className="h-5 w-5" />
               </div>
-              <input
-                type="password"
-                required
-                minLength={isSignup ? 8 : undefined}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3.5 py-2.5 text-sm outline-none focus:border-avelonn-violet focus:bg-white"
-              />
+              <h1 className="text-xl font-bold text-text-primary">Validation 2FA requise</h1>
+              <p className="text-xs text-text-secondary">
+                Saisissez le code à 6 chiffres généré par votre application d’authentification.
+              </p>
             </div>
-          )}
 
-          {error && (
-            <p className="rounded-xl bg-status-overdue-bg px-3.5 py-2.5 text-xs font-medium text-status-overdue">
-              {error}
-            </p>
-          )}
-          {info && (
-            <p className="rounded-xl bg-status-paid-bg px-3.5 py-2.5 text-xs font-medium text-status-paid">
-              {info}
-            </p>
-          )}
+            <OtpInput
+              value={mfaCode}
+              onChange={setMfaCode}
+              onComplete={(c) => void handleVerifyMfa(c)}
+              disabled={loading}
+            />
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-avelonn-ink px-5 py-3 text-sm font-semibold text-white transition hover:bg-avelonn-violet disabled:opacity-60"
-          >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-            {authMethod === 'magic'
-              ? 'Recevoir mon lien de connexion'
-              : isSignup
-              ? `Démarrer mon essai ${TRIAL_DURATION_DAYS}\u00A0jours`
-              : 'Se connecter'}
-          </button>
-        </form>
+            {error && (
+              <p className="rounded-xl bg-status-overdue-bg px-3.5 py-2.5 text-xs font-medium text-status-overdue">
+                {error}
+              </p>
+            )}
 
-        <div className="my-4 flex items-center gap-3">
-          <div className="h-px flex-1 bg-border-subtle" />
-          <span className="text-xs font-medium text-text-secondary">ou</span>
-          <div className="h-px flex-1 bg-border-subtle" />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setDemoModalOpen(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-full border border-avelonn-violet/40 bg-avelonn-violet-soft/60 px-5 py-2.5 text-xs font-bold text-avelonn-violet-deep transition hover:bg-avelonn-violet-soft"
-        >
-          <Sparkles className="h-3.5 w-3.5" />
-          Accéder à la démo interactive
-        </button>
-
-        <div className="mt-5 flex items-center justify-between text-xs text-text-secondary">
-          <span>
-            {isSignup ? 'Déjà inscrit\u00A0?' : 'Nouveau\u00A0?'}{' '}
-            <Link
-              href={isSignup ? '/login' : '/signup'}
-              className="font-semibold text-avelonn-violet hover:underline"
+            <button
+              type="button"
+              disabled={loading || mfaCode.length !== 6}
+              onClick={() => void handleVerifyMfa()}
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-avelonn-ink px-5 py-3 text-sm font-semibold text-white transition hover:bg-avelonn-violet disabled:opacity-60"
             >
-              {isSignup ? 'Se connecter' : 'Créer un espace'}
-            </Link>
-          </span>
-          <Link href="/pricing" className="font-semibold text-text-primary hover:underline">
-            Voir les tarifs →
-          </Link>
-        </div>
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              Accéder à mon espace
+            </button>
+          </div>
+        )}
+
+        {step === 'form' && (
+          <>
+            <h1 className="mt-5 text-2xl font-bold text-text-primary">
+              {isSignup ? 'Démarrer l’essai gratuit' : 'Connexion'}
+            </h1>
+            <p className="mt-1 text-sm text-text-secondary">
+              {isSignup
+                ? `1 seul essai gratuit de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise, puis Solo (${PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois) ou Pro (${PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois).`
+                : `Accédez à votre cockpit ou démarrez votre essai gratuit de ${TRIAL_DURATION_DAYS}\u00A0jours.`}
+            </p>
+
+            {isSignup && (
+              <div className="mt-4 space-y-1.5 rounded-2xl border border-avelonn-violet/25 bg-avelonn-violet-soft/50 p-3.5 text-xs text-avelonn-violet-deep">
+                <div className="flex items-center gap-2 font-semibold">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-status-paid" />
+                  {PLAN_LIMITS.TRIAL.maxExtractions} extractions IA Vision · {PLAN_LIMITS.TRIAL.maxSentEmails} emails · {PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers suivis
+                </div>
+                <div className="flex items-center gap-2 font-semibold">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-status-paid" />
+                  Sans carte bancaire · Sans engagement
+                </div>
+              </div>
+            )}
+
+            {/* OAuth Providers */}
+            <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <button
+                type="button"
+                disabled={oauthLoading !== null}
+                onClick={() => void handleOAuth('google')}
+                className="flex items-center justify-center gap-2 rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-xs font-semibold text-text-primary transition hover:bg-surface-frame disabled:opacity-60"
+              >
+                {oauthLoading === 'google' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <GoogleLogo />
+                )}
+                Continuer avec Google
+              </button>
+
+              <button
+                type="button"
+                disabled={oauthLoading !== null}
+                onClick={() => void handleOAuth('azure')}
+                className="flex items-center justify-center gap-2 rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-xs font-semibold text-text-primary transition hover:bg-surface-frame disabled:opacity-60"
+              >
+                {oauthLoading === 'azure' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <MicrosoftLogo />
+                )}
+                Continuer avec Microsoft
+              </button>
+            </div>
+
+            <div className="my-4 flex items-center gap-3">
+              <div className="h-px flex-1 bg-border-subtle" />
+              <span className="text-[11px] font-medium text-text-secondary">ou par email</span>
+              <div className="h-px flex-1 bg-border-subtle" />
+            </div>
+
+            {/* Auth mode tabs */}
+            <div className="mb-4 grid grid-cols-2 rounded-xl bg-surface-frame p-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setAuthMethod('password')}
+                className={`rounded-lg py-1.5 transition ${
+                  authMethod === 'password' ? 'bg-white text-text-primary shadow-xs' : 'text-text-secondary'
+                }`}
+              >
+                Mot de passe
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthMethod('otp')}
+                className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition ${
+                  authMethod === 'otp' ? 'bg-white text-text-primary shadow-xs' : 'text-text-secondary'
+                }`}
+              >
+                <Mail className="h-3 w-3" />
+                Code par email
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-text-secondary">
+                  Email professionnel
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="vous@entreprise.fr"
+                  className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3.5 py-2.5 text-sm outline-none focus:border-avelonn-violet focus:bg-white"
+                />
+              </div>
+
+              {authMethod === 'password' && (
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label className="text-xs font-semibold text-text-secondary">
+                      {isSignup ? 'Mot de passe (8 caractères min.)' : 'Mot de passe'}
+                    </label>
+                    {!isSignup && (
+                      <Link href="/forgot-password" className="text-xs font-medium text-avelonn-violet hover:underline">
+                        Oublié&nbsp;?
+                      </Link>
+                    )}
+                  </div>
+                  <input
+                    type="password"
+                    required
+                    minLength={isSignup ? 8 : undefined}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3.5 py-2.5 text-sm outline-none focus:border-avelonn-violet focus:bg-white"
+                  />
+                </div>
+              )}
+
+              {error && (
+                <p className="rounded-xl bg-status-overdue-bg px-3.5 py-2.5 text-xs font-medium text-status-overdue">
+                  {error}
+                </p>
+              )}
+              {info && (
+                <p className="rounded-xl bg-status-paid-bg px-3.5 py-2.5 text-xs font-medium text-status-paid">
+                  {info}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-avelonn-ink px-5 py-3 text-sm font-semibold text-white transition hover:bg-avelonn-violet disabled:opacity-60"
+              >
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                {authMethod === 'otp'
+                  ? 'Recevoir un code à 6 chiffres'
+                  : isSignup
+                  ? 'Démarrer l’essai gratuit'
+                  : 'Se connecter'}
+              </button>
+            </form>
+
+            <div className="my-4 flex items-center gap-3">
+              <div className="h-px flex-1 bg-border-subtle" />
+              <span className="text-xs font-medium text-text-secondary">ou</span>
+              <div className="h-px flex-1 bg-border-subtle" />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setDemoModalOpen(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-avelonn-violet/40 bg-avelonn-violet-soft/60 px-5 py-2.5 text-xs font-bold text-avelonn-violet-deep transition hover:bg-avelonn-violet-soft"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Tester la démo
+            </button>
+
+            <div className="mt-5 flex items-center justify-between text-xs text-text-secondary">
+              <span>
+                {isSignup ? 'Déjà inscrit\u00A0?' : 'Nouveau\u00A0?'}{' '}
+                <Link
+                  href={isSignup ? '/login' : '/signup'}
+                  className="font-semibold text-avelonn-violet hover:underline"
+                >
+                  {isSignup ? 'Se connecter' : 'Démarrer l’essai gratuit'}
+                </Link>
+              </span>
+              <Link href="/pricing" className="font-semibold text-text-primary hover:underline">
+                Voir les tarifs →
+              </Link>
+            </div>
+          </>
+        )}
       </div>
 
       <DemoLeadModal

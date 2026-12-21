@@ -63,11 +63,12 @@ export default async function SettingsPage() {
   }
 
   return (
-    <AppShell workspace={workspace} userEmail={userEmail} isDemo={isDemo}>
+    <AppShell workspace={workspace} userEmail={userEmail} isDemoMode={isDemo}>
       <SettingsClient
         initialWorkspace={workspace}
         initialEmailConnection={initialEmailConnection}
         enableEmailOAuth={enableEmailOAuth}
+        userEmail={userEmail}
         isDemo={isDemo}
       />
     </AppShell>

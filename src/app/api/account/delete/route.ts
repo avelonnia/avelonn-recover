@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { hasRecentReauthCookie } from '@/lib/security/reauth';
 
 export async function DELETE() {
   const supabase = await createClient();
@@ -8,6 +9,14 @@ export async function DELETE() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
+
+  const reauthed = await hasRecentReauthCookie(user.id);
+  if (!reauthed) {
+    return NextResponse.json(
+      { error: 'REAUTH_REQUIRED', message: 'Veuillez confirmer votre identité avant de supprimer votre compte.' },
+      { status: 403 }
+    );
+  }
 
   const admin = createSupabaseAdmin();
 
@@ -18,7 +27,6 @@ export async function DELETE() {
     .maybeSingle();
 
   if (workspace) {
-    // Delete uploaded PDFs from storage bucket first
     const { data: files } = await admin.storage.from('recover-pdfs').list(workspace.id);
     if (files?.length) {
       await admin.storage

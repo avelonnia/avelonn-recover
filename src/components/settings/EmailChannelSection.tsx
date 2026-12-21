@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { CheckCircle2, Globe, Loader2, Mail, Send, Server, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { HelpTip } from '@/components/ui/HelpTip';
 import type { DnsRecordSpec, EmailChannelType, EmailConnectionPublicRow } from '@/lib/types';
 
 interface Props {
@@ -179,6 +180,11 @@ export function EmailChannelSection({
           <h2 className="text-base font-bold text-text-primary">
             Canal d’expédition des relances (email de l’entreprise)
           </h2>
+          <HelpTip
+            title="SMTP vs Domaine personnalisé"
+            description="Utilisez votre propre boîte mail (SMTP Gmail, OVH, IONOS, Zoho…) ou authentifiez votre domaine (SPF/DKIM/DMARC). Les secrets sont chiffrés en AES-256-GCM côté serveur."
+            guideHref="/aide"
+          />
         </div>
         <span className="rounded-full bg-surface-frame px-3 py-1 text-[11px] font-semibold text-text-secondary">
           Chiffrement serveur AES-256-GCM

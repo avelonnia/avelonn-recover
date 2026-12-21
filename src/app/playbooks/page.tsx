@@ -8,12 +8,17 @@ import type { PlaybookRow } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 export default async function PlaybooksPage() {
-  const { workspace, userEmail, isDemo } = await requireWorkspaceContext();
+  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail } = await requireWorkspaceContext();
 
   if (isDemo) {
     const demo = buildDemoDataset(userEmail, workspace.company_name);
     return (
-      <AppShell workspace={workspace} userEmail={userEmail} isDemo>
+      <AppShell
+        workspace={workspace}
+        userEmail={userEmail}
+        isDemoMode
+        hasUsedTrialForDemoEmail={hasUsedTrialForDemoEmail}
+      >
         <PlaybooksClient
           initialPlaybooks={demo.playbooks}
           planTier={workspace.plan_tier}
@@ -31,7 +36,7 @@ export default async function PlaybooksPage() {
     .order('created_at', { ascending: true });
 
   return (
-    <AppShell workspace={workspace} userEmail={userEmail}>
+    <AppShell workspace={workspace} userEmail={userEmail} isDemoMode={false}>
       <PlaybooksClient
         initialPlaybooks={(playbooks ?? []) as PlaybookRow[]}
         planTier={workspace.plan_tier}

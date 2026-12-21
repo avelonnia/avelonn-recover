@@ -9,13 +9,18 @@ import type { IntegrationRow } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 export default async function IntegrationsPage() {
-  const { workspace, userEmail, isDemo } = await requireWorkspaceContext();
+  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail } = await requireWorkspaceContext();
   const appUrl = getAppUrl();
 
   if (isDemo) {
     const demo = buildDemoDataset(userEmail, workspace.company_name);
     return (
-      <AppShell workspace={workspace} userEmail={userEmail} isDemo>
+      <AppShell
+        workspace={workspace}
+        userEmail={userEmail}
+        isDemoMode
+        hasUsedTrialForDemoEmail={hasUsedTrialForDemoEmail}
+      >
         <IntegrationsClient
           initialIntegrations={demo.integrations}
           appUrl={appUrl}
@@ -35,7 +40,7 @@ export default async function IntegrationsPage() {
     .order('created_at', { ascending: true });
 
   return (
-    <AppShell workspace={workspace} userEmail={userEmail}>
+    <AppShell workspace={workspace} userEmail={userEmail} isDemoMode={false}>
       <IntegrationsClient
         initialIntegrations={(integrations ?? []) as IntegrationRow[]}
         appUrl={appUrl}

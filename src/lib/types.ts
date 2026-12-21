@@ -75,6 +75,8 @@ export interface WorkspaceRow {
   trial_ends_at?: string | null;
   trial_used_at?: string | null;
   current_period_end?: string | null;
+  require_otp_new_device?: boolean;
+  onboarding_checklist_dismissed?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -131,16 +133,22 @@ export interface PlaybookRow {
   updated_at: string;
 }
 
+export type ContactRelationTone = 'WARM_VOUS' | 'FORMAL_VOUS' | 'TU';
+
 export interface ContactRow {
   id: string;
   workspace_id: string;
   display_name: string;
   first_name: string | null;
+  preferred_name?: string | null;
   email_primary: string;
   email_cc: string[];
   email_bounced: boolean;
   locale: Locale;
   country_code: CountryCode;
+  relation_tone?: ContactRelationTone;
+  relationship_context?: string | null;
+  tags?: string[];
   reminders_enabled: boolean;
   unsubscribed_marketing: boolean;
   unsubscribed_at: string | null;
@@ -326,4 +334,44 @@ export interface QuickDocumentRow {
   linked_receivable_id: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export type MeetingType = 'CALL' | 'VIDEO' | 'IN_PERSON' | 'EVENT';
+
+export interface MeetingNoteRow {
+  id: string;
+  workspace_id: string;
+  contact_id: string | null;
+  receivable_id: string | null;
+  quick_document_id: string | null;
+  meeting_type: MeetingType;
+  meeting_date: string;
+  raw_notes: string;
+  ai_summary_json: string[];
+  ai_objections_json: string[];
+  ai_next_action: string | null;
+  ai_suggested_due_date: string | null;
+  ai_relationship_cues: string | null;
+  ai_followup_subject: string | null;
+  ai_followup_body: string | null;
+  sent_to_approval: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AiChatThreadRow {
+  id: string;
+  workspace_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AiChatMessageRow {
+  id: string;
+  thread_id: string;
+  workspace_id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  created_at: string;
 }

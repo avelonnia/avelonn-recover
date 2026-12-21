@@ -27,17 +27,21 @@ import {
   TRIAL_DURATION_DAYS,
 } from '@/lib/plans';
 import { EmailChannelSection } from '@/components/settings/EmailChannelSection';
+import { SecuritySection } from '@/components/settings/SecuritySection';
+import { ReauthModal } from '@/components/settings/ReauthModal';
 import type { CountryCode, EmailConnectionPublicRow, WorkspaceRow } from '@/lib/types';
 
 export function SettingsClient({
   initialWorkspace,
   initialEmailConnection,
   enableEmailOAuth = false,
+  userEmail,
   isDemo = false,
 }: {
   initialWorkspace: WorkspaceRow;
   initialEmailConnection?: EmailConnectionPublicRow;
   enableEmailOAuth?: boolean;
+  userEmail?: string;
   isDemo?: boolean;
 }) {
   const router = useRouter();
@@ -46,6 +50,7 @@ export function SettingsClient({
   const [billingLoading, setBillingLoading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [reauthAction, setReauthAction] = useState<null | { label: string; retry: () => Promise<void> }>(null);
 
   const ibanRaw = ws.bank_iban?.trim() ?? '';
   const bicRaw = ws.bank_bic?.trim() ?? '';
@@ -57,11 +62,12 @@ export function SettingsClient({
     ws.plan_tier,
     ws.stripe_subscription_status,
     ws.trial_ends_at,
-    ws.trial_started_at
+    ws.trial_started_at,
+    isDemo
   );
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (ibanRaw && !ibanValid) {
       toast.error('IBAN invalide (vérifiez les chiffres / clé mod 97).');
       return;
@@ -76,7 +82,7 @@ export function SettingsClient({
     }
 
     if (isDemo) {
-      toast.success('Paramètres mis à jour pour cette session (Mode Essai).');
+      toast.info('Action simulée en mode Démo — passez à Solo / Pro pour l’activer sur vos vrais clients.');
       return;
     }
 
@@ -122,6 +128,13 @@ export function SettingsClient({
         }),
       });
       const json = await res.json();
+      if (res.status === 403 && json.error === 'REAUTH_REQUIRED') {
+        setReauthAction({
+          label: 'Modifier vos coordonnées bancaires (IBAN / BIC)',
+          retry: () => handleSave(),
+        });
+        return;
+      }
       if (!res.ok) {
         toast.error(json.error || 'Impossible de sauvegarder les paramètres.');
         return;
@@ -161,7 +174,7 @@ export function SettingsClient({
       a.download = 'avelonn-recover-demo-export.json';
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('Export JSON téléchargé (Mode Essai).');
+      toast.success('Export JSON téléchargé (Mode Démo).');
       return;
     }
     const a = document.createElement('a');
@@ -180,6 +193,14 @@ export function SettingsClient({
     setDeleting(true);
     try {
       const res = await fetch('/api/account/delete', { method: 'DELETE' });
+      const json = res.ok ? null : await res.json().catch(() => null);
+      if (res.status === 403 && json?.error === 'REAUTH_REQUIRED') {
+        setReauthAction({
+          label: 'Supprimer définitivement votre compte',
+          retry: () => handleDeleteAccount(),
+        });
+        return;
+      }
       if (!res.ok) {
         toast.error('Suppression impossible pour le moment.');
         return;
@@ -713,64 +734,88 @@ export function SettingsClient({
         </div>
       </div>
 
-      {/* RGPD & Security */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-3xl border border-border-subtle bg-surface-card p-6 space-y-3">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-status-paid" />
-            <h2 className="text-base font-bold text-text-primary">Sécurité &amp; 2FA</h2>
-          </div>
-          <p className="text-xs text-text-secondary">
-            L’authentification à deux facteurs (2FA via application TOTP Supabase MFA) sera activable directement depuis cet écran prochainement.
-          </p>
-          <span className="inline-block rounded-full bg-surface-frame px-3 py-1 text-xs font-semibold text-text-secondary">
-            Préparation 2FA (Supabase MFA)
-          </span>
-        </div>
+      {/* Security & 2FA */}
+      <SecuritySection
+        userEmail={userEmail || ws.reply_to_email}
+        requireOtpNewDevice={Boolean(ws.require_otp_new_device)}
+        isDemoMode={isDemo}
+        onToggleOtpNewDevice={async (nextVal) => {
+          setWs((prev) => ({ ...prev, require_otp_new_device: nextVal }));
+          if (isDemo) {
+            toast.info('Action simulée en mode Démo — passez à Solo / Pro pour l’activer sur vos vrais clients.');
+            return;
+          }
+          const res = await fetch('/api/settings', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ require_otp_new_device: nextVal }),
+          });
+          if (res.ok) {
+            toast.success('Préférence de sécurité enregistrée.');
+          } else {
+            toast.error('Mise à jour impossible pour le moment.');
+          }
+        }}
+      />
 
-        <div className="rounded-3xl border border-border-subtle bg-surface-card p-6 space-y-4">
+      {/* RGPD */}
+      <div className="rounded-3xl border border-border-subtle bg-surface-card p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-status-paid" />
           <h2 className="text-base font-bold text-text-primary">Données RGPD &amp; Compte</h2>
-          <div className="flex flex-wrap gap-3">
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={handleExportRgpd}
+            className="inline-flex items-center gap-2 rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Exporter mes données (RGPD)
+          </button>
+
+          {!confirmDelete ? (
             <button
               type="button"
-              onClick={handleExportRgpd}
-              className="inline-flex items-center gap-2 rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+              onClick={() => setConfirmDelete(true)}
+              className="inline-flex items-center gap-2 rounded-full border border-status-overdue/30 bg-status-overdue-bg px-4 py-2 text-xs font-semibold text-status-overdue"
             >
-              <Download className="h-3.5 w-3.5" />
-              Exporter mes données (RGPD)
+              <Trash2 className="h-3.5 w-3.5" />
+              Supprimer mon compte
             </button>
-
-            {!confirmDelete ? (
+          ) : (
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="inline-flex items-center gap-2 rounded-full border border-status-overdue/30 bg-status-overdue-bg px-4 py-2 text-xs font-semibold text-status-overdue"
+                disabled={deleting}
+                onClick={handleDeleteAccount}
+                className="rounded-full bg-status-overdue px-4 py-2 text-xs font-semibold text-white"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                Supprimer mon compte
+                {deleting ? 'Suppression…' : 'Confirmer la suppression définitive'}
               </button>
-            ) : (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={handleDeleteAccount}
-                  className="rounded-full bg-status-overdue px-4 py-2 text-xs font-semibold text-white"
-                >
-                  {deleting ? 'Suppression…' : 'Confirmer la suppression définitive'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="rounded-full border border-border-subtle px-3 py-2 text-xs font-semibold text-text-secondary"
-                >
-                  Annuler
-                </button>
-              </div>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="rounded-full border border-border-subtle px-3 py-2 text-xs font-semibold text-text-secondary"
+              >
+                Annuler
+              </button>
+            </div>
+          )}
         </div>
       </div>
+
+      <ReauthModal
+        open={Boolean(reauthAction)}
+        actionLabel={reauthAction?.label ?? ''}
+        userEmail={userEmail || ws.reply_to_email}
+        onClose={() => setReauthAction(null)}
+        onVerified={async () => {
+          const action = reauthAction;
+          setReauthAction(null);
+          if (action) await action.retry();
+        }}
+      />
     </div>
   );
 }

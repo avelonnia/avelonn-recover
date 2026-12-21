@@ -68,4 +68,31 @@ describe('templates.ts', () => {
     expect(res.text).toContain('Indiquez la référence FA-2026-01.\n\nCamille');
     expect(res.text).not.toContain('buy.stripe.com');
   });
+
+  it('interpolates {{contexte_perso}}, {{derniere_note}}, collapses empty lines, and adapts TU tone', () => {
+    const res = renderReminderEmail({
+      ...baseInput,
+      contactFirstName: 'Thomas',
+      relationTone: 'TU',
+      relationshipContext: 'Rencontré au salon de Nancy.',
+      contextNote: 'Attente validation vendredi.',
+      bodyTemplate:
+        '{{salutation}}\n\n{{contexte_perso}}\n{{derniere_note}}\n\nPouvez-vous me confirmer votre accord ?\n\n{{signature}}',
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.text).toContain('Rencontré au salon de Nancy.');
+    expect(res.text).toContain('Attente validation vendredi.');
+    expect(res.text.toLowerCase()).toContain('peux-tu me confirmer');
+
+    const emptyRes = renderReminderEmail({
+      ...baseInput,
+      bodyTemplate: '{{salutation}}\n\n{{contexte_perso}}\n\n{{derniere_note}}\n\nMerci.\n\n{{signature}}',
+      relationshipContext: null,
+      contextNote: null,
+    });
+    expect(emptyRes.ok).toBe(true);
+    if (!emptyRes.ok) return;
+    expect(emptyRes.text).not.toContain('\n\n\n');
+  });
 });
