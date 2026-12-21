@@ -60,13 +60,40 @@ export function formatDocTypeLabel(docType: DocType, locale: 'fr' | 'en'): strin
   return map[docType][locale];
 }
 
+export const AUTOMATION_MODE_DETAILS: Record<
+  AutomationMode,
+  { shortLabel: string; label: string; description: string }
+> = {
+  MANUAL: {
+    shortLabel: 'Manuel',
+    label: 'Manuel — je valide et j’envoie moi-même',
+    description:
+      'Aucun envoi automatique. Vous pouvez envoyer en 1 clic depuis votre boîte liée, ou ouvrir/copier le brouillon dans votre messagerie habituelle puis le marquer comme envoyé.',
+  },
+  COPILOT: {
+    shortLabel: 'Co-pilote',
+    label: 'Co-pilote — préparé, validé avant départ',
+    description:
+      'Avelonn prépare chaque relance à la bonne date ; elle attend votre clic dans la To-do avant de partir depuis votre boîte liée.',
+  },
+  AUTO: {
+    shortLabel: 'Automatique',
+    label: 'Automatique — envoi planifié',
+    description:
+      'Part automatiquement aux jours ouvrés depuis votre boîte liée (avec pause automatique si le client répond).',
+  },
+};
+
 export function formatAutomationMode(mode: AutomationMode, locale: 'fr' | 'en' = 'fr'): string {
-  const map: Record<AutomationMode, { fr: string; en: string }> = {
-    MANUAL: { fr: 'Manuel', en: 'Manual' },
-    COPILOT: { fr: 'Co-pilote', en: 'Copilot' },
-    AUTO: { fr: 'Automatique', en: 'Automatic' },
+  if (locale === 'fr') {
+    return AUTOMATION_MODE_DETAILS[mode]?.shortLabel ?? mode;
+  }
+  const enMap: Record<AutomationMode, string> = {
+    MANUAL: 'Manual',
+    COPILOT: 'Copilot',
+    AUTO: 'Automatic',
   };
-  return map[mode][locale];
+  return enMap[mode];
 }
 
 export function formatCycleBadge(cycleKey: string, locale: 'fr' | 'en' = 'fr'): string {
@@ -78,8 +105,10 @@ export function formatCycleBadge(cycleKey: string, locale: 'fr' | 'en' = 'fr'): 
     CALL: { fr: 'Post-appel', en: 'Call' },
     REACT: { fr: 'Réactivation', en: 'Reactivation' },
     MANUAL: { fr: 'Relance manuelle', en: 'Manual' },
+    EXTERNAL: { fr: 'Envoi externe', en: 'External send' },
   };
   if (prefix === 'MANUAL') return labels.MANUAL[locale];
+  if (prefix === 'EXTERNAL') return labels.EXTERNAL[locale];
   const label = labels[prefix]?.[locale];
   if (label && step) return `${label} · ${step}`;
   return cycleKey;

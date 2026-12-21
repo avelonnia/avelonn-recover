@@ -15,6 +15,7 @@ import type { PlaybookType } from '@/lib/recover/default-templates';
 
 const approveItemSchema = z.object({
   logId: z.string().uuid(),
+  emailConnectionId: z.string().uuid().nullable().optional(),
   subjectOverride: z.string().trim().min(1).max(240).optional(),
   bodyOverride: z.string().trim().min(1).max(8000).optional(),
 });
@@ -23,6 +24,12 @@ const requestSchema = z.union([
   z.object({
     action: z.literal('DISCARD'),
     logId: z.string().uuid(),
+  }),
+  z.object({
+    action: z.literal('MARK_EXTERNAL_SENT'),
+    logId: z.string().uuid(),
+    subjectOverride: z.string().trim().min(1).max(240).optional(),
+    bodyOverride: z.string().trim().min(1).max(8000).optional(),
   }),
   z.object({
     items: z.array(approveItemSchema).min(1).max(50),
@@ -64,6 +71,45 @@ export async function POST(request: Request) {
       .eq('workspace_id', workspace.id)
       .eq('status', 'DRAFT_REVIEW');
     return NextResponse.json({ ok: true, discarded: true });
+  }
+
+  if ('action' in parsed.data && parsed.data.action === 'MARK_EXTERNAL_SENT') {
+    const admin = createSupabaseAdmin();
+    const { data: draftLog } = await admin
+      .from('reminder_logs')
+      .select('id, receivable_id, subject_rendered, body_rendered')
+      .eq('id', parsed.data.logId)
+      .eq('workspace_id', workspace.id)
+      .eq('status', 'DRAFT_REVIEW')
+      .maybeSingle();
+
+    if (!draftLog) {
+      return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+    }
+
+    const nowIso = new Date().toISOString();
+    await admin
+      .from('reminder_logs')
+      .update({
+        status: 'SENT',
+        trigger_type: 'EXTERNAL_MANUAL',
+        delivery_method: 'EXTERNAL_MANUAL',
+        subject_rendered: parsed.data.subjectOverride ?? draftLog.subject_rendered,
+        body_rendered: parsed.data.bodyOverride ?? draftLog.body_rendered,
+        approved_at: nowIso,
+        approved_by: user.id,
+        sent_at: nowIso,
+      })
+      .eq('id', draftLog.id);
+
+    if (draftLog.receivable_id) {
+      await admin
+        .from('receivables')
+        .update({ last_contacted_at: nowIso })
+        .eq('id', draftLog.receivable_id);
+    }
+
+    return NextResponse.json({ ok: true, markedExternal: true, sentAt: nowIso });
   }
 
   const planTier = (workspace.plan_tier as PlanTier) ?? 'TRIAL';
@@ -221,9 +267,13 @@ export async function POST(request: Request) {
     const ccList = [...new Set([...(logRow.cc_emails ?? []), ...(contact.email_cc ?? [])])];
     const bccList = [...new Set([...(logRow.bcc_emails ?? [])])];
 
+    const resolvedConnId =
+      entry.emailConnectionId ?? rule?.email_connection_id ?? playbook?.email_connection_id ?? null;
+
     const sendRes = await sendWorkspaceEmail({
       workspaceId: workspace.id,
       admin,
+      emailConnectionId: resolvedConnId,
       senderLabel,
       replyTo,
       to: [contact.email_primary],
@@ -251,6 +301,8 @@ export async function POST(request: Request) {
       .update({
         subject_rendered: rendered.subject,
         body_rendered: rendered.text,
+        email_connection_id: sendRes.emailConnectionId,
+        delivery_method: sendRes.channelUsed,
         resend_message_id: sendRes.id,
         status: 'SENT',
         approved_at: nowIso,

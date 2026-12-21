@@ -20,11 +20,16 @@ import {
 import { toast } from 'sonner';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { ReauthModal } from '@/components/settings/ReauthModal';
-import type { IntegrationRow } from '@/lib/types';
+import { EmailChannelSection } from '@/components/settings/EmailChannelSection';
+import type { EmailConnectionPublicRow, IntegrationRow, WorkspaceRow } from '@/lib/types';
 import type { PlanTier } from '@/config/plans';
 
 interface IntegrationsClientProps {
+  workspace: WorkspaceRow;
   initialIntegrations: IntegrationRow[];
+  initialEmailConnections?: EmailConnectionPublicRow[];
+  enableGmailOAuth?: boolean;
+  enableMicrosoftOAuth?: boolean;
   appUrl: string;
   initialInboundSecret: string;
   planTier: PlanTier;
@@ -32,7 +37,11 @@ interface IntegrationsClientProps {
 }
 
 export function IntegrationsClient({
+  workspace,
   initialIntegrations,
+  initialEmailConnections = [],
+  enableGmailOAuth = false,
+  enableMicrosoftOAuth = false,
   appUrl,
   initialInboundSecret,
   planTier,
@@ -152,9 +161,19 @@ export function IntegrationsClient({
           />
         </div>
         <p className="mt-1 text-sm text-text-secondary">
-          Alimentez Avelonn Recover automatiquement depuis vos outils actuels sans migration comptable.
+          Alimentez Avelonn Recover automatiquement depuis vos outils actuels et reliez vos boîtes mail d’expédition.
         </p>
       </div>
+
+      {/* Boîtes mail & Expédition */}
+      <EmailChannelSection
+        workspace={workspace}
+        initialConnections={initialEmailConnections}
+        enableGmailOAuth={enableGmailOAuth}
+        enableMicrosoftOAuth={enableMicrosoftOAuth}
+        returnTo="/integrations"
+        isDemo={isDemo}
+      />
 
       {/* Palier 1 : Actifs dès MVP */}
       <section className="space-y-3">

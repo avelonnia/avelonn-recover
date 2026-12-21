@@ -40,6 +40,13 @@ const actionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('MANUAL_SEND'),
     ruleId: z.string().uuid().optional(),
+    emailConnectionId: z.string().uuid().nullable().optional(),
+    subjectOverride: z.string().trim().min(1).max(240).optional(),
+    bodyOverride: z.string().trim().min(1).max(8000).optional(),
+  }),
+  z.object({
+    action: z.literal('MARK_EXTERNAL_SENT'),
+    ruleId: z.string().uuid().optional(),
     subjectOverride: z.string().trim().min(1).max(240).optional(),
     bodyOverride: z.string().trim().min(1).max(8000).optional(),
   }),
@@ -234,6 +241,48 @@ export async function PATCH(
     return NextResponse.json({ ok: true, draftLog });
   }
 
+  if (parsed.data.action === 'MARK_EXTERNAL_SENT') {
+    const { data: rec } = await supabase
+      .from('receivables')
+      .select('id, doc_number, contacts(*)')
+      .eq('id', id)
+      .eq('workspace_id', workspace.id)
+      .single();
+    if (!rec || !rec.contacts) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+    const contact = Array.isArray(rec.contacts) ? rec.contacts[0] : rec.contacts;
+    const nowIso = new Date().toISOString();
+    const admin = createSupabaseAdmin();
+
+    const { error: insertErr } = await admin.from('reminder_logs').insert({
+      workspace_id: workspace.id,
+      receivable_id: rec.id,
+      rule_id: parsed.data.ruleId ?? null,
+      delivery_method: 'EXTERNAL_MANUAL',
+      cycle_key: `EXTERNAL_${Date.now()}`,
+      trigger_type: 'EXTERNAL_MANUAL',
+      recipient_email: contact.email_primary,
+      cc_emails: contact.email_cc ?? [],
+      bcc_emails: [],
+      subject_rendered: parsed.data.subjectOverride?.trim() || `Relance externe — ${rec.doc_number}`,
+      body_rendered: parsed.data.bodyOverride?.trim() || null,
+      status: 'SENT',
+      approved_at: nowIso,
+      approved_by: user.id,
+      sent_at: nowIso,
+    });
+
+    if (insertErr) {
+      return NextResponse.json({ error: 'MARK_EXTERNAL_FAILED' }, { status: 500 });
+    }
+
+    await admin
+      .from('receivables')
+      .update({ last_contacted_at: nowIso })
+      .eq('id', rec.id);
+
+    return NextResponse.json({ ok: true, markedExternal: true, sentAt: nowIso });
+  }
+
   // MANUAL_SEND
   const planTier = (workspace.plan_tier as PlanTier) ?? 'TRIAL';
   if (
@@ -375,9 +424,13 @@ export async function PATCH(
   const bccList = [...new Set([...(workspace.bcc_owner_email ? [workspace.bcc_owner_email] : []), ...(rule?.bcc_emails ?? [])])];
   const cycleKey = `MANUAL_${Date.now()}`;
 
+  const resolvedConnId =
+    parsed.data.emailConnectionId ?? rule?.email_connection_id ?? playbook?.email_connection_id ?? null;
+
   const sendRes = await sendWorkspaceEmail({
     workspaceId: workspace.id,
     admin,
+    emailConnectionId: resolvedConnId,
     senderLabel: rule?.sender_name_override || workspace.sender_name || workspace.company_name,
     replyTo: rule?.reply_to_override || workspace.reply_to_email,
     to: [contact.email_primary],
@@ -397,6 +450,7 @@ export async function PATCH(
       workspace_id: workspace.id,
       receivable_id: rec.id,
       rule_id: rule?.id ?? null,
+      email_connection_id: resolvedConnId,
       cycle_key: cycleKey,
       trigger_type: 'MANUAL',
       recipient_email: contact.email_primary,
@@ -412,6 +466,8 @@ export async function PATCH(
     workspace_id: workspace.id,
     receivable_id: rec.id,
     rule_id: rule?.id ?? null,
+    email_connection_id: sendRes.emailConnectionId,
+    delivery_method: sendRes.channelUsed,
     cycle_key: cycleKey,
     trigger_type: 'MANUAL',
     recipient_email: contact.email_primary,

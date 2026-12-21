@@ -3,6 +3,7 @@ import { ScenariosClient } from '@/components/scenarios/ScenariosClient';
 import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
 import { buildDemoDataset } from '@/lib/demo-data';
+import { loadWorkspaceEmailConnections } from '@/lib/email/connections';
 import { todayInTimezoneISO } from '@/lib/billing/dates';
 import type { ContactRow, PlaybookRow, ReceivableRow, ReminderRuleRow } from '@/lib/types';
 import type { DashboardReceivable } from '@/components/dashboard/DashboardClient';
@@ -27,6 +28,7 @@ export default async function ScenariosPage() {
           playbooks={demo.playbooks}
           initialRules={demo.rules}
           sampleReceivables={demo.receivables}
+          emailConnections={demo.emailConnections}
           isDemo
         />
       </AppShell>
@@ -34,7 +36,7 @@ export default async function ScenariosPage() {
   }
 
   const supabase = await createClient();
-  const [{ data: playbooks }, { data: rules }, { data: recs }] = await Promise.all([
+  const [{ data: playbooks }, { data: rules }, { data: recs }, emailConnections] = await Promise.all([
     supabase
       .from('playbooks')
       .select('*')
@@ -50,6 +52,7 @@ export default async function ScenariosPage() {
       .select('*, contacts(*)')
       .eq('workspace_id', workspace.id)
       .limit(10),
+    loadWorkspaceEmailConnections(supabase, workspace),
   ]);
 
   const sampleReceivables: DashboardReceivable[] = (recs ?? []).map((row) => {
@@ -69,6 +72,7 @@ export default async function ScenariosPage() {
         playbooks={(playbooks ?? []) as PlaybookRow[]}
         initialRules={(rules ?? []) as ReminderRuleRow[]}
         sampleReceivables={sampleReceivables}
+        emailConnections={emailConnections}
       />
     </AppShell>
   );

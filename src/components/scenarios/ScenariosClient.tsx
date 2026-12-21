@@ -1,11 +1,17 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Send, Save, Loader2, Eye } from 'lucide-react';
+import { Send, Save, Loader2, Eye, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatPlaybookLabel } from '@/lib/i18n';
 import { renderReminderEmail } from '@/lib/recover/templates';
-import type { PlaybookRow, ReminderRuleRow, WorkspaceRow } from '@/lib/types';
+import { SendTransparencyBanner } from '@/components/email/SendTransparencyBanner';
+import type {
+  EmailConnectionPublicRow,
+  PlaybookRow,
+  ReminderRuleRow,
+  WorkspaceRow,
+} from '@/lib/types';
 import type { DashboardReceivable } from '@/components/dashboard/DashboardClient';
 import type { DocType } from '@/lib/recover/default-templates';
 
@@ -29,6 +35,7 @@ interface ScenariosClientProps {
   playbooks: PlaybookRow[];
   initialRules: ReminderRuleRow[];
   sampleReceivables: DashboardReceivable[];
+  emailConnections?: EmailConnectionPublicRow[];
   isDemo?: boolean;
 }
 
@@ -38,6 +45,7 @@ export function ScenariosClient({
   playbooks,
   initialRules,
   sampleReceivables,
+  emailConnections = [],
   isDemo = false,
 }: ScenariosClientProps) {
   const [rules, setRules] = useState<ReminderRuleRow[]>(initialRules);
@@ -114,7 +122,7 @@ export function ScenariosClient({
   const handleSave = async () => {
     if (!activeRule) return;
     if (isDemo) {
-      toast.success('Modèle sauvegardé dans cette session (Mode Essai).');
+      toast.success('Scénario sauvegardé — Action simulée en mode Démo.');
       return;
     }
     setSaving(true);
@@ -127,6 +135,7 @@ export function ScenariosClient({
           name: activeRule.name,
           offset_days: Number(activeRule.offset_days),
           format_mode: activeRule.format_mode,
+          email_connection_id: activeRule.email_connection_id || null,
           sender_name_override: activeRule.sender_name_override || null,
           reply_to_override: activeRule.reply_to_override || null,
           cc_emails: activeRule.cc_emails,
@@ -156,7 +165,9 @@ export function ScenariosClient({
   const handleSendTest = async () => {
     if (!activeRule) return;
     if (isDemo) {
-      toast.success(`Aperçu de mail test prêt pour ${workspace.reply_to_email} (Mode Essai).`);
+      toast.success(
+        `Aperçu de mail test prêt pour ${workspace.reply_to_email} — Action simulée en mode Démo.`
+      );
       return;
     }
     setTesting(true);
@@ -168,6 +179,7 @@ export function ScenariosClient({
           ruleId: activeRule.id,
           locale: editLocale,
           receivableId: previewRecId || undefined,
+          emailConnectionId: activeRule.email_connection_id || null,
         }),
       });
       const json = await res.json();
@@ -324,6 +336,29 @@ export function ScenariosClient({
               </div>
             </div>
 
+            <div>
+              <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
+                <Mail className="h-3.5 w-3.5 text-avelonn-violet" />
+                Envoyer depuis :
+              </label>
+              <select
+                value={activeRule.email_connection_id ?? ''}
+                onChange={(e) =>
+                  updateRuleLocal({ email_connection_id: e.target.value || null })
+                }
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-xs font-medium text-text-primary"
+              >
+                <option value="">Boîte du playbook ou boîte par défaut</option>
+                {emailConnections
+                  .filter((c) => c.channel_type !== 'PLATFORM' && c.id)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label ? `${c.label} (${c.sender_email})` : c.sender_email}
+                    </option>
+                  ))}
+              </select>
+            </div>
+
             <div className="flex flex-wrap gap-4 text-xs">
               <label className="flex items-center gap-2">
                 <input
@@ -461,13 +496,37 @@ export function ScenariosClient({
             </div>
 
             {previewResult?.ok ? (
-              <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface-frame p-4">
-                <div className="border-b border-border-subtle pb-2 text-xs">
-                  <span className="font-semibold text-text-secondary">Objet : </span>
-                  <span className="font-bold text-text-primary">{previewResult.subject}</span>
-                </div>
-                <div className="whitespace-pre-line text-xs leading-relaxed text-text-primary">
-                  {previewResult.text}
+              <div className="space-y-3">
+                <SendTransparencyBanner
+                  workspace={workspace}
+                  connections={emailConnections}
+                  selectedConnectionId={
+                    activeRule.email_connection_id ??
+                    playbooks.find((p) => p.id === selectedPlaybookId)?.email_connection_id ??
+                    null
+                  }
+                  onChangeConnectionId={(connId) =>
+                    updateRuleLocal({ email_connection_id: connId })
+                  }
+                  toEmail={
+                    sampleReceivables.find((r) => r.id === previewRecId)?.contact?.email_primary ??
+                    'client@exemple.fr'
+                  }
+                  ccEmails={activeRule.cc_emails}
+                  bccEmails={activeRule.bcc_emails}
+                  senderNameOverride={activeRule.sender_name_override}
+                  replyToOverride={activeRule.reply_to_override}
+                  isDemoMode={isDemo}
+                  compact
+                />
+                <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface-frame p-4">
+                  <div className="border-b border-border-subtle pb-2 text-xs">
+                    <span className="font-semibold text-text-secondary">Objet : </span>
+                    <span className="font-bold text-text-primary">{previewResult.subject}</span>
+                  </div>
+                  <div className="whitespace-pre-line text-xs leading-relaxed text-text-primary">
+                    {previewResult.text}
+                  </div>
                 </div>
               </div>
             ) : (

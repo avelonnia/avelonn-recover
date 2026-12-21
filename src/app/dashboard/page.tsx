@@ -8,6 +8,7 @@ import {
 import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
 import { buildDemoDataset } from '@/lib/demo-data';
+import { loadWorkspaceEmailConnections } from '@/lib/email/connections';
 import { todayInTimezoneISO } from '@/lib/billing/dates';
 import type { ContactRow, PlaybookRow, ReceivableRow, ReminderLogRow } from '@/lib/types';
 
@@ -33,6 +34,7 @@ export default async function DashboardPage() {
           initialDraftLogs={demo.draftLogs}
           problemLogsByReceivable={demo.problemLogsByReceivable}
           followupStatsByReceivable={demo.sentFollowupCountsByReceivable}
+          emailConnections={demo.emailConnections}
           hasCustomEmailOrVerifiedReplyTo
           hasAnyDocument
           hasSentReminder
@@ -51,7 +53,7 @@ export default async function DashboardPage() {
     { data: playbooks },
     { data: receivables },
     { data: allLogs },
-    { data: emailConnections },
+    emailConnections,
     { count: quickDocsCount },
     { count: meetingNotesCount },
   ] = await Promise.all([
@@ -71,12 +73,7 @@ export default async function DashboardPage() {
       .eq('workspace_id', workspace.id)
       .in('status', ['SENT', 'DELIVERED', 'OPENED', 'DRAFT_REVIEW', 'BOUNCED', 'COMPLAINED', 'FAILED'])
       .order('created_at', { ascending: false }),
-    supabase
-      .from('email_connections')
-      .select('id, status')
-      .eq('workspace_id', workspace.id)
-      .eq('status', 'VERIFIED')
-      .limit(1),
+    loadWorkspaceEmailConnections(supabase, workspace),
     supabase
       .from('quick_documents')
       .select('id', { count: 'exact', head: true })
@@ -144,7 +141,7 @@ export default async function DashboardPage() {
   }
 
   const hasCustomEmailOrVerifiedReplyTo = Boolean(
-    (emailConnections && emailConnections.length > 0) ||
+    emailConnections.some((c) => c.channel_type !== 'PLATFORM' && c.status === 'CONNECTED') ||
       (workspace.sender_name?.trim() &&
         (workspace.response_notification_email?.trim() || workspace.reply_to_email?.trim()))
   );
@@ -161,6 +158,7 @@ export default async function DashboardPage() {
         initialDraftLogs={draftLogs}
         problemLogsByReceivable={problemLogsByReceivable}
         followupStatsByReceivable={followupStatsByReceivable}
+        emailConnections={emailConnections}
         hasCustomEmailOrVerifiedReplyTo={hasCustomEmailOrVerifiedReplyTo}
         hasAnyDocument={hasAnyDocument}
         hasSentReminder={hasSentReminder}

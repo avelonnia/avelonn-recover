@@ -15,6 +15,7 @@ const updateRuleSchema = z.object({
   include_payment_instructions: z.boolean().optional(),
   include_late_notice: z.boolean().optional(),
   include_unsubscribe_link: z.boolean().optional(),
+  email_connection_id: z.string().uuid().nullable().optional(),
   fallback_greeting_fr: z.string().trim().min(1).max(120).optional(),
   fallback_greeting_en: z.string().trim().min(1).max(120).optional(),
   subject_fr: z.string().trim().min(1).max(240).optional(),

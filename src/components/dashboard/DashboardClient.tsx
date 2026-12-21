@@ -31,13 +31,24 @@ import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
 import { TrialBanner } from '@/components/billing/TrialBanner';
 import { OnboardingChecklist } from '@/components/dashboard/OnboardingChecklist';
 import { ContactContextModal } from '@/components/contacts/ContactContextModal';
+import {
+  SendTransparencyBanner,
+  ExternalSendControls,
+  resolveEffectiveSenderInfo,
+} from '@/components/email/SendTransparencyBanner';
 import { formatMoney, toReportingCents } from '@/lib/billing/money';
 import { formatDateISO, diffDaysISO, addDaysISO } from '@/lib/billing/dates';
-import { formatCycleBadge, formatDocTypeLabel, formatPlaybookLabel } from '@/lib/i18n';
+import {
+  DOC_TYPE_TO_PLAYBOOK,
+  formatCycleBadge,
+  formatDocTypeLabel,
+  formatPlaybookLabel,
+} from '@/lib/i18n';
 import { modalSurface } from '@/lib/motion/presets';
 import type {
   ContactRelationTone,
   ContactRow,
+  EmailConnectionPublicRow,
   PlaybookRow,
   ReceivableRow,
   ReminderLogRow,
@@ -69,6 +80,7 @@ interface DashboardClientProps {
   draftLogs?: DashboardDraftLog[];
   problemLogsByReceivable: Record<string, ReminderLogRow>;
   followupStatsByReceivable?: Record<string, FollowupStat>;
+  emailConnections?: EmailConnectionPublicRow[];
   hasCustomEmailOrVerifiedReplyTo?: boolean;
   hasAnyDocument?: boolean;
   hasSentReminder?: boolean;
@@ -200,6 +212,7 @@ export function DashboardClient({
   draftLogs: draftLogsProp,
   problemLogsByReceivable,
   followupStatsByReceivable = {},
+  emailConnections = [],
   hasCustomEmailOrVerifiedReplyTo = false,
   hasAnyDocument = true,
   hasSentReminder = false,
@@ -229,16 +242,23 @@ export function DashboardClient({
 
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
+  const [externalOpenKeys, setExternalOpenKeys] = useState<string[]>([]);
+  const [draftConnOverrides, setDraftConnOverrides] = useState<Record<string, string | null>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
 
   const [editingDraft, setEditingDraft] = useState<DashboardDraftLog | null>(null);
   const [editSubject, setEditSubject] = useState('');
   const [editBody, setEditBody] = useState('');
+  const [editConnId, setEditConnId] = useState<string | null>(null);
 
   const [contextContact, setContextContact] = useState<ContactRow | null>(null);
 
   const playbookMap = useMemo(() => new Map(playbooks.map((p) => [p.id, p])), [playbooks]);
+  const playbookByType = useMemo(
+    () => new Map(playbooks.map((p) => [p.playbook_type, p])),
+    [playbooks]
+  );
   const currency = workspace.reporting_currency || 'EUR';
 
   // Primary KPIs
@@ -710,7 +730,12 @@ export function DashboardClient({
       const res = await fetch('/api/receivables/approve-send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: logIds.map((logId) => ({ logId })) }),
+        body: JSON.stringify({
+          items: logIds.map((logId) => ({
+            logId,
+            emailConnectionId: draftConnOverrides[logId] ?? undefined,
+          })),
+        }),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -723,6 +748,64 @@ export function DashboardClient({
       toast.success(
         `${sentCount} ${sentCount > 1 ? 'relances approuvées et envoyées' : 'relance approuvée et envoyée'}\u00A0!`
       );
+      router.refresh();
+    } catch {
+      toast.error('Erreur réseau.');
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const handleMarkExternalSent = async (
+    logId: string,
+    subjectOverride?: string,
+    bodyOverride?: string
+  ) => {
+    if (demoActive) {
+      const target = draftLogs.find((d) => d.id === logId);
+      setDraftLogs((prev) => prev.filter((d) => d.id !== logId));
+      setSelectedKeys((prev) => prev.filter((k) => k !== `draft:${logId}`));
+      if (target?.receivable_id) {
+        const recId = target.receivable_id;
+        setLocalFollowups((prev) => {
+          const cur = prev[recId] ?? { sentCount: 0, lastSentAt: null };
+          return {
+            ...prev,
+            [recId]: {
+              sentCount: cur.sentCount + 1,
+              lastSentAt: new Date().toISOString(),
+            },
+          };
+        });
+      }
+      setHandledTodayCount((c) => c + 1);
+      if (editingDraft?.id === logId) setEditingDraft(null);
+      demoNotify('Relance enregistrée comme envoyée depuis votre messagerie externe');
+      return;
+    }
+
+    setBatchBusy(true);
+    try {
+      const res = await fetch('/api/receivables/approve-send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'MARK_EXTERNAL_SENT',
+          logId,
+          subjectOverride,
+          bodyOverride,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || 'Impossible d’enregistrer cet envoi manuel.');
+        return;
+      }
+      setDraftLogs((prev) => prev.filter((d) => d.id !== logId));
+      setSelectedKeys((prev) => prev.filter((k) => k !== `draft:${logId}`));
+      setHandledTodayCount((c) => c + 1);
+      if (editingDraft?.id === logId) setEditingDraft(null);
+      toast.success('Envoi externe enregistré dans l’historique\u00A0!');
       router.refresh();
     } catch {
       toast.error('Erreur réseau.');
@@ -762,8 +845,21 @@ export function DashboardClient({
     e.preventDefault();
     if (!editingDraft) return;
     if (demoActive) {
+      const recId = editingDraft.receivable_id;
       setDraftLogs((prev) => prev.filter((d) => d.id !== editingDraft.id));
       setSelectedKeys((prev) => prev.filter((k) => k !== `draft:${editingDraft.id}`));
+      if (recId) {
+        setLocalFollowups((prev) => {
+          const cur = prev[recId] ?? { sentCount: 0, lastSentAt: null };
+          return {
+            ...prev,
+            [recId]: {
+              sentCount: cur.sentCount + 1,
+              lastSentAt: new Date().toISOString(),
+            },
+          };
+        });
+      }
       setHandledTodayCount((c) => c + 1);
       setEditingDraft(null);
       demoNotify('Relance personnalisée simulée');
@@ -778,6 +874,7 @@ export function DashboardClient({
           items: [
             {
               logId: editingDraft.id,
+              emailConnectionId: editConnId ?? undefined,
               subjectOverride: editSubject.trim(),
               bodyOverride: editBody.trim(),
             },
@@ -1215,10 +1312,24 @@ export function DashboardClient({
                           );
                           const isChecked = selectedKeys.includes(entry.key);
                           const isExpanded = expandedKeys.includes(entry.key);
+                          const isExternalOpen = externalOpenKeys.includes(entry.key);
                           const isBusy = busyKey === entry.key || busyKey === `rec:${rec.id}`;
                           const isInvoice = rec.doc_type === 'INVOICE';
                           const contactName = rec.contact?.display_name || 'Contact sans nom';
                           const preferredName = rec.contact?.preferred_name || rec.contact?.first_name;
+                          const matchedPlaybook =
+                            (rec.playbook_id ? playbookMap.get(rec.playbook_id) : undefined) ??
+                            playbookByType.get(DOC_TYPE_TO_PLAYBOOK[rec.doc_type]);
+                          const effectiveDraftConnId = draft
+                            ? draftConnOverrides[draft.id] !== undefined
+                              ? draftConnOverrides[draft.id]
+                              : draft.email_connection_id ?? matchedPlaybook?.email_connection_id ?? null
+                            : null;
+                          const draftSenderInfo = resolveEffectiveSenderInfo({
+                            workspace,
+                            connections: emailConnections,
+                            selectedConnectionId: effectiveDraftConnId,
+                          });
 
                           return (
                             <div
@@ -1303,7 +1414,18 @@ export function DashboardClient({
 
                                     {/* Expandable draft email preview */}
                                     {draft && (
-                                      <div className="mt-2 rounded-2xl border border-border-subtle bg-surface-frame p-3">
+                                      <div className="mt-2 space-y-2.5 rounded-2xl border border-border-subtle bg-surface-frame p-3">
+                                        <SendTransparencyBanner
+                                          workspace={workspace}
+                                          connections={emailConnections}
+                                          selectedConnectionId={effectiveDraftConnId}
+                                          onChangeConnectionId={(cid) =>
+                                            setDraftConnOverrides((prev) => ({ ...prev, [draft.id]: cid }))
+                                          }
+                                          toEmail={draft.recipient_email}
+                                          isDemoMode={demoActive}
+                                          compact
+                                        />
                                         <div className="flex items-center justify-between gap-2">
                                           <div className="text-xs font-semibold text-text-primary">
                                             Objet : {draft.subject_rendered}
@@ -1317,12 +1439,22 @@ export function DashboardClient({
                                           </button>
                                         </div>
                                         <p
-                                          className={`mt-1 whitespace-pre-line text-xs text-text-secondary ${
+                                          className={`whitespace-pre-line text-xs text-text-secondary ${
                                             isExpanded ? '' : 'line-clamp-2'
                                           }`}
                                         >
                                           {draft.body_rendered}
                                         </p>
+                                        {(isExpanded || isExternalOpen) && (
+                                          <ExternalSendControls
+                                            toEmail={draft.recipient_email}
+                                            subject={draft.subject_rendered}
+                                            body={draft.body_rendered ?? ''}
+                                            onMarkExternalSent={() => void handleMarkExternalSent(draft.id)}
+                                            busy={batchBusy}
+                                            isDemoMode={demoActive}
+                                          />
+                                        )}
                                       </div>
                                     )}
                                   </div>
@@ -1337,15 +1469,29 @@ export function DashboardClient({
                                   <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
                                     {/* Contextual Primary Action */}
                                     {entry.section === 'APPROVE' && draft ? (
-                                      <button
-                                        type="button"
-                                        disabled={batchBusy}
-                                        onClick={() => void handleApproveDrafts([draft.id])}
-                                        className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-ink px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-avelonn-violet disabled:opacity-60"
-                                      >
-                                        <Send className="h-3.5 w-3.5" />
-                                        Approuver &amp; envoyer
-                                      </button>
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        <button
+                                          type="button"
+                                          disabled={batchBusy}
+                                          onClick={() => void handleApproveDrafts([draft.id])}
+                                          className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-ink px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-avelonn-violet disabled:opacity-60"
+                                        >
+                                          <Send className="h-3.5 w-3.5" />
+                                          {draftSenderInfo.connection &&
+                                          draftSenderInfo.connection.channel_type !== 'PLATFORM'
+                                            ? `Envoyer depuis ${draftSenderInfo.senderEmail}`
+                                            : 'Envoyer via Avelonn'}
+                                        </button>
+                                        {(!draftSenderInfo.connection ||
+                                          draftSenderInfo.connection.channel_type === 'PLATFORM') && (
+                                          <Link
+                                            href="/settings#boites-mail"
+                                            className="text-[11px] font-semibold text-avelonn-violet hover:underline"
+                                          >
+                                            Connecter ma boîte mail
+                                          </Link>
+                                        )}
+                                      </div>
                                     ) : entry.section === 'UNREMINDED' ? (
                                       <button
                                         type="button"
@@ -1405,18 +1551,34 @@ export function DashboardClient({
                                     )}
 
                                     {draft && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setEditingDraft(draft);
-                                          setEditSubject(draft.subject_rendered);
-                                          setEditBody(draft.body_rendered ?? '');
-                                        }}
-                                        className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
-                                      >
-                                        <Edit3 className="h-3.5 w-3.5" />
-                                        Modifier
-                                      </button>
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setExternalOpenKeys((prev) =>
+                                              prev.includes(entry.key)
+                                                ? prev.filter((k) => k !== entry.key)
+                                                : [...prev, entry.key]
+                                            )
+                                          }
+                                          className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
+                                        >
+                                          Messagerie externe
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setEditingDraft(draft);
+                                            setEditSubject(draft.subject_rendered);
+                                            setEditBody(draft.body_rendered ?? '');
+                                            setEditConnId(effectiveDraftConnId ?? null);
+                                          }}
+                                          className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
+                                        >
+                                          <Edit3 className="h-3.5 w-3.5" />
+                                          Modifier
+                                        </button>
+                                      </>
                                     )}
 
                                     {rec.contact && (
@@ -1583,79 +1745,122 @@ export function DashboardClient({
 
       {/* Draft Edit Drawer */}
       <AnimatePresence>
-        {editingDraft && (
-          <div className="fixed inset-0 z-50 flex justify-end">
-            <div
-              className="fixed inset-0 bg-avelonn-ink/40 backdrop-blur-xs"
-              onClick={() => setEditingDraft(null)}
-            />
-            <motion.div
-              variants={modalSurface}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              className="relative z-10 flex h-full w-full max-w-lg flex-col justify-between bg-surface-card p-6 shadow-2xl"
-            >
-              <form onSubmit={handleSaveEditedDraft} className="flex h-full flex-col justify-between">
-                <div className="space-y-4 overflow-y-auto">
-                  <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-                    <h2 className="text-lg font-bold text-text-primary">Modifier avant envoi</h2>
-                    <button
-                      type="button"
-                      onClick={() => setEditingDraft(null)}
-                      className="rounded-lg p-1 text-text-secondary hover:bg-surface-hover"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
-                  </div>
+        {editingDraft && (() => {
+          const editSender = resolveEffectiveSenderInfo({
+            workspace,
+            connections: emailConnections,
+            selectedConnectionId: editConnId,
+          });
+          return (
+            <div className="fixed inset-0 z-50 flex justify-end">
+              <div
+                className="fixed inset-0 bg-avelonn-ink/40 backdrop-blur-xs"
+                onClick={() => setEditingDraft(null)}
+              />
+              <motion.div
+                variants={modalSurface}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className="relative z-10 flex h-full w-full max-w-xl flex-col justify-between bg-surface-card p-6 shadow-2xl"
+              >
+                <form onSubmit={handleSaveEditedDraft} className="flex h-full flex-col justify-between">
+                  <div className="space-y-4 overflow-y-auto pr-1">
+                    <div className="flex items-center justify-between border-b border-border-subtle pb-3">
+                      <h2 className="text-lg font-bold text-text-primary">Modifier avant envoi</h2>
+                      <button
+                        type="button"
+                        onClick={() => setEditingDraft(null)}
+                        className="rounded-lg p-1 text-text-secondary hover:bg-surface-hover"
+                      >
+                        <X className="h-5 w-5" />
+                      </button>
+                    </div>
 
-                  <div className="text-xs text-text-secondary">
-                    Destinataire : <strong>{editingDraft.recipient_email}</strong>
-                  </div>
+                    <SendTransparencyBanner
+                      workspace={workspace}
+                      connections={emailConnections}
+                      selectedConnectionId={editConnId}
+                      onChangeConnectionId={setEditConnId}
+                      toEmail={editingDraft.recipient_email}
+                      isDemoMode={demoActive}
+                    />
 
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-text-secondary">Objet</label>
-                    <input
-                      required
-                      value={editSubject}
-                      onChange={(e) => setEditSubject(e.target.value)}
-                      className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-text-secondary">Objet</label>
+                      <input
+                        required
+                        value={editSubject}
+                        onChange={(e) => setEditSubject(e.target.value)}
+                        className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-text-secondary">Message</label>
+                      <textarea
+                        required
+                        rows={10}
+                        value={editBody}
+                        onChange={(e) => setEditBody(e.target.value)}
+                        className="w-full rounded-xl border border-border-subtle bg-surface-frame p-3 text-sm leading-relaxed"
+                      />
+                    </div>
+
+                    <ExternalSendControls
+                      toEmail={editingDraft.recipient_email}
+                      subject={editSubject}
+                      body={editBody}
+                      onMarkExternalSent={() =>
+                        handleMarkExternalSent(editingDraft.id, editSubject.trim(), editBody.trim())
+                      }
+                      busy={batchBusy}
+                      isDemoMode={demoActive}
                     />
                   </div>
 
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-text-secondary">Message</label>
-                    <textarea
-                      required
-                      rows={12}
-                      value={editBody}
-                      onChange={(e) => setEditBody(e.target.value)}
-                      className="w-full rounded-xl border border-border-subtle bg-surface-frame p-3 text-sm leading-relaxed"
-                    />
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
+                    {(!editSender.connection || editSender.connection.channel_type === 'PLATFORM') ? (
+                      <Link
+                        href="/settings#boites-mail"
+                        className="text-xs font-semibold text-avelonn-violet hover:underline"
+                      >
+                        Connecter ma boîte mail
+                      </Link>
+                    ) : (
+                      <span className="text-[11px] text-text-muted">
+                        Envoi via {editSender.pill.label}
+                      </span>
+                    )}
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setEditingDraft(null)}
+                        className="rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-secondary"
+                      >
+                        Annuler
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={batchBusy}
+                        className="inline-flex items-center gap-2 rounded-full bg-avelonn-ink px-5 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet"
+                      >
+                        {batchBusy ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Send className="h-3.5 w-3.5" />
+                        )}
+                        {editSender.connection && editSender.connection.channel_type !== 'PLATFORM'
+                          ? `Envoyer depuis ${editSender.senderEmail}`
+                          : 'Envoyer via Avelonn'}
+                      </button>
+                    </div>
                   </div>
-                </div>
-
-                <div className="flex justify-end gap-3 border-t border-border-subtle pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setEditingDraft(null)}
-                    className="rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-secondary"
-                  >
-                    Annuler
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={batchBusy}
-                    className="inline-flex items-center gap-2 rounded-full bg-avelonn-ink px-5 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet"
-                  >
-                    {batchBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                    Approuver &amp; envoyer ce mail
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
+                </form>
+              </motion.div>
+            </div>
+          );
+        })()}
       </AnimatePresence>
     </div>
   );

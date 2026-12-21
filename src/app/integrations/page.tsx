@@ -3,6 +3,7 @@ import { IntegrationsClient } from '@/components/integrations/IntegrationsClient
 import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
 import { buildDemoDataset } from '@/lib/demo-data';
+import { loadWorkspaceEmailConnections } from '@/lib/email/connections';
 import { getAppUrl } from '@/lib/app-url';
 import type { IntegrationRow } from '@/lib/types';
 
@@ -11,6 +12,10 @@ export const dynamic = 'force-dynamic';
 export default async function IntegrationsPage() {
   const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail } = await requireWorkspaceContext();
   const appUrl = getAppUrl();
+  const enableEmailOAuth = process.env.NEXT_PUBLIC_ENABLE_EMAIL_OAUTH === 'true';
+  const enableGmailOAuth = process.env.NEXT_PUBLIC_ENABLE_GMAIL_OAUTH === 'true' || enableEmailOAuth;
+  const enableMicrosoftOAuth =
+    process.env.NEXT_PUBLIC_ENABLE_MICROSOFT_OAUTH === 'true' || enableEmailOAuth;
 
   if (isDemo) {
     const demo = buildDemoDataset(userEmail, workspace.company_name);
@@ -22,7 +27,11 @@ export default async function IntegrationsPage() {
         hasUsedTrialForDemoEmail={hasUsedTrialForDemoEmail}
       >
         <IntegrationsClient
+          workspace={workspace}
           initialIntegrations={demo.integrations}
+          initialEmailConnections={demo.emailConnections}
+          enableGmailOAuth={enableGmailOAuth}
+          enableMicrosoftOAuth={enableMicrosoftOAuth}
           appUrl={appUrl}
           initialInboundSecret={workspace.inbound_webhook_secret ?? 'whsec_demo_a7f3c918e2b4d601'}
           planTier={workspace.plan_tier}
@@ -33,16 +42,23 @@ export default async function IntegrationsPage() {
   }
 
   const supabase = await createClient();
-  const { data: integrations } = await supabase
-    .from('integrations')
-    .select('*')
-    .eq('workspace_id', workspace.id)
-    .order('created_at', { ascending: true });
+  const [{ data: integrations }, emailConnections] = await Promise.all([
+    supabase
+      .from('integrations')
+      .select('*')
+      .eq('workspace_id', workspace.id)
+      .order('created_at', { ascending: true }),
+    loadWorkspaceEmailConnections(supabase, workspace),
+  ]);
 
   return (
     <AppShell workspace={workspace} userEmail={userEmail} isDemoMode={false}>
       <IntegrationsClient
+        workspace={workspace}
         initialIntegrations={(integrations ?? []) as IntegrationRow[]}
+        initialEmailConnections={emailConnections}
+        enableGmailOAuth={enableGmailOAuth}
+        enableMicrosoftOAuth={enableMicrosoftOAuth}
         appUrl={appUrl}
         initialInboundSecret={workspace.inbound_webhook_secret ?? ''}
         planTier={workspace.plan_tier}

@@ -2,9 +2,11 @@ import dns from 'node:dns/promises';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { hasRecentReauthCookie } from '@/lib/security/reauth';
 import type { DnsRecordSpec } from '@/lib/types';
 
 const domainSchema = z.object({
+  connectionId: z.string().uuid().optional().nullable(),
   senderEmail: z.string().trim().email(),
   action: z.enum(['GENERATE', 'VERIFY']).default('VERIFY'),
 });
@@ -41,6 +43,11 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
+
+  const reauthed = await hasRecentReauthCookie(user.id);
+  if (!reauthed) {
+    return NextResponse.json({ error: 'REAUTH_REQUIRED' }, { status: 403 });
+  }
 
   let body: unknown;
   try {
@@ -100,34 +107,57 @@ export async function POST(request: Request) {
     }
   }
 
-  const { data: saved, error } = await supabase
+  const { count: existingCount } = await supabase
     .from('email_connections')
-    .upsert(
-      {
-        workspace_id: workspace.id,
-        channel_type: 'CUSTOM_DOMAIN',
-        sender_email: senderEmail,
-        sender_name: workspace.sender_name || workspace.company_name,
-        reply_to_email: workspace.reply_to_email,
-        custom_domain: domain,
-        domain_status: domainStatus,
-        dns_records_json: records,
-        is_active: true,
-      },
-      { onConflict: 'workspace_id' }
-    )
-    .select('*')
-    .single();
+    .select('id', { count: 'exact', head: true })
+    .eq('workspace_id', workspace.id);
+
+  let targetId = parsed.data.connectionId ?? null;
+  if (!targetId) {
+    const { data: existingDomain } = await supabase
+      .from('email_connections')
+      .select('id')
+      .eq('workspace_id', workspace.id)
+      .eq('channel_type', 'CUSTOM_DOMAIN')
+      .maybeSingle();
+    targetId = existingDomain?.id ?? null;
+  }
+
+  const payload = {
+    workspace_id: workspace.id,
+    label: `Domaine ${domain}`,
+    provider: 'CUSTOM_DOMAIN',
+    channel_type: 'CUSTOM_DOMAIN',
+    sender_email: senderEmail,
+    sender_name: workspace.sender_name || workspace.company_name,
+    reply_to_email: workspace.reply_to_email,
+    is_default: (existingCount ?? 0) === 0,
+    status: domainStatus === 'VERIFIED' ? 'CONNECTED' : 'TEST_REQUIRED',
+    custom_domain: domain,
+    domain_status: domainStatus,
+    dns_records_json: records,
+    is_active: true,
+    last_error: null,
+  };
+
+  const { data: saved, error } = targetId
+    ? await supabase
+        .from('email_connections')
+        .update(payload)
+        .eq('id', targetId)
+        .eq('workspace_id', workspace.id)
+        .select('*')
+        .single()
+    : await supabase.from('email_connections').insert(payload).select('*').single();
 
   if (error || !saved) {
-    return NextResponse.json(
-      { error: 'SAVE_FAILED', message: 'Impossible d’enregistrer ce domaine pour le moment.' },
-      { status: 500 }
-    );
+    console.error('[email-channel/domain] upsert failed:', error?.message);
+    return NextResponse.json({ error: 'SAVE_FAILED', message: 'Impossible de sauvegarder le domaine.' }, { status: 500 });
   }
 
   return NextResponse.json({
     ok: true,
+    connectionId: saved.id,
     domain,
     domainStatus,
     dnsRecords: records,

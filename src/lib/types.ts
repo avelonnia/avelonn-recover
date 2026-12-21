@@ -88,6 +88,23 @@ export type EmailChannelType =
   | 'GOOGLE_OAUTH'
   | 'MICROSOFT_OAUTH';
 
+export type EmailMailboxProvider =
+  | 'PLATFORM'
+  | 'GMAIL_OAUTH'
+  | 'MICROSOFT_OAUTH'
+  | 'GMAIL_SMTP'
+  | 'OUTLOOK_SMTP'
+  | 'OVH'
+  | 'IONOS'
+  | 'HOSTINGER'
+  | 'ZOHO'
+  | 'INFOMANIAK'
+  | 'ICLOUD'
+  | 'CUSTOM_SMTP'
+  | 'CUSTOM_DOMAIN';
+
+export type EmailMailboxStatus = 'CONNECTED' | 'TEST_REQUIRED' | 'UNCONFIGURED' | 'ERROR';
+
 export interface DnsRecordSpec {
   type: 'TXT' | 'CNAME' | 'MX';
   host: string;
@@ -99,16 +116,24 @@ export interface DnsRecordSpec {
 export interface EmailConnectionPublicRow {
   id?: string;
   workspace_id: string;
+  label?: string | null;
+  provider?: EmailMailboxProvider | string | null;
   channel_type: EmailChannelType;
   sender_email: string | null;
   sender_name: string | null;
   reply_to_email: string | null;
+  is_default?: boolean;
+  status?: EmailMailboxStatus;
   smtp_host: string | null;
   smtp_port: number | null;
   smtp_secure: boolean;
   smtp_user: string | null;
   has_smtp_password: boolean;
   has_oauth_tokens: boolean;
+  imap_sync_enabled?: boolean;
+  imap_host?: string | null;
+  imap_port?: number | null;
+  imap_secure?: boolean;
   custom_domain: string | null;
   domain_status: 'PENDING' | 'VERIFIED' | 'ERROR';
   dns_records_json: DnsRecordSpec[];
@@ -129,6 +154,7 @@ export interface PlaybookRow {
   cadence_days?: number[];
   escalate_to_manual_task: boolean;
   require_unsubscribe_footer: boolean;
+  email_connection_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -199,6 +225,7 @@ export interface ReminderRuleRow {
   id: string;
   workspace_id: string;
   playbook_id: string | null;
+  email_connection_id?: string | null;
   doc_type: DocType;
   name: string;
   cycle_key: string;
@@ -227,8 +254,10 @@ export interface ReminderLogRow {
   workspace_id: string;
   receivable_id: string | null;
   rule_id: string | null;
+  email_connection_id?: string | null;
+  delivery_method?: string | null;
   cycle_key: string;
-  trigger_type: 'AUTO' | 'MANUAL' | 'TEST';
+  trigger_type: 'AUTO' | 'MANUAL' | 'TEST' | 'EXTERNAL_MANUAL';
   recipient_email: string;
   cc_emails: string[];
   bcc_emails: string[];

@@ -33,13 +33,19 @@ import type { CountryCode, EmailConnectionPublicRow, WorkspaceRow } from '@/lib/
 
 export function SettingsClient({
   initialWorkspace,
+  initialEmailConnections = [],
   initialEmailConnection,
+  enableGmailOAuth = false,
+  enableMicrosoftOAuth = false,
   enableEmailOAuth = false,
   userEmail,
   isDemo = false,
 }: {
   initialWorkspace: WorkspaceRow;
+  initialEmailConnections?: EmailConnectionPublicRow[];
   initialEmailConnection?: EmailConnectionPublicRow;
+  enableGmailOAuth?: boolean;
+  enableMicrosoftOAuth?: boolean;
   enableEmailOAuth?: boolean;
   userEmail?: string;
   isDemo?: boolean;
@@ -654,14 +660,17 @@ export function SettingsClient({
         </div>
       </form>
 
-      {/* Multi-channel Email Sending */}
-      {initialEmailConnection && (
-        <EmailChannelSection
-          initialConnection={initialEmailConnection}
-          enableEmailOAuth={enableEmailOAuth}
-          isDemo={isDemo}
-        />
-      )}
+      {/* Multi-mailbox Sending & Connections */}
+      <EmailChannelSection
+        workspace={ws}
+        initialConnections={initialEmailConnections}
+        initialConnection={initialEmailConnection}
+        enableGmailOAuth={enableGmailOAuth}
+        enableMicrosoftOAuth={enableMicrosoftOAuth}
+        enableEmailOAuth={enableEmailOAuth}
+        returnTo="/settings"
+        isDemo={isDemo}
+      />
 
       {/* Stripe SaaS Subscription */}
       <div className="rounded-3xl border border-border-subtle bg-surface-card p-6">

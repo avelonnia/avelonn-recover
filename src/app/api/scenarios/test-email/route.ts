@@ -14,6 +14,7 @@ const testEmailSchema = z.object({
   locale: z.enum(['fr', 'en']).default('fr'),
   receivableId: z.string().uuid().optional(),
   recipientEmail: z.string().trim().email().optional(),
+  emailConnectionId: z.string().uuid().nullable().optional(),
 });
 
 export async function POST(request: Request) {
@@ -115,10 +116,21 @@ export async function POST(request: Request) {
   }
 
   const admin = createSupabaseAdmin();
+  let resolvedConnId = parsed.data.emailConnectionId ?? rule.email_connection_id ?? null;
+  if (!resolvedConnId && rule.playbook_id) {
+    const { data: pb } = await admin
+      .from('playbooks')
+      .select('email_connection_id')
+      .eq('id', rule.playbook_id)
+      .maybeSingle();
+    resolvedConnId = pb?.email_connection_id ?? null;
+  }
+
   const targetEmail = parsed.data.recipientEmail ?? user.email ?? workspace.reply_to_email;
   const sendRes = await sendWorkspaceEmail({
     workspaceId: workspace.id,
     admin,
+    emailConnectionId: resolvedConnId,
     senderLabel: rule.sender_name_override || workspace.sender_name || workspace.company_name,
     replyTo: rule.reply_to_override || workspace.reply_to_email,
     to: [targetEmail],
@@ -131,6 +143,8 @@ export async function POST(request: Request) {
     workspace_id: workspace.id,
     receivable_id: null,
     rule_id: rule.id,
+    email_connection_id: sendRes.ok ? sendRes.emailConnectionId : resolvedConnId,
+    delivery_method: sendRes.ok ? sendRes.channelUsed : 'PLATFORM',
     cycle_key: `TEST_${rule.cycle_key}_${Date.now()}`,
     trigger_type: 'TEST',
     recipient_email: targetEmail,

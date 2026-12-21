@@ -293,9 +293,11 @@ export async function GET(request: Request) {
       const bccList = [...new Set([...(ws.bcc_owner_email ? [ws.bcc_owner_email] : []), ...(targetRule.bcc_emails ?? [])])];
       const senderLabel = (targetRule.sender_name_override || ws.sender_name || ws.company_name).replace(/[<>\r\n]/g, '');
 
+      const resolvedConnectionId = targetRule.email_connection_id ?? playbook.email_connection_id ?? null;
       const sendRes = await sendWorkspaceEmail({
         workspaceId: ws.id,
         admin,
+        emailConnectionId: resolvedConnectionId,
         senderLabel,
         replyTo: targetRule.reply_to_override || ws.reply_to_email,
         to: [contact.email_primary],
@@ -313,6 +315,7 @@ export async function GET(request: Request) {
           workspace_id: ws.id,
           receivable_id: rec.id,
           rule_id: targetRule.id,
+          email_connection_id: resolvedConnectionId,
           cycle_key: targetRule.cycle_key,
           trigger_type: 'AUTO',
           recipient_email: contact.email_primary,
@@ -329,6 +332,8 @@ export async function GET(request: Request) {
         workspace_id: ws.id,
         receivable_id: rec.id,
         rule_id: targetRule.id,
+        email_connection_id: sendRes.emailConnectionId,
+        delivery_method: sendRes.channelUsed,
         cycle_key: targetRule.cycle_key,
         trigger_type: 'AUTO',
         recipient_email: contact.email_primary,

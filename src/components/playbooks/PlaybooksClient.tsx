@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Save, Loader2, Sparkles, AlertTriangle } from 'lucide-react';
+import { Save, Loader2, Sparkles, AlertTriangle, Mail, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { HelpTip } from '@/components/ui/HelpTip';
-import { formatPlaybookLabel } from '@/lib/i18n';
+import { AUTOMATION_MODE_DETAILS, formatPlaybookLabel } from '@/lib/i18n';
 import { PLAN_LIMITS, type PlanTier } from '@/lib/plans';
 import { DEFAULT_CADENCE_BY_PLAYBOOK } from '@/lib/recover/default-templates';
-import type { AutomationMode, PlaybookRow } from '@/lib/types';
+import type { AutomationMode, EmailConnectionPublicRow, PlaybookRow } from '@/lib/types';
 
 function formatCadenceLabel(days: number[]): string {
   return days.map((d) => (d === 0 ? 'J0' : d > 0 ? `J+${d}` : `J${d}`)).join(', ');
@@ -26,10 +26,14 @@ function parseCadenceInput(raw: string): number[] | null {
 
 export function PlaybooksClient({
   initialPlaybooks,
+  emailConnections = [],
+  hasValidFallbackSender = true,
   planTier = 'TRIAL',
   isDemo = false,
 }: {
   initialPlaybooks: PlaybookRow[];
+  emailConnections?: EmailConnectionPublicRow[];
+  hasValidFallbackSender?: boolean;
   planTier?: PlanTier;
   isDemo?: boolean;
 }) {
@@ -49,6 +53,12 @@ export function PlaybooksClient({
     .filter((p) => p.is_enabled)
     .reduce((sum, p) => sum + Number(p.daily_send_cap || 0), 0);
 
+  const hasVerifiedMailbox = emailConnections.some(
+    (c) => c.channel_type !== 'PLATFORM' && c.status === 'CONNECTED'
+  );
+  const canEnableAuto = hasVerifiedMailbox || hasValidFallbackSender;
+  const selectableMailboxes = emailConnections.filter((c) => c.channel_type !== 'PLATFORM' && c.id);
+
   const updateLocal = (id: string, patch: Partial<PlaybookRow>) => {
     setPlaybooks((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   };
@@ -59,13 +69,22 @@ export function PlaybooksClient({
       toast.error('Cadence invalide : indiquez des jours séparés par des virgules (ex. -3, 0, 7, 15, 30).');
       return;
     }
-    if (isDemo) {
-      updateLocal(pb.id, { cadence_days: parsedCadence });
-      toast.success(
-        `Playbook « ${formatPlaybookLabel(pb.playbook_type, 'fr')} » mis à jour — Action simulée en mode Démo : passez à Solo / Pro pour l’activer sur vos vrais clients.`
+
+    if (pb.automation_mode === 'AUTO' && !canEnableAuto) {
+      toast.error(
+        'Configurez et testez d’abord une boîte mail d’envoi dans Paramètres avant d’activer le mode Automatique.'
       );
       return;
     }
+
+    if (isDemo) {
+      updateLocal(pb.id, { cadence_days: parsedCadence });
+      toast.success(
+        `Playbook « ${formatPlaybookLabel(pb.playbook_type, 'fr')} » mis à jour — Action simulée en mode Démo.`
+      );
+      return;
+    }
+
     setSavingId(pb.id);
     try {
       const res = await fetch('/api/playbooks', {
@@ -80,10 +99,12 @@ export function PlaybooksClient({
           cadence_days: parsedCadence,
           escalate_to_manual_task: pb.escalate_to_manual_task,
           require_unsubscribe_footer: pb.require_unsubscribe_footer,
+          email_connection_id: pb.email_connection_id ?? null,
         }),
       });
+      const json = await res.json();
       if (!res.ok) {
-        toast.error('Impossible de sauvegarder ce Playbook.');
+        toast.error(json.message || 'Impossible de sauvegarder ce Playbook.');
         return;
       }
       updateLocal(pb.id, { cadence_days: parsedCadence });
@@ -100,13 +121,13 @@ export function PlaybooksClient({
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-text-primary">Playbooks de suivi</h1>
             <HelpTip
-              title="Modes & Cadence des Playbooks"
-              description="En Co-pilote, chaque relance passe par « À approuver aujourd’hui » avant envoi. Ajustez les jours de relance (ex. -3, 0, 7, 15, 30) et respectez le plafond quotidien de votre offre."
+              title="Les 3 modes d’envoi"
+              description="Manuel : vous validez et envoyez vous-même (via votre boîte liée ou votre messagerie externe). Co-pilote : préparé à la bonne date, part à votre clic. Automatique : envoi planifié aux jours ouvrés."
               guideHref="/aide"
             />
           </div>
           <p className="mt-1 text-sm text-text-secondary">
-            Réglez la cadence, le mode d’approbation et les garde-fous pour chacun des 5 flux.
+            Réglez la cadence, le mode d’envoi, la boîte expéditrice et les garde-fous pour chacun des 5 flux.
           </p>
         </div>
 
@@ -126,6 +147,18 @@ export function PlaybooksClient({
             envois/j ({planLimit.name})
           </span>
         </div>
+      </div>
+
+      {/* Explicit 3-Mode Quick Help Banner */}
+      <div className="grid gap-3 rounded-3xl border border-border-subtle bg-surface-card p-4 md:grid-cols-3">
+        {(['MANUAL', 'COPILOT', 'AUTO'] as AutomationMode[]).map((mode) => (
+          <div key={mode} className="rounded-2xl bg-surface-frame/70 p-3 text-xs">
+            <div className="font-bold text-text-primary">{AUTOMATION_MODE_DETAILS[mode].label}</div>
+            <p className="mt-1 text-[11px] leading-relaxed text-text-secondary">
+              {AUTOMATION_MODE_DETAILS[mode].description}
+            </p>
+          </div>
+        ))}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -177,21 +210,58 @@ export function PlaybooksClient({
                   </label>
                 </div>
 
+                {/* Mode + Cap + Max attempts */}
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-text-secondary">Mode</label>
+                  <div className="sm:col-span-3">
+                    <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                      Mode d’envoi
+                    </label>
                     <select
                       value={pb.automation_mode}
-                      onChange={(e) =>
-                        updateLocal(pb.id, { automation_mode: e.target.value as AutomationMode })
-                      }
-                      className="w-full rounded-xl border border-border-subtle bg-surface-frame px-2.5 py-2 text-xs font-semibold"
+                      onChange={(e) => {
+                        const nextMode = e.target.value as AutomationMode;
+                        if (nextMode === 'AUTO' && !canEnableAuto) {
+                          toast.error(
+                            'Reliez et testez d’abord une boîte mail dans Paramètres avant d’activer le mode Automatique.'
+                          );
+                          return;
+                        }
+                        updateLocal(pb.id, { automation_mode: nextMode });
+                      }}
+                      className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-xs font-semibold"
                     >
-                      <option value="MANUAL">Manuel</option>
-                      <option value="COPILOT">Co-pilote</option>
-                      <option value="AUTO">Automatique</option>
+                      <option value="MANUAL">{AUTOMATION_MODE_DETAILS.MANUAL.label}</option>
+                      <option value="COPILOT">{AUTOMATION_MODE_DETAILS.COPILOT.label}</option>
+                      <option value="AUTO">{AUTOMATION_MODE_DETAILS.AUTO.label}</option>
+                    </select>
+                    <p className="mt-1 flex items-start gap-1.5 text-[11px] text-text-muted">
+                      <Info className="mt-0.5 h-3 w-3 shrink-0" />
+                      {AUTOMATION_MODE_DETAILS[pb.automation_mode]?.description}
+                    </p>
+                  </div>
+
+                  {/* Envoyer depuis : mailbox selector */}
+                  <div className="sm:col-span-3">
+                    <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
+                      <Mail className="h-3.5 w-3.5 text-avelonn-violet" />
+                      Envoyer depuis :
+                    </label>
+                    <select
+                      value={pb.email_connection_id ?? ''}
+                      onChange={(e) =>
+                        updateLocal(pb.id, { email_connection_id: e.target.value || null })
+                      }
+                      className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-xs font-medium text-text-primary"
+                    >
+                      <option value="">Boîte par défaut de l’espace</option>
+                      {selectableMailboxes.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.label ? `${m.label} (${m.sender_email})` : m.sender_email}
+                        </option>
+                      ))}
                     </select>
                   </div>
+
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-text-secondary">
                       Cap / jour
@@ -207,7 +277,7 @@ export function PlaybooksClient({
                       className="w-full rounded-xl border border-border-subtle bg-surface-frame px-2.5 py-2 font-mono text-xs tabular-nums"
                     />
                   </div>
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="mb-1 block text-xs font-semibold text-text-secondary">
                       Tentatives max
                     </label>

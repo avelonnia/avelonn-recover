@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getPlanLimits, type PlanTier } from '@/lib/plans';
 
 const updatePlaybookSchema = z.object({
   id: z.string().uuid(),
@@ -11,6 +12,7 @@ const updatePlaybookSchema = z.object({
   cadence_days: z.array(z.number().int().min(-60).max(365)).min(1).max(12).optional(),
   escalate_to_manual_task: z.boolean().optional(),
   require_unsubscribe_footer: z.boolean().optional(),
+  email_connection_id: z.string().uuid().nullable().optional(),
 });
 
 export async function PATCH(request: Request) {
@@ -34,10 +36,47 @@ export async function PATCH(request: Request) {
 
   const { data: workspace } = await supabase
     .from('workspaces')
-    .select('id')
+    .select('id, plan_tier, sender_name, reply_to_email')
     .eq('owner_id', user.id)
     .single();
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+
+  if (parsed.data.automation_mode === 'AUTO') {
+    const planLimits = getPlanLimits((workspace.plan_tier as PlanTier) ?? 'TRIAL');
+    if (!planLimits.autoModeEnabled) {
+      return NextResponse.json(
+        {
+          error: 'AUTO_PLAN_REQUIRED',
+          message: 'Le mode Automatique nécessite un abonnement Solo ou Pro.',
+        },
+        { status: 403 }
+      );
+    }
+
+    const { data: conns } = await supabase
+      .from('email_connections')
+      .select('id, channel_type, status, is_active')
+      .eq('workspace_id', workspace.id)
+      .eq('is_active', true);
+
+    const hasVerifiedMailbox = (conns ?? []).some(
+      (c) => c.channel_type !== 'PLATFORM' && c.status === 'CONNECTED'
+    );
+    const hasValidFallbackSender = Boolean(
+      workspace.sender_name?.trim() && workspace.reply_to_email?.trim()
+    );
+
+    if (!hasVerifiedMailbox && !hasValidFallbackSender) {
+      return NextResponse.json(
+        {
+          error: 'NO_VERIFIED_SENDER',
+          message:
+            'Connectez et testez d’abord une boîte mail d’envoi (ou renseignez un nom d’expéditeur et une adresse de réponse valides dans Paramètres) avant d’activer le mode Automatique.',
+        },
+        { status: 400 }
+      );
+    }
+  }
 
   const { id, cadence_days, ...fields } = parsed.data;
   const updatePayload = cadence_days
