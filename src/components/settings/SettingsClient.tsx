@@ -3,8 +3,24 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Save, CreditCard, Loader2, Power } from 'lucide-react';
+import {
+  Save,
+  CreditCard,
+  Loader2,
+  Power,
+  Building2,
+  Landmark,
+  QrCode,
+  Download,
+  Trash2,
+  ShieldCheck,
+  CalendarOff,
+  CheckCircle2,
+  AlertCircle,
+} from 'lucide-react';
 import { toast } from 'sonner';
+import { validateBic, validateIbanMod97 } from '@/lib/billing/sepa';
+import { getStripeStatusBadge, PLAN_LIMITS } from '@/lib/plans';
 import type { CountryCode, WorkspaceRow } from '@/lib/types';
 
 export function SettingsClient({
@@ -18,13 +34,41 @@ export function SettingsClient({
   const [ws, setWs] = useState(initialWorkspace);
   const [saving, setSaving] = useState(false);
   const [billingLoading, setBillingLoading] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const ibanRaw = ws.bank_iban?.trim() ?? '';
+  const bicRaw = ws.bank_bic?.trim() ?? '';
+  const ibanValid = ibanRaw ? validateIbanMod97(ibanRaw) : false;
+  const bicValid = bicRaw ? validateBic(bicRaw) : false;
+  const canEnableSepaQr = ibanValid && bicValid;
+
+  const statusBadge = getStripeStatusBadge(
+    ws.plan_tier,
+    ws.stripe_subscription_status,
+    ws.trial_ends_at
+  );
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (ibanRaw && !ibanValid) {
+      toast.error('IBAN invalide (vérifiez les chiffres / clé mod 97).');
+      return;
+    }
+    if (bicRaw && !bicValid) {
+      toast.error('Code BIC invalide (8 ou 11 caractères alphanumériques).');
+      return;
+    }
+    if (ws.show_sepa_qr_on_pdf && !canEnableSepaQr) {
+      toast.error('Renseignez un IBAN et un BIC valides pour activer le QR code SEPA.');
+      return;
+    }
+
     if (isDemo) {
       toast.success('Paramètres mis à jour pour cette session (Mode Essai).');
       return;
     }
+
     setSaving(true);
     try {
       const res = await fetch('/api/settings', {
@@ -37,21 +81,41 @@ export function SettingsClient({
           default_locale: ws.default_locale,
           reporting_currency: ws.reporting_currency,
           reply_to_email: ws.reply_to_email,
+          response_notification_email: ws.response_notification_email || null,
           bcc_owner_email: ws.bcc_owner_email || null,
           signature_text: ws.signature_text || null,
           payment_instructions: ws.payment_instructions || null,
+          bank_account_holder: ws.bank_account_holder || null,
+          bank_iban: ibanRaw || null,
+          bank_bic: bicRaw || null,
+          show_sepa_qr_on_pdf: Boolean(ws.show_sepa_qr_on_pdf && canEnableSepaQr),
+          legal_form: ws.legal_form || null,
+          address_line1: ws.address_line1 || null,
+          address_line2: ws.address_line2 || null,
+          postal_code: ws.postal_code || null,
+          city: ws.city || null,
+          siren_siret: ws.siren_siret || null,
+          rcs_city: ws.rcs_city || null,
+          vat_number: ws.vat_number || null,
+          vat_exempt_293b: Boolean(ws.vat_exempt_293b),
+          share_capital: ws.share_capital || null,
           legal_late_notice_fr: ws.legal_late_notice_fr || null,
           legal_late_notice_en: ws.legal_late_notice_en || null,
+          late_penalty_rate_text: ws.late_penalty_rate_text || null,
           reminder_timezone: ws.reminder_timezone,
           reminder_weekdays_only: ws.reminder_weekdays_only,
+          exclude_french_holidays: Boolean(ws.exclude_french_holidays),
+          holiday_pause_start: ws.holiday_pause_start || null,
+          holiday_pause_end: ws.holiday_pause_end || null,
           reminders_global_enabled: ws.reminders_global_enabled,
         }),
       });
+      const json = await res.json();
       if (!res.ok) {
-        toast.error('Impossible de sauvegarder les paramètres.');
+        toast.error(json.error || 'Impossible de sauvegarder les paramètres.');
         return;
       }
-      toast.success('Paramètres enregistrés !');
+      toast.success('Paramètres enregistrés\u00A0!');
       router.refresh();
     } finally {
       setSaving(false);
@@ -59,9 +123,13 @@ export function SettingsClient({
   };
 
   const handleStripePortal = async () => {
+    if (isDemo) {
+      toast.info('Le portail client Stripe est disponible sur un abonnement actif.');
+      return;
+    }
     setBillingLoading(true);
     try {
-      const res = await fetch('/api/billing/portal', { method: 'POST' });
+      const res = await fetch('/api/stripe/portal', { method: 'POST' });
       const json = await res.json();
       if (res.ok && json.url) {
         window.location.href = json.url;
@@ -73,12 +141,61 @@ export function SettingsClient({
     }
   };
 
+  const handleExportRgpd = () => {
+    if (isDemo) {
+      const blob = new Blob([JSON.stringify(ws, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'avelonn-recover-demo-export.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Export JSON téléchargé (Mode Essai).');
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = '/api/account/export';
+    a.download = 'avelonn-recover-export.json';
+    a.click();
+  };
+
+  const handleDeleteAccount = async () => {
+    if (isDemo) {
+      await fetch('/api/demo/exit', { method: 'POST' });
+      toast.success('Session de démonstration réinitialisée.');
+      router.push('/login');
+      return;
+    }
+    setDeleting(true);
+    try {
+      const res = await fetch('/api/account/delete', { method: 'DELETE' });
+      if (!res.ok) {
+        toast.error('Suppression impossible pour le moment.');
+        return;
+      }
+      toast.success('Compte et données supprimés définitivement.');
+      router.push('/');
+      router.refresh();
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const badgeStyles =
+    statusBadge.tone === 'paid'
+      ? 'bg-status-paid-bg text-status-paid'
+      : statusBadge.tone === 'overdue'
+      ? 'bg-status-overdue-bg text-status-overdue'
+      : statusBadge.tone === 'warn'
+      ? 'bg-avelonn-amber-soft text-status-warn'
+      : 'bg-avelonn-violet-soft text-avelonn-violet';
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-text-primary">Paramètres &amp; Facturation</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Identité d’envoi, coordonnées de paiement, mentions légales et interrupteur global.
+          Identité légale, coordonnées bancaires directes (SEPA), calendrier et abonnement Avelonn Recover.
         </p>
       </div>
 
@@ -98,7 +215,7 @@ export function SettingsClient({
             <div>
               <div className="text-sm font-bold text-text-primary">Interrupteur global des relances</div>
               <div className="text-xs text-text-secondary">
-                Couper pour mettre immédiatement en pause tous les envois automatiques et crons.
+                Couper pour mettre immédiatement en pause tous les envois automatiques et tâches planifiées.
               </div>
             </div>
           </div>
@@ -114,11 +231,13 @@ export function SettingsClient({
         </div>
 
         {/* Identity & Emails */}
-        <div className="rounded-3xl border border-border-subtle bg-surface-card p-6 space-y-4">
-          <h2 className="text-base font-bold text-text-primary">Identité &amp; Expédition</h2>
+        <div className="space-y-4 rounded-3xl border border-border-subtle bg-surface-card p-6">
+          <h2 className="text-base font-bold text-text-primary">Expédition &amp; Réponses clients</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Entreprise *</label>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                Nom commercial / Entreprise *
+              </label>
               <input
                 required
                 value={ws.company_name}
@@ -135,7 +254,9 @@ export function SettingsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Reply-To *</label>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                Reply-To technique (réception des réponses) *
+              </label>
               <input
                 type="email"
                 required
@@ -143,6 +264,21 @@ export function SettingsClient({
                 onChange={(e) => setWs({ ...ws, reply_to_email: e.target.value })}
                 className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
               />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                Email de notification / transfert des réponses
+              </label>
+              <input
+                type="email"
+                value={ws.response_notification_email ?? ''}
+                onChange={(e) => setWs({ ...ws, response_notification_email: e.target.value })}
+                placeholder="vous@entreprise.fr"
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+              />
+              <p className="mt-1 text-[11px] text-text-secondary">
+                Quand un client répond à une relance, vous êtes alerté sur cette adresse et le dossier passe automatiquement en pause.
+              </p>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-text-secondary">
@@ -168,6 +304,209 @@ export function SettingsClient({
                 <option value="US">États-Unis (US)</option>
               </select>
             </div>
+          </div>
+        </div>
+
+        {/* Legal Identity for PDF Quotes & Invoices */}
+        <div className="space-y-4 rounded-3xl border border-border-subtle bg-surface-card p-6">
+          <div className="flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-avelonn-violet" />
+            <h2 className="text-base font-bold text-text-primary">
+              Identité légale de l’entreprise (Devis &amp; Factures PDF)
+            </h2>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">Forme juridique</label>
+              <input
+                value={ws.legal_form ?? ''}
+                onChange={(e) => setWs({ ...ws, legal_form: e.target.value })}
+                placeholder="SAS, EURL, Micro-entreprise..."
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">SIREN / SIRET</label>
+              <input
+                value={ws.siren_siret ?? ''}
+                onChange={(e) => setWs({ ...ws, siren_siret: e.target.value })}
+                placeholder="892 451 320 00018"
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 font-mono text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">RCS / Ville</label>
+              <input
+                value={ws.rcs_city ?? ''}
+                onChange={(e) => setWs({ ...ws, rcs_city: e.target.value })}
+                placeholder="Paris"
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">Adresse complète</label>
+              <input
+                value={ws.address_line1 ?? ''}
+                onChange={(e) => setWs({ ...ws, address_line1: e.target.value })}
+                placeholder="18 rue des Jeûneurs"
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text-secondary">Code postal</label>
+                <input
+                  value={ws.postal_code ?? ''}
+                  onChange={(e) => setWs({ ...ws, postal_code: e.target.value })}
+                  placeholder="75002"
+                  className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 font-mono text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text-secondary">Ville</label>
+                <input
+                  value={ws.city ?? ''}
+                  onChange={(e) => setWs({ ...ws, city: e.target.value })}
+                  placeholder="Paris"
+                  className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">N° TVA intracommunautaire</label>
+              <input
+                value={ws.vat_number ?? ''}
+                onChange={(e) => setWs({ ...ws, vat_number: e.target.value })}
+                placeholder="FR42892451320"
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 font-mono text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                Capital social (optionnel)
+              </label>
+              <input
+                value={ws.share_capital ?? ''}
+                onChange={(e) => setWs({ ...ws, share_capital: e.target.value })}
+                placeholder="10 000 €"
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="flex items-end pb-2">
+              <label className="flex items-center gap-2 text-xs font-semibold text-text-primary">
+                <input
+                  type="checkbox"
+                  checked={Boolean(ws.vat_exempt_293b)}
+                  onChange={(e) => setWs({ ...ws, vat_exempt_293b: e.target.checked })}
+                  className="h-4 w-4 accent-avelonn-violet"
+                />
+                Franchise en base de TVA (art. 293\u00A0B du CGI)
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* Direct Payment Details (NO Avelonn intermediation) */}
+        <div className="space-y-4 rounded-3xl border border-border-subtle bg-surface-card p-6">
+          <div className="flex items-center gap-2">
+            <Landmark className="h-4 w-4 text-avelonn-violet" />
+            <h2 className="text-base font-bold text-text-primary">
+              Coordonnées de paiement (règlement direct sur votre compte, 0\u00A0% de commission)
+            </h2>
+          </div>
+          <p className="text-xs text-text-secondary">
+            Vos clients vous règlent toujours directement (virement SEPA via IBAN/BIC ou QR code EPC). Aucun fonds ne transite par Avelonn Recover.
+          </p>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">Titulaire du compte</label>
+              <input
+                value={ws.bank_account_holder ?? ''}
+                onChange={(e) => setWs({ ...ws, bank_account_holder: e.target.value })}
+                placeholder={ws.company_name}
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <div className="mb-1 flex items-center justify-between text-xs font-semibold text-text-secondary">
+                <span>IBAN</span>
+                {ibanRaw && (
+                  <span className={`inline-flex items-center gap-1 ${ibanValid ? 'text-status-paid' : 'text-status-overdue'}`}>
+                    {ibanValid ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
+                    {ibanValid ? 'Valide' : 'Invalide'}
+                  </span>
+                )}
+              </div>
+              <input
+                value={ws.bank_iban ?? ''}
+                onChange={(e) => setWs({ ...ws, bank_iban: e.target.value })}
+                placeholder="FR76 3000 6000 0112 3456 7890 189"
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 font-mono text-sm"
+              />
+            </div>
+            <div>
+              <div className="mb-1 flex items-center justify-between text-xs font-semibold text-text-secondary">
+                <span>BIC</span>
+                {bicRaw && (
+                  <span className={`inline-flex items-center gap-1 ${bicValid ? 'text-status-paid' : 'text-status-overdue'}`}>
+                    {bicValid ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
+                    {bicValid ? 'Valide' : 'Invalide'}
+                  </span>
+                )}
+              </div>
+              <input
+                value={ws.bank_bic ?? ''}
+                onChange={(e) => setWs({ ...ws, bank_bic: e.target.value })}
+                placeholder="AGRIFRPP"
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 font-mono text-sm uppercase"
+              />
+            </div>
+          </div>
+
+          <label
+            className={`flex items-center gap-2.5 rounded-2xl border p-3.5 text-xs font-semibold ${
+              canEnableSepaQr
+                ? 'border-avelonn-violet/30 bg-avelonn-violet-soft/40 text-avelonn-violet-deep'
+                : 'border-border-subtle bg-surface-frame text-text-secondary'
+            }`}
+          >
+            <input
+              type="checkbox"
+              disabled={!canEnableSepaQr}
+              checked={Boolean(ws.show_sepa_qr_on_pdf && canEnableSepaQr)}
+              onChange={(e) => setWs({ ...ws, show_sepa_qr_on_pdf: e.target.checked })}
+              className="h-4 w-4 accent-avelonn-violet"
+            />
+            <QrCode className="h-4 w-4 shrink-0" />
+            <span>
+              Afficher le QR code de virement SEPA (EPC-069-12) sur mes factures PDF
+              {!canEnableSepaQr && ' (renseignez un IBAN et un BIC valides pour activer)'}
+            </span>
+          </label>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-text-secondary">
+              Autres instructions de paiement (chèque, modalités ou lien externe personnel — optionnel)
+            </label>
+            <textarea
+              rows={2}
+              value={ws.payment_instructions ?? ''}
+              onChange={(e) => setWs({ ...ws, payment_instructions: e.target.value })}
+              placeholder="Ex. Merci d’indiquer le numéro de facture en référence du virement."
+              className="w-full rounded-xl border border-border-subtle bg-surface-frame p-3 text-xs"
+            />
+          </div>
+        </div>
+
+        {/* Calendar, Holidays & Legal Notices */}
+        <div className="space-y-4 rounded-3xl border border-border-subtle bg-surface-card p-6">
+          <div className="flex items-center gap-2">
+            <CalendarOff className="h-4 w-4 text-avelonn-violet" />
+            <h2 className="text-base font-bold text-text-primary">Calendrier d’envoi, Signature &amp; Mentions</h2>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-text-secondary">Fuseau horaire</label>
               <select
@@ -181,51 +520,65 @@ export function SettingsClient({
                 <option value="America/Los_Angeles">America/Los_Angeles</option>
               </select>
             </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">Pause congés — début</label>
+              <input
+                type="date"
+                value={ws.holiday_pause_start ?? ''}
+                onChange={(e) => setWs({ ...ws, holiday_pause_start: e.target.value || null })}
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 font-mono text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">Pause congés — fin</label>
+              <input
+                type="date"
+                value={ws.holiday_pause_end ?? ''}
+                onChange={(e) => setWs({ ...ws, holiday_pause_end: e.target.value || null })}
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 font-mono text-sm"
+              />
+            </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-medium text-text-primary">
-            <input
-              type="checkbox"
-              checked={ws.reminder_weekdays_only}
-              onChange={(e) => setWs({ ...ws, reminder_weekdays_only: e.target.checked })}
-              className="accent-avelonn-violet"
-            />
-            Envoyer uniquement les jours ouvrés (lundi – vendredi)
-          </label>
-        </div>
-
-        {/* Payment instructions & Legal notices */}
-        <div className="rounded-3xl border border-border-subtle bg-surface-card p-6 space-y-4">
-          <h2 className="text-base font-bold text-text-primary">Paiement, Signature &amp; Mentions</h2>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-text-secondary">
-              Instructions de paiement (IBAN / BIC, ACH / Wire, lien Stripe)
+          <div className="flex flex-wrap gap-6">
+            <label className="flex items-center gap-2 text-xs font-medium text-text-primary">
+              <input
+                type="checkbox"
+                checked={ws.reminder_weekdays_only}
+                onChange={(e) => setWs({ ...ws, reminder_weekdays_only: e.target.checked })}
+                className="accent-avelonn-violet"
+              />
+              Envoyer uniquement les jours ouvrés (lundi – vendredi)
             </label>
-            <textarea
-              rows={3}
-              value={ws.payment_instructions ?? ''}
-              onChange={(e) => setWs({ ...ws, payment_instructions: e.target.value })}
-              placeholder="IBAN : FR76 ... · BIC : ..."
-              className="w-full rounded-xl border border-border-subtle bg-surface-frame p-3 text-xs"
-            />
+            <label className="flex items-center gap-2 text-xs font-medium text-text-primary">
+              <input
+                type="checkbox"
+                checked={Boolean(ws.exclude_french_holidays)}
+                onChange={(e) => setWs({ ...ws, exclude_french_holidays: e.target.checked })}
+                className="accent-avelonn-violet"
+              />
+              Exclure les jours fériés (France)
+            </label>
           </div>
+
           <div>
             <label className="mb-1 block text-xs font-semibold text-text-secondary">Signature email</label>
             <textarea
-              rows={3}
+              rows={2}
               value={ws.signature_text ?? ''}
               onChange={(e) => setWs({ ...ws, signature_text: e.target.value })}
               placeholder="Bien cordialement,&#10;Camille — Atelier Horizon"
               className="w-full rounded-xl border border-border-subtle bg-surface-frame p-3 text-xs"
             />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-semibold text-text-secondary">
                 Mention retard FR / UE
               </label>
               <textarea
-                rows={3}
+                rows={2}
                 value={ws.legal_late_notice_fr ?? ''}
                 onChange={(e) => setWs({ ...ws, legal_late_notice_fr: e.target.value })}
                 className="w-full rounded-xl border border-border-subtle bg-surface-frame p-3 text-xs"
@@ -233,15 +586,27 @@ export function SettingsClient({
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-text-secondary">
-                Mention retard EN / US
+                Taux de pénalité affiché
               </label>
-              <textarea
-                rows={3}
-                value={ws.legal_late_notice_en ?? ''}
-                onChange={(e) => setWs({ ...ws, legal_late_notice_en: e.target.value })}
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame p-3 text-xs"
+              <input
+                value={ws.late_penalty_rate_text ?? ''}
+                onChange={(e) => setWs({ ...ws, late_penalty_rate_text: e.target.value })}
+                placeholder="3 fois le taux d’intérêt légal"
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-xs"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-text-secondary">
+              Mention retard EN / US
+            </label>
+            <textarea
+              rows={2}
+              value={ws.legal_late_notice_en ?? ''}
+              onChange={(e) => setWs({ ...ws, legal_late_notice_en: e.target.value })}
+              className="w-full rounded-xl border border-border-subtle bg-surface-frame p-3 text-xs"
+            />
           </div>
 
           <div className="flex justify-end">
@@ -257,7 +622,7 @@ export function SettingsClient({
         </div>
       </form>
 
-      {/* Stripe Subscription */}
+      {/* Stripe SaaS Subscription */}
       <div className="rounded-3xl border border-border-subtle bg-surface-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -265,36 +630,106 @@ export function SettingsClient({
               <CreditCard className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-text-primary">
-                Abonnement actuel : <span className="text-avelonn-violet">{ws.plan_tier}</span>
-              </h2>
-              <p className="text-xs text-text-secondary">
-                Statut Stripe : {ws.stripe_subscription_status ?? 'Essai gratuit'}
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold text-text-primary">
+                  Abonnement Avelonn Recover :{' '}
+                  <span className="text-avelonn-violet">{PLAN_LIMITS[ws.plan_tier].name}</span>
+                </h2>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeStyles}`}>
+                  {statusBadge.label}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-text-secondary">
+                Quota actuel : {PLAN_LIMITS[ws.plan_tier].visionExtractionsPerMonth} extractions IA Vision / mois ·{' '}
+                {PLAN_LIMITS[ws.plan_tier].dailySendCapTotal} envois / jour.
               </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link
-              href="/checkout?plan=SOLO"
-              className="rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
-            >
-              Passer à Solo (29 €/mois)
-            </Link>
-            <Link
-              href="/checkout?plan=PRO"
-              className="rounded-full bg-avelonn-violet px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet-deep"
-            >
-              Passer à Pro (79 €/mois)
-            </Link>
+            {ws.plan_tier !== 'SOLO' && (
+              <Link
+                href="/checkout?plan=SOLO"
+                className="rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+              >
+                Passer à Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois)
+              </Link>
+            )}
+            {ws.plan_tier !== 'PRO' && (
+              <Link
+                href="/checkout?plan=PRO"
+                className="rounded-full bg-avelonn-violet px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet-deep"
+              >
+                Passer à Pro ({PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois)
+              </Link>
+            )}
             {ws.stripe_customer_id && (
               <button
                 type="button"
                 disabled={billingLoading}
                 onClick={handleStripePortal}
-                className="rounded-full bg-avelonn-ink px-4 py-2 text-xs font-semibold text-white"
+                className="rounded-full bg-avelonn-ink px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet"
               >
-                Portail client Stripe
+                Gérer mon abonnement
               </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* RGPD & Security */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-3xl border border-border-subtle bg-surface-card p-6 space-y-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-status-paid" />
+            <h2 className="text-base font-bold text-text-primary">Sécurité &amp; 2FA</h2>
+          </div>
+          <p className="text-xs text-text-secondary">
+            L’authentification à deux facteurs (2FA via application TOTP Supabase MFA) sera activable directement depuis cet écran prochainement.
+          </p>
+          <span className="inline-block rounded-full bg-surface-frame px-3 py-1 text-xs font-semibold text-text-secondary">
+            Préparation 2FA (Supabase MFA)
+          </span>
+        </div>
+
+        <div className="rounded-3xl border border-border-subtle bg-surface-card p-6 space-y-4">
+          <h2 className="text-base font-bold text-text-primary">Données RGPD &amp; Compte</h2>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={handleExportRgpd}
+              className="inline-flex items-center gap-2 rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Exporter mes données (RGPD)
+            </button>
+
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex items-center gap-2 rounded-full border border-status-overdue/30 bg-status-overdue-bg px-4 py-2 text-xs font-semibold text-status-overdue"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Supprimer mon compte
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={handleDeleteAccount}
+                  className="rounded-full bg-status-overdue px-4 py-2 text-xs font-semibold text-white"
+                >
+                  {deleting ? 'Suppression…' : 'Confirmer la suppression définitive'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  className="rounded-full border border-border-subtle px-3 py-2 text-xs font-semibold text-text-secondary"
+                >
+                  Annuler
+                </button>
+              </div>
             )}
           </div>
         </div>

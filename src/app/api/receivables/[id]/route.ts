@@ -167,7 +167,7 @@ export async function PATCH(
   const locale = (contact.locale === 'en' ? 'en' : 'fr') as 'fr' | 'en';
   const unsubNeeded = Boolean(playbook?.require_unsubscribe_footer || rule?.include_unsubscribe_link);
   const unsubUrl = unsubNeeded
-    ? `${env.NEXT_PUBLIC_APP_URL}/unsubscribe?t=${encodeURIComponent(signUnsubscribeToken(contact.id, env.UNSUBSCRIBE_SECRET))}`
+    ? `${env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, '')}/unsubscribe?t=${encodeURIComponent(signUnsubscribeToken(contact.id, env.UNSUBSCRIBE_SECRET))}`
     : null;
 
   const subjectTpl = parsed.data.subjectOverride ?? (rule ? (locale === 'fr' ? rule.subject_fr : rule.subject_en) : `Suivi ${rec.doc_number}`);
@@ -192,8 +192,10 @@ export async function PATCH(
     dueDateISO: rec.due_date,
     todayISO,
     contextNote: rec.context_note,
+    bankAccountHolder: workspace.bank_account_holder,
+    bankIban: workspace.bank_iban,
+    bankBic: workspace.bank_bic,
     paymentInstructions: workspace.payment_instructions,
-    externalPaymentUrl: rec.external_payment_url,
     lateNoticeFr: workspace.legal_late_notice_fr,
     lateNoticeEn: workspace.legal_late_notice_en,
     signatureText: workspace.signature_text,

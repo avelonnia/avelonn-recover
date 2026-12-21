@@ -1,65 +1,130 @@
 import { NextResponse } from 'next/server';
-import { createHmac } from 'node:crypto';
+import type Stripe from 'stripe';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
-import { timingSafeEqualStr } from '@/lib/security/tokens';
-
-function verifyStripeSignature(rawBody: string, header: string | null, secret: string): boolean {
-  if (!header) return false;
-  const parts = Object.fromEntries(header.split(',').map((kv) => kv.split('=')));
-  const ts = parts.t;
-  const v1 = parts.v1;
-  if (!ts || !v1) return false;
-  const age = Math.abs(Math.floor(Date.now() / 1000) - Number(ts));
-  if (!Number.isFinite(age) || age > 300) return false;
-  const expected = createHmac('sha256', secret).update(`${ts}.${rawBody}`).digest('hex');
-  return timingSafeEqualStr(v1, expected);
-}
+import { getStripeClient } from '@/lib/stripe';
 
 export async function POST(request: Request) {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!secret) return NextResponse.json({ error: 'STRIPE_NOT_CONFIGURED' }, { status: 501 });
+  const stripe = getStripeClient();
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+  if (!stripe || !webhookSecret) {
+    return NextResponse.json({ error: 'STRIPE_NOT_CONFIGURED' }, { status: 501 });
+  }
+
+  const signature = request.headers.get('stripe-signature');
+  if (!signature) {
+    return NextResponse.json({ error: 'MISSING_SIGNATURE' }, { status: 400 });
+  }
 
   const rawBody = await request.text();
-  const valid = verifyStripeSignature(rawBody, request.headers.get('stripe-signature'), secret);
-  if (!valid) return NextResponse.json({ error: 'INVALID_SIGNATURE' }, { status: 401 });
-
-  const event = JSON.parse(rawBody) as {
-    type?: string;
-    data?: {
-      object?: {
-        customer?: string;
-        status?: string;
-        metadata?: { workspace_id?: string; plan_tier?: string };
-      };
-    };
-  };
-
-  const obj = event.data?.object;
-  if (!obj) return NextResponse.json({ ok: true });
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
+  } catch (err) {
+    console.error('[stripe/webhook] signature error', err instanceof Error ? err.message : 'invalid');
+    return NextResponse.json({ error: 'INVALID_SIGNATURE' }, { status: 401 });
+  }
 
   const admin = createSupabaseAdmin();
 
-  if (event.type === 'checkout.session.completed' && obj.metadata?.workspace_id) {
-    const tier = obj.metadata.plan_tier === 'PRO' ? 'PRO' : 'SOLO';
+  const upsertSubscription = async (sub: Stripe.Subscription, fallbackWorkspaceId?: string) => {
+    const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
+    const priceId = sub.items.data[0]?.price?.id ?? null;
+    const metaTier = sub.metadata?.plan_tier?.toUpperCase();
+    const planTier: 'TRIAL' | 'SOLO' | 'PRO' =
+      sub.status === 'canceled'
+        ? 'TRIAL'
+        : metaTier === 'PRO'
+        ? 'PRO'
+        : metaTier === 'SOLO'
+        ? 'SOLO'
+        : 'SOLO';
+
+    const periodEndIso = sub.items.data[0]?.current_period_end
+      ? new Date(sub.items.data[0].current_period_end * 1000).toISOString()
+      : null;
+
+    let workspaceId = sub.metadata?.workspace_id || fallbackWorkspaceId;
+    if (!workspaceId) {
+      const { data: ws } = await admin
+        .from('workspaces')
+        .select('id')
+        .eq('stripe_customer_id', customerId)
+        .maybeSingle();
+      workspaceId = ws?.id;
+    }
+
+    if (!workspaceId) return;
+
     await admin
       .from('workspaces')
       .update({
-        plan_tier: tier,
-        stripe_customer_id: obj.customer ?? null,
-        stripe_subscription_status: 'active',
+        plan_tier: planTier,
+        stripe_customer_id: customerId,
+        stripe_subscription_id: sub.id,
+        stripe_price_id: priceId,
+        stripe_subscription_status: sub.status,
+        current_period_end: periodEndIso,
       })
-      .eq('id', obj.metadata.workspace_id);
-  } else if (
-    (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') &&
-    obj.customer
-  ) {
-    await admin
-      .from('workspaces')
-      .update({
-        stripe_subscription_status: obj.status ?? 'canceled',
-        plan_tier: obj.status === 'canceled' ? 'TRIAL' : undefined,
-      })
-      .eq('stripe_customer_id', obj.customer);
+      .eq('id', workspaceId);
+
+    await admin.from('subscriptions').upsert(
+      {
+        workspace_id: workspaceId,
+        stripe_customer_id: customerId,
+        stripe_subscription_id: sub.id,
+        stripe_price_id: priceId,
+        plan_tier: planTier,
+        status: sub.status,
+        current_period_end: periodEndIso,
+        cancel_at_period_end: sub.cancel_at_period_end,
+      },
+      { onConflict: 'stripe_subscription_id' }
+    );
+  };
+
+  switch (event.type) {
+    case 'checkout.session.completed': {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const workspaceId = session.metadata?.workspace_id || session.client_reference_id || undefined;
+      const customerId = typeof session.customer === 'string' ? session.customer : session.customer?.id;
+      const subId = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id;
+
+      if (subId) {
+        const sub = await stripe.subscriptions.retrieve(subId);
+        await upsertSubscription(sub, workspaceId);
+      } else if (workspaceId && customerId) {
+        const tier = session.metadata?.plan_tier === 'PRO' ? 'PRO' : 'SOLO';
+        await admin
+          .from('workspaces')
+          .update({
+            plan_tier: tier,
+            stripe_customer_id: customerId,
+            stripe_subscription_status: 'active',
+          })
+          .eq('id', workspaceId);
+      }
+      break;
+    }
+    case 'customer.subscription.created':
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted': {
+      const sub = event.data.object as Stripe.Subscription;
+      await upsertSubscription(sub);
+      break;
+    }
+    case 'invoice.payment_failed': {
+      const invoice = event.data.object as Stripe.Invoice;
+      const customerId = typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id;
+      if (customerId) {
+        await admin
+          .from('workspaces')
+          .update({ stripe_subscription_status: 'past_due' })
+          .eq('stripe_customer_id', customerId);
+      }
+      break;
+    }
+    default:
+      break;
   }
 
   return NextResponse.json({ ok: true });

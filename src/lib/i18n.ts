@@ -1,4 +1,5 @@
 import type { DocType, PlaybookType } from './recover/default-templates';
+import type { AutomationMode } from './types';
 
 export const DOC_TYPE_TO_PLAYBOOK: Record<DocType, PlaybookType> = {
   INVOICE: 'INVOICE_RECOVERY',
@@ -8,7 +9,10 @@ export const DOC_TYPE_TO_PLAYBOOK: Record<DocType, PlaybookType> = {
   REACTIVATION: 'CLIENT_REACTIVATION',
 };
 
-export const PLAYBOOK_LABELS: Record<PlaybookType, { fr: string; en: string; descriptionFr: string; descriptionEn: string }> = {
+export const PLAYBOOK_LABELS: Record<
+  PlaybookType,
+  { fr: string; en: string; descriptionFr: string; descriptionEn: string }
+> = {
   INVOICE_RECOVERY: {
     fr: 'Impayés & échéances',
     en: 'Overdue & due invoices',
@@ -54,4 +58,29 @@ export function formatDocTypeLabel(docType: DocType, locale: 'fr' | 'en'): strin
     REACTIVATION: { fr: 'Réactivation', en: 'Reactivation' },
   };
   return map[docType][locale];
+}
+
+export function formatAutomationMode(mode: AutomationMode, locale: 'fr' | 'en' = 'fr'): string {
+  const map: Record<AutomationMode, { fr: string; en: string }> = {
+    MANUAL: { fr: 'Manuel', en: 'Manual' },
+    COPILOT: { fr: 'Co-pilote', en: 'Copilot' },
+    AUTO: { fr: 'Automatique', en: 'Automatic' },
+  };
+  return map[mode][locale];
+}
+
+export function formatCycleBadge(cycleKey: string, locale: 'fr' | 'en' = 'fr'): string {
+  const [prefix, step] = cycleKey.split('_');
+  const labels: Record<string, { fr: string; en: string }> = {
+    INV: { fr: 'Facture', en: 'Invoice' },
+    QT: { fr: 'Devis', en: 'Quote' },
+    LEAD: { fr: 'Lead', en: 'Lead' },
+    CALL: { fr: 'Post-appel', en: 'Call' },
+    REACT: { fr: 'Réactivation', en: 'Reactivation' },
+    MANUAL: { fr: 'Relance manuelle', en: 'Manual' },
+  };
+  if (prefix === 'MANUAL') return labels.MANUAL[locale];
+  const label = labels[prefix]?.[locale];
+  if (label && step) return `${label} · ${step}`;
+  return cycleKey;
 }

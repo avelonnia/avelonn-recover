@@ -18,13 +18,17 @@ import {
   MessageSquareCheck,
   AlertCircle,
   Loader2,
+  EyeOff,
+  ChevronDown,
+  ChevronUp,
+  ShieldCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
 import { TrialBanner } from '@/components/billing/TrialBanner';
 import { formatMoney, toReportingCents } from '@/lib/billing/money';
 import { formatDateISO, diffDaysISO, addDaysISO } from '@/lib/billing/dates';
-import { formatDocTypeLabel, formatPlaybookLabel } from '@/lib/i18n';
+import { formatCycleBadge, formatDocTypeLabel, formatPlaybookLabel } from '@/lib/i18n';
 import { SPRING_TACTILE, modalSurface, cardHoverProps } from '@/lib/motion/presets';
 import type {
   ContactRow,
@@ -73,6 +77,7 @@ export function DashboardClient({
   const [searchQuery, setSearchQuery] = useState('');
   const [playbookFilter, setPlaybookFilter] = useState<string>('ALL');
   const [selectedDraftIds, setSelectedDraftIds] = useState<string[]>(() => initialDraftLogs.map((d) => d.id));
+  const [expandedDraftIds, setExpandedDraftIds] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [batchSending, setBatchSending] = useState(false);
 
@@ -164,11 +169,54 @@ export function DashboardClient({
       case 'blocked':
         return { shown: filteredBlocked.length, total: blockedItems.length };
     }
-  }, [activeTab, filteredDrafts.length, draftLogs.length, filteredUrgent.length, urgentItems.length, filteredPending.length, pendingItems.length, filteredBlocked.length, blockedItems.length]);
+  }, [
+    activeTab,
+    filteredDrafts.length,
+    draftLogs.length,
+    filteredUrgent.length,
+    urgentItems.length,
+    filteredPending.length,
+    pendingItems.length,
+    filteredBlocked.length,
+    blockedItems.length,
+  ]);
 
   const handleResetFilters = () => {
     setSearchQuery('');
     setPlaybookFilter('ALL');
+  };
+
+  const toggleExpandDraft = (id: string) => {
+    setExpandedDraftIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const handleDiscardDraft = async (logId: string) => {
+    if (isDemo) {
+      setDraftLogs((prev) => prev.filter((d) => d.id !== logId));
+      setSelectedDraftIds((prev) => prev.filter((id) => id !== logId));
+      toast.success('Relance ignorée (Mode Essai).');
+      return;
+    }
+    setBatchSending(true);
+    try {
+      const res = await fetch('/api/receivables/approve-send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'DISCARD', logId }),
+      });
+      if (!res.ok) {
+        toast.error('Impossible d’ignorer cette relance.');
+        return;
+      }
+      setDraftLogs((prev) => prev.filter((d) => d.id !== logId));
+      setSelectedDraftIds((prev) => prev.filter((id) => id !== logId));
+      toast.success('Relance ignorée.');
+      router.refresh();
+    } finally {
+      setBatchSending(false);
+    }
   };
 
   const handleAction = async (
@@ -186,7 +234,9 @@ export function DashboardClient({
               ...r,
               status: newStatus,
               balance_due_cents: newStatus === 'PAID' ? 0 : r.balance_due_cents,
-              recovered_by_avelonn: ['PAID', 'WON', 'CONVERTED'].includes(newStatus) ? true : r.recovered_by_avelonn,
+              recovered_by_avelonn: ['PAID', 'WON', 'CONVERTED'].includes(newStatus)
+                ? true
+                : r.recovered_by_avelonn,
               reminders_paused: true,
             };
           }
@@ -199,7 +249,7 @@ export function DashboardClient({
           return r;
         })
       );
-      if (payload.action === 'RESOLVE') {
+      if (payload.action === 'RESOLVE' || payload.action === 'SNOOZE' || payload.action === 'TOGGLE_PAUSE') {
         setDraftLogs((prev) => prev.filter((d) => d.receivable_id !== receivableId));
       }
       toast.success(`${successMsg} (Mode Essai)`);
@@ -232,7 +282,9 @@ export function DashboardClient({
     if (isDemo) {
       setDraftLogs((prev) => prev.filter((d) => !ids.includes(d.id)));
       setSelectedDraftIds((prev) => prev.filter((id) => !ids.includes(id)));
-      toast.success(`${ids.length} relance(s) approuvée(s) et simulée(s) (Mode Essai).`);
+      toast.success(
+        `${ids.length} ${ids.length > 1 ? 'relances approuvées et simulées' : 'relance approuvée et simulée'} (Mode Essai).`
+      );
       return;
     }
     setBatchSending(true);
@@ -248,7 +300,9 @@ export function DashboardClient({
         return;
       }
       const sentCount = (json.results as Array<{ status: string }>).filter((r) => r.status === 'SENT').length;
-      toast.success(`${sentCount} relance(s) approuvée(s) et envoyée(s) !`);
+      toast.success(
+        `${sentCount} ${sentCount > 1 ? 'relances approuvées et envoyées' : 'relance approuvée et envoyée'}\u00A0!`
+      );
       router.refresh();
     } catch {
       toast.error('Erreur réseau.');
@@ -264,7 +318,7 @@ export function DashboardClient({
       setDraftLogs((prev) => prev.filter((d) => d.id !== editingDraft.id));
       setSelectedDraftIds((prev) => prev.filter((id) => id !== editingDraft.id));
       setEditingDraft(null);
-      toast.success('Relance personnalisée envoyée (Mode Essai) !');
+      toast.success('Relance personnalisée envoyée (Mode Essai)\u00A0!');
       return;
     }
     setBatchSending(true);
@@ -286,7 +340,7 @@ export function DashboardClient({
         toast.error('Échec de l’envoi du brouillon.');
         return;
       }
-      toast.success('Relance personnalisée envoyée !');
+      toast.success('Relance personnalisée envoyée\u00A0!');
       setEditingDraft(null);
       router.refresh();
     } finally {
@@ -313,13 +367,13 @@ export function DashboardClient({
             handleAction(
               rec.id,
               { action: 'RESOLVE', newStatus: isInvoice ? 'PAID' : 'WON' },
-              isInvoice ? 'Facture marquée payée !' : 'Opportunité marquée gagnée !'
+              isInvoice ? 'Facture marquée payée — séquence stoppée' : 'Dossier marqué accepté / gagné'
             )
           }
           className="inline-flex items-center gap-1 rounded-full bg-status-paid-bg px-2.5 py-1 text-xs font-semibold text-status-paid hover:brightness-95"
         >
           <CheckCircle2 className="h-3.5 w-3.5" />
-          {isInvoice ? 'Marquer payé' : 'Gagné'}
+          {isInvoice ? 'Marquer payée' : 'Accepté / Gagné'}
         </button>
 
         <button
@@ -339,7 +393,7 @@ export function DashboardClient({
           className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
         >
           <Clock className="h-3.5 w-3.5" />
-          Reporter 7 j
+          Reporter (+7\u00A0j)
         </button>
 
         <button
@@ -361,7 +415,17 @@ export function DashboardClient({
         <button
           type="button"
           disabled={isBusy}
-          onClick={() => handleAction(rec.id, { action: 'MANUAL_SEND' }, 'Relance manuelle envoyée !')}
+          onClick={() => handleAction(rec.id, { action: 'RESOLVE', newStatus: 'ARCHIVED' }, 'Dossier ignoré et archivé.')}
+          className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
+        >
+          <EyeOff className="h-3.5 w-3.5" />
+          Ignorer
+        </button>
+
+        <button
+          type="button"
+          disabled={isBusy}
+          onClick={() => handleAction(rec.id, { action: 'MANUAL_SEND' }, 'Relance manuelle envoyée\u00A0!')}
           className="inline-flex items-center gap-1 rounded-full bg-avelonn-ink px-2.5 py-1 text-xs font-semibold text-white hover:bg-avelonn-violet"
         >
           <Send className="h-3.5 w-3.5" />
@@ -398,7 +462,7 @@ export function DashboardClient({
                 <th className="px-4 py-3">Playbook</th>
                 <th className="px-4 py-3">Échéance</th>
                 <th className="px-4 py-3 text-right">Reste dû</th>
-                <th className="px-4 py-3 text-right">Actions directes</th>
+                <th className="px-4 py-3 text-right">Actions rapides</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
@@ -433,7 +497,7 @@ export function DashboardClient({
                         {formatDateISO(rec.due_date, locale)}
                       </div>
                       {delay > 0 && (
-                        <div className="text-xs font-semibold text-status-overdue">+{delay} j</div>
+                        <div className="text-xs font-semibold text-status-overdue">+{delay}\u00A0j</div>
                       )}
                     </td>
                     <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold tabular-nums text-text-primary">
@@ -466,11 +530,11 @@ export function DashboardClient({
                       {formatMoney(rec.balance_due_cents, rec.currency, locale)}
                     </div>
                     {delay > 0 && (
-                      <div className="text-xs font-semibold text-status-overdue">+{delay} j</div>
+                      <div className="text-xs font-semibold text-status-overdue">+{delay}\u00A0j</div>
                     )}
                   </div>
                 </div>
-                <div className="mt-3 pt-3 border-t border-border-subtle">
+                <div className="mt-3 border-t border-border-subtle pt-3">
                   {renderReceivableActions(rec)}
                 </div>
               </div>
@@ -480,6 +544,8 @@ export function DashboardClient({
       </>
     );
   };
+
+  const selectedCount = selectedDraftIds.length;
 
   return (
     <div className="space-y-6">
@@ -546,6 +612,15 @@ export function DashboardClient({
             Encaissé après au moins 1 relance
           </div>
         </motion.div>
+      </div>
+
+      {/* Reassuring auto-stop info bar */}
+      <div className="flex items-center gap-2.5 rounded-2xl border border-status-paid/25 bg-status-paid-bg/50 px-4 py-2.5 text-xs text-status-paid">
+        <ShieldCheck className="h-4 w-4 shrink-0" />
+        <span>
+          Toute réponse client détectée place automatiquement le dossier dans{' '}
+          <strong>« Bloqués / À vérifier »</strong> afin d’éviter une relance après paiement annoncé.
+        </span>
       </div>
 
       {/* 4 Tabs with layoutId */}
@@ -629,16 +704,17 @@ export function DashboardClient({
           {filteredDrafts.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-avelonn-violet/30 bg-avelonn-violet-soft/60 px-4 py-3">
               <div className="text-xs font-semibold text-avelonn-violet-deep">
-                {selectedDraftIds.length} relance(s) sélectionnée(s) en attente d’approbation Co-pilote
+                {selectedCount}{' '}
+                {selectedCount > 1 ? 'relances sélectionnées' : 'relance sélectionnée'} en attente d’approbation Co-pilote
               </div>
               <button
                 type="button"
-                disabled={batchSending || selectedDraftIds.length === 0}
+                disabled={batchSending || selectedCount === 0}
                 onClick={() => handleBatchApprove(selectedDraftIds)}
                 className="inline-flex items-center gap-2 rounded-full bg-avelonn-ink px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet disabled:opacity-50"
               >
                 {batchSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                Approuver &amp; envoyer ({selectedDraftIds.length})
+                Approuver &amp; envoyer ({selectedCount})
               </button>
             </div>
           )}
@@ -653,68 +729,133 @@ export function DashboardClient({
             <div className="space-y-3">
               {filteredDrafts.map((draft) => {
                 const checked = selectedDraftIds.includes(draft.id);
+                const expanded = expandedDraftIds.includes(draft.id);
+                const rec = draft.receivable;
+                const isInvoice = rec?.doc_type === 'INVOICE';
                 return (
                   <div
                     key={draft.id}
-                    className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-border-subtle bg-surface-card p-4"
+                    className="space-y-3 rounded-2xl border border-border-subtle bg-surface-card p-4"
                   >
-                    <label className="flex flex-1 items-start gap-3">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedDraftIds([...selectedDraftIds, draft.id]);
-                          } else {
-                            setSelectedDraftIds(selectedDraftIds.filter((x) => x !== draft.id));
-                          }
-                        }}
-                        className="mt-1 h-4 w-4 accent-avelonn-violet"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-text-primary">
-                            {draft.subject_rendered}
-                          </span>
-                          <span className="rounded-full bg-avelonn-violet-soft px-2 py-0.5 font-mono text-xs font-semibold text-avelonn-violet">
-                            {draft.cycle_key}
-                          </span>
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <label className="flex flex-1 items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedDraftIds([...selectedDraftIds, draft.id]);
+                            } else {
+                              setSelectedDraftIds(selectedDraftIds.filter((x) => x !== draft.id));
+                            }
+                          }}
+                          className="mt-1 h-4 w-4 accent-avelonn-violet"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-bold text-text-primary">
+                              {draft.subject_rendered}
+                            </span>
+                            <span className="rounded-full bg-avelonn-violet-soft px-2.5 py-0.5 text-xs font-semibold text-avelonn-violet">
+                              {formatCycleBadge(draft.cycle_key, locale)}
+                            </span>
+                          </div>
+                          <div className="mt-1 text-xs text-text-secondary">
+                            À : {draft.recipient_email} · Dossier {rec?.doc_number} (
+                            {rec
+                              ? formatMoney(rec.balance_due_cents, rec.currency, locale)
+                              : ''}
+                            )
+                          </div>
+                          <div className="mt-2 rounded-xl bg-surface-frame p-3 text-xs leading-relaxed text-text-primary">
+                            <p className={expanded ? 'whitespace-pre-line' : 'line-clamp-3 whitespace-pre-line'}>
+                              {draft.body_rendered}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => toggleExpandDraft(draft.id)}
+                              className="mt-2 inline-flex items-center gap-1 font-semibold text-avelonn-violet hover:underline"
+                            >
+                              {expanded ? (
+                                <>
+                                  Masquer l’email complet <ChevronUp className="h-3.5 w-3.5" />
+                                </>
+                              ) : (
+                                <>
+                                  Voir l’email complet <ChevronDown className="h-3.5 w-3.5" />
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
-                        <div className="mt-1 text-xs text-text-secondary">
-                          À : {draft.recipient_email} · Dossier {draft.receivable?.doc_number} (
-                          {draft.receivable
-                            ? formatMoney(draft.receivable.balance_due_cents, draft.receivable.currency, locale)
-                            : ''}
-                          )
-                        </div>
-                        <p className="mt-2 line-clamp-2 whitespace-pre-line text-xs text-text-secondary">
-                          {draft.body_rendered}
-                        </p>
+                      </label>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingDraft(draft);
+                            setEditSubject(draft.subject_rendered);
+                            setEditBody(draft.body_rendered ?? '');
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          Modifier
+                        </button>
+                        <button
+                          type="button"
+                          disabled={batchSending}
+                          onClick={() => handleBatchApprove([draft.id])}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-ink px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-avelonn-violet"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                          Envoyer
+                        </button>
                       </div>
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingDraft(draft);
-                          setEditSubject(draft.subject_rendered);
-                          setEditBody(draft.body_rendered ?? '');
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                        Modifier
-                      </button>
-                      <button
-                        type="button"
-                        disabled={batchSending}
-                        onClick={() => handleBatchApprove([draft.id])}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-ink px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-avelonn-violet"
-                      >
-                        <Send className="h-3.5 w-3.5" />
-                        Envoyer
-                      </button>
                     </div>
+
+                    {/* Quick resolution actions directly on each draft card */}
+                    {rec && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
+                        <span className="text-xs font-medium text-text-secondary">Actions rapides dossier :</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleAction(
+                                rec.id,
+                                { action: 'RESOLVE', newStatus: isInvoice ? 'PAID' : 'WON' },
+                                isInvoice ? 'Facture marquée payée — séquence stoppée' : 'Devis marqué accepté'
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-full bg-status-paid-bg px-2.5 py-1 text-xs font-semibold text-status-paid hover:brightness-95"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {isInvoice ? 'Marquer payée' : 'Accepté'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleAction(rec.id, { action: 'SNOOZE', days: 7 }, 'Dossier mis en pause (+7 jours).')
+                            }
+                            className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
+                          >
+                            <Clock className="h-3.5 w-3.5" />
+                            Mettre en pause / Reporter (+7\u00A0j)
+                          </button>
+                          <button
+                            type="button"
+                            disabled={batchSending}
+                            onClick={() => handleDiscardDraft(draft.id)}
+                            className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
+                          >
+                            <EyeOff className="h-3.5 w-3.5" />
+                            Ignorer
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}

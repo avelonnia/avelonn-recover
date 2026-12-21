@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Zap, ArrowRight, Loader2, Sparkles, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
+import { PLAN_LIMITS } from '@/lib/plans';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -26,7 +27,7 @@ export default function SignupPage() {
     } catch {
       // Fallback to query param activation below
     }
-    toast.success('Essai gratuit 14 jours activé !');
+    toast.success('Essai gratuit 14\u00A0jours activé\u00A0!');
     router.push('/dashboard?demo=1');
     router.refresh();
   };
@@ -56,17 +57,17 @@ export default function SignupPage() {
         },
       });
       if (signUpErr) {
-        setError(signUpErr.message);
+        setError('Le service d’inscription est momentanément indisponible. Réessayez dans quelques instants.');
         return;
       }
       if (data.session) {
         router.push('/onboarding');
         router.refresh();
       } else {
-        setInfo('Vérifiez votre boîte mail pour confirmer votre compte et démarrer vos 14 jours gratuits.');
+        setInfo('Vérifiez votre boîte mail pour confirmer votre compte et démarrer vos 14\u00A0jours gratuits.');
       }
     } catch {
-      setError('Erreur réseau lors de la création de votre espace.');
+      setError('Le service d’inscription est momentanément indisponible. Réessayez dans quelques instants.');
     } finally {
       setLoading(false);
     }
@@ -92,19 +93,19 @@ export default function SignupPage() {
             <span className="text-base font-bold text-text-primary">Avelonn Recover</span>
           </Link>
           <span className="rounded-full bg-status-paid-bg px-2.5 py-1 text-xs font-bold text-status-paid">
-            14 j gratuits
+            14\u00A0j gratuits
           </span>
         </div>
 
         <h1 className="mt-5 text-2xl font-bold text-text-primary">Démarrez votre essai gratuit</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Testez librement pendant 14 jours sans carte bancaire, puis choisissez Solo (29 €/mois) ou Pro (79 €/mois).
+          Testez librement pendant 14\u00A0jours sans carte bancaire, puis choisissez Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois) ou Pro ({PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois).
         </p>
 
-        <div className="mt-4 rounded-2xl border border-avelonn-violet/25 bg-avelonn-violet-soft/50 p-3.5 text-xs text-avelonn-violet-deep space-y-1.5">
+        <div className="mt-4 space-y-1.5 rounded-2xl border border-avelonn-violet/25 bg-avelonn-violet-soft/50 p-3.5 text-xs text-avelonn-violet-deep">
           <div className="flex items-center gap-2 font-semibold">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-status-paid" />
-            15 extractions PDF IA Vision + mode Co-pilote inclus
+            {PLAN_LIMITS.TRIAL.visionExtractionsPerMonth} extractions PDF IA Vision + mode Co-pilote inclus
           </div>
           <div className="flex items-center gap-2 font-semibold">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-status-paid" />
@@ -158,7 +159,7 @@ export default function SignupPage() {
             className="flex w-full items-center justify-center gap-2 rounded-full bg-avelonn-ink px-5 py-3 text-sm font-semibold text-white transition hover:bg-avelonn-violet disabled:opacity-60"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-            Démarrer mes 14 jours gratuits
+            Démarrer mes 14\u00A0jours gratuits
           </button>
         </form>
 
@@ -180,7 +181,7 @@ export default function SignupPage() {
 
         <div className="mt-5 flex items-center justify-between text-xs text-text-secondary">
           <span>
-            Déjà inscrit ?{' '}
+            Déjà inscrit\u00A0?{' '}
             <Link href="/login" className="font-semibold text-avelonn-violet hover:underline">
               Se connecter
             </Link>

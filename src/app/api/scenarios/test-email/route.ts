@@ -59,7 +59,6 @@ export async function POST(request: Request) {
   const todayISO = todayInTimezoneISO(workspace.reminder_timezone);
   let dueDateISO = todayISO;
   let contextNote: string | null = 'Point de cadrage validé lors de notre échange.';
-  let externalPaymentUrl: string | null = null;
 
   if (parsed.data.receivableId) {
     const { data: rec } = await supabase
@@ -77,7 +76,6 @@ export async function POST(request: Request) {
       currency = rec.currency;
       dueDateISO = rec.due_date;
       contextNote = rec.context_note;
-      externalPaymentUrl = rec.external_payment_url;
     }
   }
 
@@ -102,12 +100,14 @@ export async function POST(request: Request) {
     dueDateISO,
     todayISO,
     contextNote,
+    bankAccountHolder: workspace.bank_account_holder,
+    bankIban: workspace.bank_iban,
+    bankBic: workspace.bank_bic,
     paymentInstructions: workspace.payment_instructions,
-    externalPaymentUrl,
     lateNoticeFr: workspace.legal_late_notice_fr,
     lateNoticeEn: workspace.legal_late_notice_en,
     signatureText: workspace.signature_text,
-    unsubscribeUrl: rule.include_unsubscribe_link ? `${env.NEXT_PUBLIC_APP_URL}/unsubscribe?t=demo-preview` : null,
+    unsubscribeUrl: rule.include_unsubscribe_link ? `${env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, '')}/unsubscribe?t=demo-preview` : null,
   });
 
   if (!rendered.ok) {

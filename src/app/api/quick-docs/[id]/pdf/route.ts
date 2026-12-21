@@ -1,25 +1,195 @@
 import React from 'react';
 import { NextResponse } from 'next/server';
-import { Document, Page, Text, View, StyleSheet, renderToBuffer } from '@react-pdf/renderer';
+import { z } from 'zod';
+import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from '@react-pdf/renderer';
 import { createClient } from '@/lib/supabase/server';
 import { formatMoney } from '@/lib/billing/money';
 import { formatDateISO } from '@/lib/billing/dates';
-import type { QuickDocumentLine } from '@/lib/types';
+import { computeDocumentTotals, computeLineTotals, formatVatRateLabel } from '@/lib/billing/invoice-math';
+import { buildEpcSepaPayload, formatIbanDisplay, generateEpcQrDataUrl } from '@/lib/billing/sepa';
+import type { QuickDocumentLine, QuickDocumentRow, WorkspaceRow } from '@/lib/types';
+
+export const runtime = 'nodejs';
+
+function pdfSafeText(str: string): string {
+  return str.replace(/[\u202F\u00A0]/g, ' ');
+}
+
+function pdfMoney(cents: number, currency: string): string {
+  return pdfSafeText(formatMoney(cents, currency, 'fr'));
+}
 
 const styles = StyleSheet.create({
-  page: { padding: 40, fontSize: 10, fontFamily: 'Helvetica', color: '#141720' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 28, borderBottomWidth: 1, borderBottomColor: '#E6E8F0', paddingBottom: 14 },
-  title: { fontSize: 20, fontWeight: 'bold', color: '#111318' },
-  sub: { fontSize: 10, color: '#5C6475', marginTop: 4 },
-  row: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#F0F1F5', paddingVertical: 8 },
-  headerRow: { flexDirection: 'row', backgroundColor: '#F4F5F9', paddingVertical: 8, paddingHorizontal: 6, fontWeight: 'bold' },
-  colLabel: { flex: 4 },
-  colQty: { flex: 1, textAlign: 'right' },
-  colUnit: { flex: 2, textAlign: 'right' },
-  colTotal: { flex: 2, textAlign: 'right' },
-  totalBox: { marginTop: 20, alignItems: 'flex-end' },
-  totalText: { fontSize: 14, fontWeight: 'bold', color: '#5B46F6' },
-  notes: { marginTop: 24, padding: 12, backgroundColor: '#F7F8FC', borderRadius: 6, color: '#5C6475' },
+  page: {
+    padding: 36,
+    fontSize: 9.5,
+    fontFamily: 'Helvetica',
+    color: '#111318',
+    lineHeight: 1.4,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 22,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+    paddingBottom: 14,
+  },
+  emitterBox: {
+    width: '56%',
+  },
+  docMetaBox: {
+    width: '40%',
+    alignItems: 'flex-end',
+  },
+  brandTitle: {
+    fontSize: 15,
+    fontFamily: 'Helvetica-Bold',
+    color: '#111318',
+    marginBottom: 4,
+  },
+  muted: {
+    color: '#5B6270',
+    fontSize: 8.5,
+  },
+  docKindBadge: {
+    fontSize: 15,
+    fontFamily: 'Helvetica-Bold',
+    color: '#D95D24',
+    marginBottom: 4,
+  },
+  docNumber: {
+    fontSize: 11,
+    fontFamily: 'Helvetica-Bold',
+    marginBottom: 6,
+  },
+  partiesRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 18,
+  },
+  clientBox: {
+    width: '54%',
+    backgroundColor: '#F8F9FB',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 4,
+    padding: 10,
+  },
+  termsBox: {
+    width: '42%',
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 4,
+  },
+  sectionLabel: {
+    fontSize: 7.5,
+    fontFamily: 'Helvetica-Bold',
+    textTransform: 'uppercase',
+    color: '#5B6270',
+    marginBottom: 4,
+  },
+  tableHeader: {
+    flexDirection: 'row',
+    backgroundColor: '#F1F3F6',
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#D1D5DB',
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+    fontSize: 8,
+    fontFamily: 'Helvetica-Bold',
+  },
+  tableRow: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderColor: '#EFEFEF',
+    paddingVertical: 7,
+    paddingHorizontal: 6,
+    fontSize: 9,
+  },
+  colDesc: { width: '38%' },
+  colQty: { width: '9%', textAlign: 'right' },
+  colUnit: { width: '9%', textAlign: 'center' },
+  colPrice: { width: '14%', textAlign: 'right' },
+  colDisc: { width: '8%', textAlign: 'right' },
+  colVat: { width: '8%', textAlign: 'right' },
+  colTotal: { width: '14%', textAlign: 'right', fontFamily: 'Helvetica-Bold' },
+  totalsSection: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 16,
+  },
+  notesCol: {
+    width: '52%',
+    paddingRight: 14,
+  },
+  totalsBox: {
+    width: '44%',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 4,
+    padding: 10,
+    backgroundColor: '#FAFBFD',
+  },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  totalGrand: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    borderTopWidth: 1,
+    borderTopColor: '#D1D5DB',
+    marginTop: 6,
+    paddingTop: 6,
+    fontSize: 11,
+    fontFamily: 'Helvetica-Bold',
+  },
+  paymentSection: {
+    marginTop: 18,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 4,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  paymentDetails: {
+    width: '72%',
+  },
+  qrBox: {
+    width: 82,
+    alignItems: 'center',
+  },
+  qrImage: {
+    width: 74,
+    height: 74,
+  },
+  signatureBox: {
+    marginTop: 20,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderStyle: 'dashed',
+    borderRadius: 4,
+    minHeight: 68,
+  },
+  footerLegal: {
+    position: 'absolute',
+    bottom: 24,
+    left: 36,
+    right: 36,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+    paddingTop: 8,
+    fontSize: 7.5,
+    color: '#6B7280',
+    lineHeight: 1.35,
+  },
 });
 
 export async function GET(
@@ -27,31 +197,102 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
+  if (!z.string().uuid().safeParse(id).success) {
+    return NextResponse.json({ error: 'INVALID_ID' }, { status: 400 });
+  }
+
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const { data: workspace } = await supabase
+  const { data: workspaceRaw } = await supabase
     .from('workspaces')
-    .select('id, company_name, reply_to_email, default_locale, payment_instructions')
+    .select('*')
     .eq('owner_id', user.id)
     .single();
-  if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+  if (!workspaceRaw) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+  const workspace = workspaceRaw as WorkspaceRow;
 
-  const { data: doc } = await supabase
+  const { data: docRaw } = await supabase
     .from('quick_documents')
-    .select('*, contacts(display_name, email_primary)')
+    .select('*, contacts(display_name, first_name, email_primary)')
     .eq('id', id)
     .eq('workspace_id', workspace.id)
     .single();
-  if (!doc) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
 
-  const locale = (workspace.default_locale === 'en' ? 'en' : 'fr') as 'fr' | 'en';
-  const contact = Array.isArray(doc.contacts) ? doc.contacts[0] : doc.contacts;
+  if (!docRaw) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+
+  const doc = docRaw as QuickDocumentRow & {
+    contacts?: { display_name?: string; first_name?: string; email_primary?: string } | null;
+  };
+
   const lines = (Array.isArray(doc.lines_json) ? doc.lines_json : []) as QuickDocumentLine[];
-  const docTitle = doc.doc_kind === 'QUOTE'
-    ? (locale === 'fr' ? 'Devis' : 'Quote')
-    : (locale === 'fr' ? 'Facture' : 'Invoice');
+  const vatExempt293b = Boolean(workspace.vat_exempt_293b);
+  const computed = computeDocumentTotals(lines, vatExempt293b);
+  const subtotalHtCents = doc.subtotal_ht_cents ?? computed.subtotalHtCents;
+  const vatTotalCents = doc.vat_total_cents ?? computed.vatTotalCents;
+  const totalTtcCents = doc.total_cents ?? computed.totalTtcCents;
+  const vatBreakdown =
+    Array.isArray(doc.vat_breakdown_json) && doc.vat_breakdown_json.length > 0
+      ? doc.vat_breakdown_json
+      : computed.vatBreakdown;
+
+  const amountPaidCents = doc.amount_paid_cents ?? 0;
+  const remainingCents = Math.max(0, totalTtcCents - amountPaidCents);
+  const docNumber = doc.doc_number ?? doc.temp_reference ?? 'BROUILLON';
+  const normalizedKind = doc.doc_kind === 'QUICK_INVOICE' ? 'INVOICE' : doc.doc_kind;
+  const kindLabel =
+    normalizedKind === 'QUOTE' ? 'DEVIS' : normalizedKind === 'CREDIT_NOTE' ? 'AVOIR' : 'FACTURE';
+
+  const clientName = doc.client_name ?? doc.contacts?.display_name ?? 'Client';
+  const clientEmail = doc.client_email ?? doc.contacts?.email_primary ?? null;
+
+  const emitterAddressParts = [
+    workspace.address_line1,
+    workspace.address_line2,
+    [workspace.postal_code, workspace.city].filter(Boolean).join(' '),
+  ].filter((part): part is string => Boolean(part && part.trim().length > 0));
+
+  const emitterLegalLine = [
+    workspace.legal_form,
+    workspace.share_capital ? `Capital : ${workspace.share_capital}` : null,
+    workspace.siren_siret ? `SIREN/SIRET : ${workspace.siren_siret}` : null,
+    workspace.rcs_city ? `RCS ${workspace.rcs_city}` : null,
+    workspace.vat_number ? `TVA : ${workspace.vat_number}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  let qrDataUrl: string | null = null;
+  if (
+    normalizedKind === 'INVOICE' &&
+    remainingCents > 0 &&
+    workspace.show_sepa_qr_on_pdf &&
+    workspace.bank_iban &&
+    workspace.bank_bic &&
+    doc.currency.toUpperCase() === 'EUR'
+  ) {
+    const epcPayload = buildEpcSepaPayload({
+      beneficiaryName: workspace.bank_account_holder || workspace.company_name,
+      iban: workspace.bank_iban,
+      bic: workspace.bank_bic,
+      amountCents: remainingCents,
+      currency: 'EUR',
+      reference: docNumber,
+    });
+    if (epcPayload) {
+      qrDataUrl = await generateEpcQrDataUrl(epcPayload);
+    }
+  }
+
+  const issueFormatted = pdfSafeText(formatDateISO(doc.issue_date, 'fr'));
+  const dueFormatted = doc.due_date ? pdfSafeText(formatDateISO(doc.due_date, 'fr')) : null;
+
+  const lateNotice =
+    workspace.legal_late_notice_fr?.trim() ||
+    `En cas de retard de paiement professionnel, des pénalités de retard (${
+      workspace.late_penalty_rate_text || '3 fois le taux d’intérêt légal'
+    }) ainsi qu’une indemnité forfaitaire de 40 EUR pour frais de recouvrement s’appliquent de plein droit.`;
 
   const pdfElement = React.createElement(
     Document,
@@ -59,56 +300,291 @@ export async function GET(
     React.createElement(
       Page,
       { size: 'A4', style: styles.page },
-      React.createElement(
-        View,
-        { style: styles.header },
-        React.createElement(
-          View,
-          null,
-          React.createElement(Text, { style: styles.title }, `${docTitle} ${doc.temp_reference || ''}`),
-          React.createElement(Text, { style: styles.sub }, workspace.company_name),
-          React.createElement(Text, { style: styles.sub }, workspace.reply_to_email)
-        ),
-        React.createElement(
-          View,
-          { style: { alignItems: 'flex-end' } },
-          React.createElement(Text, null, contact?.display_name ?? ''),
-          React.createElement(Text, { style: styles.sub }, contact?.email_primary ?? ''),
-          React.createElement(Text, { style: styles.sub }, `${locale === 'fr' ? 'Émis le' : 'Issued'}: ${formatDateISO(doc.issue_date, locale)}`),
-          doc.due_date ? React.createElement(Text, { style: styles.sub }, `${locale === 'fr' ? 'Échéance' : 'Due'}: ${formatDateISO(doc.due_date, locale)}`) : null
-        )
-      ),
+      // Header
       React.createElement(
         View,
         { style: styles.headerRow },
-        React.createElement(Text, { style: styles.colLabel }, locale === 'fr' ? 'Prestation' : 'Description'),
-        React.createElement(Text, { style: styles.colQty }, locale === 'fr' ? 'Qté' : 'Qty'),
-        React.createElement(Text, { style: styles.colUnit }, locale === 'fr' ? 'P.U.' : 'Unit'),
-        React.createElement(Text, { style: styles.colTotal }, 'Total')
-      ),
-      ...lines.map((line, idx) =>
         React.createElement(
           View,
-          { key: String(idx), style: styles.row },
-          React.createElement(Text, { style: styles.colLabel }, line.label),
-          React.createElement(Text, { style: styles.colQty }, String(line.quantity)),
-          React.createElement(Text, { style: styles.colUnit }, formatMoney(line.unit_price_cents, doc.currency, locale)),
-          React.createElement(Text, { style: styles.colTotal }, formatMoney(Math.round(line.quantity * line.unit_price_cents), doc.currency, locale))
+          { style: styles.emitterBox },
+          React.createElement(Text, { style: styles.brandTitle }, pdfSafeText(workspace.company_name)),
+          emitterAddressParts.map((line, i) =>
+            React.createElement(Text, { key: `addr-${i}`, style: styles.muted }, pdfSafeText(line))
+          ),
+          emitterLegalLine
+            ? React.createElement(Text, { style: styles.muted }, pdfSafeText(emitterLegalLine))
+            : null,
+          React.createElement(
+            Text,
+            { style: styles.muted },
+            pdfSafeText(workspace.response_notification_email || workspace.reply_to_email)
+          )
+        ),
+        React.createElement(
+          View,
+          { style: styles.docMetaBox },
+          React.createElement(Text, { style: styles.docKindBadge }, kindLabel),
+          React.createElement(Text, { style: styles.docNumber }, pdfSafeText(docNumber)),
+          React.createElement(Text, { style: styles.muted }, `Date d'émission : ${issueFormatted}`),
+          dueFormatted
+            ? React.createElement(
+                Text,
+                { style: styles.muted },
+                `${normalizedKind === 'QUOTE' ? 'Valable jusqu’au' : 'Échéance de paiement'} : ${dueFormatted}`
+              )
+            : null,
+          doc.purchase_order_ref
+            ? React.createElement(
+                Text,
+                { style: styles.muted },
+                `Bon de commande : ${pdfSafeText(doc.purchase_order_ref)}`
+              )
+            : null
         )
       ),
+
+      // Parties
       React.createElement(
         View,
-        { style: styles.totalBox },
-        React.createElement(Text, { style: styles.totalText }, `Total : ${formatMoney(doc.total_cents, doc.currency, locale)}`)
+        { style: styles.partiesRow },
+        React.createElement(
+          View,
+          { style: styles.clientBox },
+          React.createElement(Text, { style: styles.sectionLabel }, 'Client / Destinataire'),
+          React.createElement(
+            Text,
+            { style: { fontFamily: 'Helvetica-Bold', marginBottom: 2 } },
+            pdfSafeText(clientName)
+          ),
+          doc.client_first_name
+            ? React.createElement(
+                Text,
+                { style: styles.muted },
+                `À l’attention de ${pdfSafeText(doc.client_first_name)}`
+              )
+            : null,
+          doc.client_address
+            ? React.createElement(Text, { style: styles.muted }, pdfSafeText(doc.client_address))
+            : null,
+          clientEmail ? React.createElement(Text, { style: styles.muted }, pdfSafeText(clientEmail)) : null,
+          doc.client_siren
+            ? React.createElement(Text, { style: styles.muted }, `SIREN/SIRET : ${pdfSafeText(doc.client_siren)}`)
+            : null,
+          doc.client_vat
+            ? React.createElement(Text, { style: styles.muted }, `TVA intra : ${pdfSafeText(doc.client_vat)}`)
+            : null
+        ),
+        React.createElement(
+          View,
+          { style: styles.termsBox },
+          React.createElement(Text, { style: styles.sectionLabel }, 'Conditions'),
+          React.createElement(
+            Text,
+            { style: styles.muted },
+            pdfSafeText(doc.payment_terms_text || 'Règlement à 30 jours date de facture')
+          ),
+          normalizedKind === 'INVOICE'
+            ? React.createElement(
+                Text,
+                { style: { ...styles.muted, marginTop: 4 } },
+                'Aucun escompte accordé pour paiement anticipé.'
+              )
+            : null
+        )
       ),
-      doc.notes || workspace.payment_instructions
+
+      // Table Header
+      React.createElement(
+        View,
+        { style: styles.tableHeader },
+        React.createElement(Text, { style: styles.colDesc }, 'Désignation'),
+        React.createElement(Text, { style: styles.colQty }, 'Qté'),
+        React.createElement(Text, { style: styles.colUnit }, 'Unité'),
+        React.createElement(Text, { style: styles.colPrice }, 'PU HT'),
+        React.createElement(Text, { style: styles.colDisc }, 'Remise'),
+        React.createElement(Text, { style: styles.colVat }, 'TVA'),
+        React.createElement(Text, { style: styles.colTotal }, 'Total HT')
+      ),
+
+      // Table Rows
+      lines.map((line, idx) => {
+        const lineCalc = computeLineTotals(line, vatExempt293b);
+        return React.createElement(
+          View,
+          { key: `line-${idx}`, style: styles.tableRow },
+          React.createElement(Text, { style: styles.colDesc }, pdfSafeText(line.label)),
+          React.createElement(Text, { style: styles.colQty }, String(line.quantity)),
+          React.createElement(Text, { style: styles.colUnit }, pdfSafeText(line.unit || '-')),
+          React.createElement(Text, { style: styles.colPrice }, pdfMoney(line.unit_price_cents, doc.currency)),
+          React.createElement(
+            Text,
+            { style: styles.colDisc },
+            line.discount_pct && line.discount_pct > 0 ? `${line.discount_pct}%` : '-'
+          ),
+          React.createElement(
+            Text,
+            { style: styles.colVat },
+            vatExempt293b ? '0%' : pdfSafeText(formatVatRateLabel(lineCalc.effectiveVatBps))
+          ),
+          React.createElement(Text, { style: styles.colTotal }, pdfMoney(lineCalc.lineHtCents, doc.currency))
+        );
+      }),
+
+      // Totals & Notes
+      React.createElement(
+        View,
+        { style: styles.totalsSection },
+        React.createElement(
+          View,
+          { style: styles.notesCol },
+          doc.notes
+            ? React.createElement(
+                View,
+                null,
+                React.createElement(Text, { style: styles.sectionLabel }, 'Notes'),
+                React.createElement(Text, { style: styles.muted }, pdfSafeText(doc.notes))
+              )
+            : null,
+          vatExempt293b
+            ? React.createElement(
+                Text,
+                { style: { ...styles.muted, marginTop: 8, fontFamily: 'Helvetica-Bold' } },
+                'TVA non applicable, art. 293 B du CGI.'
+              )
+            : null
+        ),
+        React.createElement(
+          View,
+          { style: styles.totalsBox },
+          React.createElement(
+            View,
+            { style: styles.totalRow },
+            React.createElement(Text, null, 'Total HT'),
+            React.createElement(Text, null, pdfMoney(subtotalHtCents, doc.currency))
+          ),
+          !vatExempt293b
+            ? vatBreakdown.map((v, i) =>
+                React.createElement(
+                  View,
+                  { key: `vat-${i}`, style: styles.totalRow },
+                  React.createElement(
+                    Text,
+                    { style: styles.muted },
+                    `TVA ${pdfSafeText(formatVatRateLabel(v.rate_bps))} (base ${pdfMoney(v.base_ht_cents, doc.currency)})`
+                  ),
+                  React.createElement(Text, { style: styles.muted }, pdfMoney(v.vat_cents, doc.currency))
+                )
+              )
+            : null,
+          React.createElement(
+            View,
+            { style: styles.totalRow },
+            React.createElement(Text, null, 'Total TVA'),
+            React.createElement(Text, null, pdfMoney(vatExempt293b ? 0 : vatTotalCents, doc.currency))
+          ),
+          React.createElement(
+            View,
+            { style: styles.totalGrand },
+            React.createElement(Text, null, normalizedKind === 'CREDIT_NOTE' ? 'Total Avoir TTC' : 'Total TTC'),
+            React.createElement(Text, null, pdfMoney(totalTtcCents, doc.currency))
+          ),
+          amountPaidCents > 0
+            ? React.createElement(
+                View,
+                null,
+                React.createElement(
+                  View,
+                  { style: { ...styles.totalRow, marginTop: 6 } },
+                  React.createElement(Text, { style: styles.muted }, 'Déjà réglé'),
+                  React.createElement(Text, { style: styles.muted }, `- ${pdfMoney(amountPaidCents, doc.currency)}`)
+                ),
+                React.createElement(
+                  View,
+                  { style: styles.totalRow },
+                  React.createElement(Text, { style: { fontFamily: 'Helvetica-Bold' } }, 'Reste à payer'),
+                  React.createElement(
+                    Text,
+                    { style: { fontFamily: 'Helvetica-Bold' } },
+                    pdfMoney(remainingCents, doc.currency)
+                  )
+                )
+              )
+            : null
+        )
+      ),
+
+      // Quote agreement block OR Invoice direct SEPA payment block
+      normalizedKind === 'QUOTE'
         ? React.createElement(
             View,
-            { style: styles.notes },
-            doc.notes ? React.createElement(Text, null, doc.notes) : null,
-            workspace.payment_instructions ? React.createElement(Text, { style: { marginTop: 6 } }, workspace.payment_instructions) : null
+            { style: styles.signatureBox },
+            React.createElement(Text, { style: styles.sectionLabel }, 'Acceptation du devis'),
+            React.createElement(
+              Text,
+              { style: styles.muted },
+              'Bon pour accord, date, cachet et signature du client :'
+            )
           )
-        : null
+        : normalizedKind === 'INVOICE'
+        ? React.createElement(
+            View,
+            { style: styles.paymentSection },
+            React.createElement(
+              View,
+              { style: styles.paymentDetails },
+              React.createElement(Text, { style: styles.sectionLabel }, 'Règlement direct (0 % d’intermédiaire)'),
+              React.createElement(
+                Text,
+                { style: styles.muted },
+                `Bénéficiaire : ${pdfSafeText(workspace.bank_account_holder || workspace.company_name)}`
+              ),
+              workspace.bank_iban
+                ? React.createElement(
+                    Text,
+                    { style: { fontFamily: 'Helvetica-Bold', marginTop: 2 } },
+                    `IBAN : ${pdfSafeText(formatIbanDisplay(workspace.bank_iban))}`
+                  )
+                : null,
+              workspace.bank_bic
+                ? React.createElement(Text, { style: styles.muted }, `BIC : ${pdfSafeText(workspace.bank_bic)}`)
+                : null,
+              React.createElement(
+                Text,
+                { style: styles.muted },
+                `Référence à indiquer sur le virement : ${pdfSafeText(docNumber)}`
+              ),
+              workspace.payment_instructions
+                ? React.createElement(
+                    Text,
+                    { style: { ...styles.muted, marginTop: 4 } },
+                    pdfSafeText(workspace.payment_instructions)
+                  )
+                : null
+            ),
+            qrDataUrl
+              ? React.createElement(
+                  View,
+                  { style: styles.qrBox },
+                  React.createElement(Image, { style: styles.qrImage, src: qrDataUrl }),
+                  React.createElement(Text, { style: { fontSize: 6.5, color: '#5B6270', marginTop: 2 } }, 'QR Virement SEPA')
+                )
+              : null
+          )
+        : null,
+
+      // Legal footer
+      React.createElement(
+        View,
+        { style: styles.footerLegal },
+        normalizedKind === 'INVOICE' ? React.createElement(Text, null, pdfSafeText(lateNotice)) : null,
+        React.createElement(
+          Text,
+          { style: { marginTop: 2 } },
+          pdfSafeText(
+            `${workspace.company_name}${emitterLegalLine ? ` · ${emitterLegalLine}` : ''} · Document généré via Avelonn Recover.`
+          )
+        )
+      )
     )
   );
 
@@ -117,7 +593,8 @@ export async function GET(
     status: 200,
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${(doc.temp_reference || 'document').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf"`,
+      'Content-Disposition': `inline; filename="${docNumber}.pdf"`,
+      'Cache-Control': 'no-store',
     },
   });
 }

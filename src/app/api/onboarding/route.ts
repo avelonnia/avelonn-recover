@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { DEFAULT_REMINDER_TEMPLATES, type PlaybookType } from '@/lib/recover/default-templates';
+import {
+  DEFAULT_CADENCE_BY_PLAYBOOK,
+  DEFAULT_REMINDER_TEMPLATES,
+  type PlaybookType,
+} from '@/lib/recover/default-templates';
 
 const playbookPrefSchema = z.object({
   playbookType: z.enum([
@@ -77,6 +81,7 @@ export async function POST(request: Request) {
           .update({
             is_enabled: pref.isEnabled,
             automation_mode: pref.automationMode,
+            cadence_days: DEFAULT_CADENCE_BY_PLAYBOOK[pref.playbookType],
           })
           .eq('id', pbId);
       }

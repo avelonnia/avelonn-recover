@@ -15,8 +15,7 @@ export default async function QuickDocsPage() {
     return (
       <AppShell workspace={workspace} userEmail={userEmail} isDemo>
         <QuickDocsClient
-          defaultCurrency={workspace.reporting_currency}
-          defaultLocale={workspace.default_locale}
+          workspace={workspace}
           initialDocs={demo.quickDocs}
           isDemo
         />
@@ -30,13 +29,12 @@ export default async function QuickDocsPage() {
     .select('*')
     .eq('workspace_id', workspace.id)
     .order('created_at', { ascending: false })
-    .limit(20);
+    .limit(50);
 
   return (
     <AppShell workspace={workspace} userEmail={userEmail}>
       <QuickDocsClient
-        defaultCurrency={workspace.reporting_currency}
-        defaultLocale={workspace.default_locale}
+        workspace={workspace}
         initialDocs={(docs ?? []) as QuickDocumentRow[]}
       />
     </AppShell>

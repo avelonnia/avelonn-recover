@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Sparkles, ArrowRight, X } from 'lucide-react';
+import { PLAN_LIMITS } from '@/lib/plans';
 
 interface TrialBannerProps {
   planTier: 'TRIAL' | 'SOLO' | 'PRO';
@@ -27,12 +28,12 @@ export function TrialBanner({ planTier, isDemo = false, recoverableAmountLabel }
           <div className="text-xs font-bold text-text-primary sm:text-sm">
             {isDemo
               ? 'Essai Découverte actif — Explorez librement Avelonn Recover'
-              : 'Essai gratuit 14 jours actif · Mode Co-pilote inclus'}
+              : 'Essai gratuit 14\u00A0jours actif · Mode Co-pilote inclus'}
           </div>
           <p className="mt-0.5 text-xs text-text-secondary">
             {recoverableAmountLabel
-              ? `${recoverableAmountLabel} déjà suivis ici — passez à Solo (29 €/mois) ou Pro (79 €/mois) pour envoyer vos relances en illimité après l’essai.`
-              : 'Testez l’import IA Vision et vos relances, puis choisissez Solo (29 €/mois) ou Pro (79 €/mois) sans engagement.'}
+              ? `${recoverableAmountLabel} déjà suivis ici — passez à Solo (${PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois) ou Pro (${PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois) pour automatiser vos relances.`
+              : `Testez l’import IA Vision (${PLAN_LIMITS.TRIAL.visionExtractionsPerMonth} extractions incluses) et vos relances, puis passez à Solo ou Pro sans engagement.`}
           </p>
         </div>
       </div>

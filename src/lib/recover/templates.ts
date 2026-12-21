@@ -1,5 +1,6 @@
 import { formatDateISO, diffDaysISO } from '@/lib/billing/dates';
 import { formatMoney } from '@/lib/billing/money';
+import { formatIbanDisplay } from '@/lib/billing/sepa';
 import type { DocType } from './default-templates';
 
 function escapeHtml(raw: string): string {
@@ -30,8 +31,11 @@ export interface RenderInput {
   dueDateISO: string;
   todayISO: string;
   contextNote: string | null;
+  bankAccountHolder?: string | null;
+  bankIban?: string | null;
+  bankBic?: string | null;
   paymentInstructions: string | null;
-  externalPaymentUrl: string | null;
+  externalPaymentUrl?: string | null; // Kept optional in type signature only; never auto-injected as Stripe link
   lateNoticeFr: string | null;
   lateNoticeEn: string | null;
   signatureText: string | null;
@@ -60,13 +64,21 @@ export function renderReminderEmail(input: RenderInput): RenderResult {
 
   const paymentParts: string[] = [];
   if (input.includePaymentInstructions) {
-    if (input.paymentInstructions?.trim()) paymentParts.push(input.paymentInstructions.trim());
-    if (input.externalPaymentUrl?.trim()) {
-      paymentParts.push(
-        input.locale === 'fr'
-          ? `Lien de paiement : ${input.externalPaymentUrl.trim()}`
-          : `Payment link: ${input.externalPaymentUrl.trim()}`
-      );
+    if (input.bankIban?.trim()) {
+      const holder = input.bankAccountHolder?.trim();
+      const ibanStr = formatIbanDisplay(input.bankIban);
+      const bicStr = input.bankBic?.trim().toUpperCase();
+      const bankLine = [
+        holder ? (input.locale === 'fr' ? `Titulaire : ${holder}` : `Account holder: ${holder}`) : null,
+        `IBAN : ${ibanStr}`,
+        bicStr ? `BIC : ${bicStr}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n');
+      paymentParts.push(bankLine);
+    }
+    if (input.paymentInstructions?.trim()) {
+      paymentParts.push(input.paymentInstructions.trim());
     }
   }
 
@@ -83,10 +95,16 @@ export function renderReminderEmail(input: RenderInput): RenderResult {
     echeance: formattedDue,
     jours_retard: String(daysOverdue),
     derniere_note: input.contextNote?.trim() || '',
-    bloc_paiement: paymentParts.join('\n'),
+    bloc_paiement: paymentParts.join('\n\n'),
     mentions_retard: lateNotice.trim(),
     signature: input.signatureText?.trim() || '',
   };
+
+  // Ensure a clean paragraph separation before signature even if templates omit blank lines
+  const preparedBody = input.bodyTemplate.replace(
+    /(\{\{\s*(?:bloc_paiement|mentions_retard)\s*\}\})\s*\n\s*(\{\{\s*signature\s*\}\})/g,
+    '$1\n\n$2'
+  );
 
   const replaceVars = (tpl: string) =>
     tpl
@@ -95,7 +113,7 @@ export function renderReminderEmail(input: RenderInput): RenderResult {
       .trim();
 
   const subject = replaceVars(input.subjectTemplate).replace(/\s+/g, ' ');
-  let text = replaceVars(input.bodyTemplate);
+  let text = replaceVars(preparedBody);
 
   if (input.includeUnsubscribeLink && input.unsubscribeUrl) {
     const footer = input.locale === 'fr'
@@ -114,9 +132,6 @@ export function renderReminderEmail(input: RenderInput): RenderResult {
     : `<div style="background:#F4F5F9;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
          <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #E6E8F0;border-radius:16px;padding:28px;color:#141720;font-size:14px;">
            ${safeParagraphs}
-           ${input.externalPaymentUrl && input.includePaymentInstructions
-             ? `<div style="margin-top:20px;"><a href="${escapeHtml(input.externalPaymentUrl)}" style="display:inline-block;background:#111318;color:#FFFFFF;text-decoration:none;padding:10px 18px;border-radius:9999px;font-weight:600;">${input.locale === 'fr' ? 'Régler maintenant' : 'Pay now'}</a></div>`
-             : ''}
          </div>
        </div>`;
 

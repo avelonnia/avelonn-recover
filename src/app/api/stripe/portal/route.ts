@@ -1,0 +1,38 @@
+import { NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import { getStripeClient } from '@/lib/stripe';
+import { getAppUrl } from '@/lib/app-url';
+
+export async function POST() {
+  const stripe = getStripeClient();
+  if (!stripe) {
+    return NextResponse.json({ error: 'STRIPE_NOT_CONFIGURED' }, { status: 501 });
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
+
+  const { data: workspace } = await supabase
+    .from('workspaces')
+    .select('stripe_customer_id')
+    .eq('owner_id', user.id)
+    .single();
+
+  if (!workspace?.stripe_customer_id) {
+    return NextResponse.json({ error: 'NO_STRIPE_CUSTOMER' }, { status: 400 });
+  }
+
+  try {
+    const session = await stripe.billingPortal.sessions.create({
+      customer: workspace.stripe_customer_id,
+      return_url: `${getAppUrl()}/settings`,
+    });
+    return NextResponse.json({ ok: true, url: session.url });
+  } catch (err) {
+    console.error('[stripe/portal] failed', err instanceof Error ? err.message : 'unknown');
+    return NextResponse.json({ error: 'STRIPE_PORTAL_ERROR' }, { status: 502 });
+  }
+}

@@ -37,18 +37,42 @@ export interface WorkspaceRow {
   default_locale: Locale;
   reporting_currency: string;
   reply_to_email: string;
+  response_notification_email?: string | null;
   bcc_owner_email: string | null;
   signature_text: string | null;
   payment_instructions: string | null;
+  bank_account_holder?: string | null;
+  bank_iban?: string | null;
+  bank_bic?: string | null;
+  show_sepa_qr_on_pdf?: boolean;
+  legal_form?: string | null;
+  address_line1?: string | null;
+  address_line2?: string | null;
+  postal_code?: string | null;
+  city?: string | null;
+  siren_siret?: string | null;
+  rcs_city?: string | null;
+  vat_number?: string | null;
+  vat_exempt_293b?: boolean;
+  share_capital?: string | null;
   legal_late_notice_fr: string | null;
   legal_late_notice_en: string | null;
+  late_penalty_rate_text?: string | null;
   reminder_timezone: string;
   reminder_send_hour: number;
   reminder_weekdays_only: boolean;
+  exclude_french_holidays?: boolean;
+  holiday_pause_start?: string | null;
+  holiday_pause_end?: string | null;
   reminders_global_enabled: boolean;
+  inbound_webhook_secret?: string | null;
   plan_tier: 'TRIAL' | 'SOLO' | 'PRO';
   stripe_customer_id: string | null;
+  stripe_subscription_id?: string | null;
+  stripe_price_id?: string | null;
   stripe_subscription_status: string | null;
+  trial_ends_at?: string | null;
+  current_period_end?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -62,6 +86,7 @@ export interface PlaybookRow {
   is_enabled: boolean;
   daily_send_cap: number;
   max_attempts: number;
+  cadence_days?: number[];
   escalate_to_manual_task: boolean;
   require_unsubscribe_footer: boolean;
   created_at: string;
@@ -193,22 +218,73 @@ export interface IntegrationRow {
 export interface QuickDocumentLine {
   label: string;
   quantity: number;
+  unit?: string;
   unit_price_cents: number;
+  discount_pct?: number;
+  vat_rate_bps?: number; // e.g. 2000 = 20%, 1000 = 10%, 550 = 5.5%, 0 = 0%
 }
+
+export interface VatBreakdownEntry {
+  rate_bps: number;
+  base_ht_cents: number;
+  vat_cents: number;
+}
+
+export type PaymentMethodType = 'VIREMENT' | 'CARTE' | 'CHEQUE' | 'ESPECES' | 'AUTRE';
+
+export interface ManualPaymentEntry {
+  date: string;
+  amount_cents: number;
+  method: PaymentMethodType;
+  note?: string;
+}
+
+export type QuickDocKind = 'QUOTE' | 'INVOICE' | 'CREDIT_NOTE' | 'QUICK_INVOICE';
+
+export type QuickDocStatus =
+  | 'DRAFT'
+  | 'SENT'
+  | 'TRANSFERRED_TO_RECOVER'
+  | 'ISSUED'
+  | 'ACCEPTED'
+  | 'DECLINED'
+  | 'EXPIRED'
+  | 'CONVERTED'
+  | 'PARTIALLY_PAID'
+  | 'PAID'
+  | 'OVERDUE'
+  | 'CREDITED';
 
 export interface QuickDocumentRow {
   id: string;
   workspace_id: string;
   contact_id: string | null;
-  doc_kind: 'QUOTE' | 'QUICK_INVOICE';
+  doc_kind: QuickDocKind;
+  doc_number?: string | null;
   temp_reference: string | null;
   issue_date: string;
   due_date: string | null;
   currency: string;
   lines_json: QuickDocumentLine[];
+  subtotal_ht_cents?: number;
+  vat_total_cents?: number;
+  vat_breakdown_json?: VatBreakdownEntry[];
   total_cents: number;
+  amount_paid_cents?: number;
+  payments_json?: ManualPaymentEntry[];
+  client_name?: string | null;
+  client_first_name?: string | null;
+  client_email?: string | null;
+  client_address?: string | null;
+  client_siren?: string | null;
+  client_vat?: string | null;
+  purchase_order_ref?: string | null;
+  payment_terms_text?: string | null;
   notes: string | null;
-  status: 'DRAFT' | 'SENT' | 'TRANSFERRED_TO_RECOVER';
+  status: QuickDocStatus;
+  is_locked?: boolean;
+  source_quote_id?: string | null;
+  credited_invoice_id?: string | null;
   linked_receivable_id: string | null;
   created_at: string;
   updated_at: string;

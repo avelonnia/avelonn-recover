@@ -16,10 +16,12 @@ import {
   Globe,
 } from 'lucide-react';
 import { formatMoney, formatPercent } from '@/lib/billing/money';
+import { PLAN_LIMITS } from '@/lib/plans';
 import { fadeUp, staggerContainer, buttonTapProps } from '@/lib/motion/presets';
 
 export function LandingPage() {
   const [locale, setLocale] = useState<'fr' | 'en'>('fr');
+  const [interval, setInterval] = useState<'month' | 'year'>('month');
   const [overdueCount, setOverdueCount] = useState(4);
   const [avgInvoiceEur, setAvgInvoiceEur] = useState(1850);
   const [dormantQuotes, setDormantQuotes] = useState(6);
@@ -27,9 +29,13 @@ export function LandingPage() {
 
   const overdueTotalCents = overdueCount * avgInvoiceEur * 100;
   const quotesTotalCents = dormantQuotes * avgQuoteEur * 100;
-  // Conservative estimated recovery: 85% of overdue invoices + 28% of dormant quotes
   const recoverableCents = Math.round(overdueTotalCents * 0.85 + quotesTotalCents * 0.28);
   const recoveryRate = 92;
+
+  const soloPrice =
+    interval === 'year' ? PLAN_LIMITS.SOLO.annualMonthlyHtEur : PLAN_LIMITS.SOLO.monthlyHtEur;
+  const proPrice =
+    interval === 'year' ? PLAN_LIMITS.PRO.annualMonthlyHtEur : PLAN_LIMITS.PRO.monthlyHtEur;
 
   const t = {
     fr: {
@@ -38,11 +44,12 @@ export function LandingPage() {
       navPricing: 'Tarifs',
       login: 'Connexion',
       ctaStart: 'Essai gratuit',
-      badge: 'Copilote de recouvrement & relances B2B',
+      badge: 'Co-pilote de recouvrement & relances B2B',
       heroTitle: 'Récupérez vos impayés et vos opportunités oubliées — sans changer de logiciel',
       heroSub:
-        'Importez vos PDF (ou transférez en BCC) depuis Tiime, Pennylane, Freebe, QuickBooks ou Stripe. L’IA Vision extrait les montants et prépare des relances humaines que vous validez en 1 clic.',
+        'Importez vos PDF (ou transférez en BCC) depuis Tiime, Pennylane, Freebe, Indy ou QuickBooks. L’IA Vision extrait les montants et prépare des relances humaines que vous validez en 1 clic.',
       heroPrimary: 'Démarrer gratuitement',
+      heroDemo: 'Démo libre 1 clic',
       heroSecondary: 'Voir le calculateur',
       demoTitle: 'Import PDF → IA Vision → Relances prêtes',
       demoStep1: '1. Déposez PDF ou photo',
@@ -50,8 +57,8 @@ export function LandingPage() {
       demoStep2: '2. Extraction IA Vision',
       demoStep2Sub: 'Client, échéance, montant vérifiés',
       demoStep3: '3. File Co-pilote prête',
-      demoStep3Sub: 'Validation groupée ou mode Auto',
-      calcTitle: 'Combien dort dans vos factures échues et devis sans réponse ?',
+      demoStep3Sub: 'Validation groupée ou mode Automatique',
+      calcTitle: 'Combien dort dans vos factures échues et devis sans réponse\u00A0?',
       calcSub: 'Estimez la trésorerie immobilisée et le gain réaliste récupérable ce trimestre.',
       overdueLabel: 'Factures en retard par mois',
       avgInvLabel: 'Montant moyen d’une facture (€)',
@@ -62,40 +69,57 @@ export function LandingPage() {
       kpiRate: 'Taux de réponse cible',
       compatTitle: 'Gardez votre logiciel de facturation habituel',
       compatSub:
-        'Aucune migration comptable. Connectez Avelonn Recover en 30 secondes via PDF IA Vision, transfert email BCC ou import CSV.',
+        'Aucune migration comptable. Vos clients règlent toujours directement sur votre IBAN (virement SEPA / QR code EPC) — aucun fonds ne transite par Avelonn.',
+      compatActiveTitle: 'Actif dès maintenant (tous logiciels, dont Freebe & Indy)',
+      compatSoonTitle: 'Connecteurs API directs à venir',
       pricingTitle: 'Des tarifs simples, rentabilisés dès la première facture récupérée',
       plans: [
         {
-          name: 'Essai',
-          price: '0 €',
-          period: '14 jours',
+          name: 'Essai gratuit',
+          price: '0\u00A0€',
+          period: '14\u00A0jours',
           desc: 'Pour tester l’import IA Vision et le mode Co-pilote sur vos premiers dossiers.',
-          features: ['15 extractions IA Vision', '5 Playbooks prêts à l’emploi', 'Validation 1 clic (Co-pilote)'],
+          features: [
+            `${PLAN_LIMITS.TRIAL.visionExtractionsPerMonth} extractions IA Vision incluses`,
+            `Plafond ${PLAN_LIMITS.TRIAL.dailySendCapTotal} envois / jour (Co-pilote)`,
+            '5 Playbooks prêts à l’emploi',
+          ],
           cta: 'Commencer l’essai',
-          tier: 'TRIAL',
+          tier: 'TRIAL' as const,
           highlight: false,
         },
         {
           name: 'Solo',
-          price: '29 €',
-          period: '/ mois',
+          price: `${soloPrice}\u00A0€`,
+          period: 'HT\u00A0/\u00A0mois',
           desc: 'Idéal pour freelances, consultants et studios qui veulent zéro impayé.',
-          features: ['Imports PDF & CSV illimités', 'Transfert email BCC dédié', 'Envois auto ou Co-pilote', 'Bilingue FR / EN + IBAN/Stripe'],
+          features: [
+            `${PLAN_LIMITS.SOLO.visionExtractionsPerMonth} extractions IA Vision / mois + CSV illimité`,
+            `Jusqu’à ${PLAN_LIMITS.SOLO.dailySendCapTotal} envois / jour (Co-pilote & Auto)`,
+            'Transfert email BCC dédié',
+            'Bilingue FR / EN + IBAN / QR SEPA',
+          ],
           cta: 'Choisir Solo',
-          tier: 'SOLO',
+          tier: 'SOLO' as const,
           highlight: true,
         },
         {
           name: 'Pro',
-          price: '79 €',
-          period: '/ mois',
+          price: `${proPrice}\u00A0€`,
+          period: 'HT\u00A0/\u00A0mois',
           desc: 'Pour agences et PME avec gros volumes de devis, leads et réactivation.',
-          features: ['Tout Solo inclus', 'Webhook entrant Make / Zapier', 'Cap d’envoi étendu (500/j)', 'Support prioritaire'],
+          features: [
+            `${PLAN_LIMITS.PRO.visionExtractionsPerMonth} extractions IA Vision / mois`,
+            `Cap d’envoi étendu (${PLAN_LIMITS.PRO.dailySendCapTotal} / jour)`,
+            'Webhook Make / Zapier inclus',
+            'Support prioritaire',
+          ],
           cta: 'Choisir Pro',
-          tier: 'PRO',
+          tier: 'PRO' as const,
           highlight: false,
         },
       ],
+      sepaNote: 'Paiement annuel par virement SEPA disponible sur demande.',
       footerNote: 'Avelonn Recover — Conçu pour les indépendants, studios et PME.',
     },
     en: {
@@ -104,19 +128,20 @@ export function LandingPage() {
       navPricing: 'Pricing',
       login: 'Log in',
       ctaStart: 'Start free trial',
-      badge: 'B2B collections & follow-up copilot',
+      badge: 'B2B collections & follow-up Co-pilot',
       heroTitle: 'Recover unpaid invoices and dormant opportunities — without switching software',
       heroSub:
-        'Drop PDFs (or BCC emails) from Tiime, Pennylane, Freebe, QuickBooks or Stripe. AI Vision extracts amounts and prepares human follow-ups you approve in 1 click.',
+        'Import PDFs (or BCC emails) from Tiime, Pennylane, Freebe, Indy or QuickBooks. AI Vision extracts amounts and prepares human follow-ups you approve in 1 click.',
       heroPrimary: 'Start free trial',
+      heroDemo: '1-click live demo',
       heroSecondary: 'Try calculator',
       demoTitle: 'PDF Import → AI Vision → Ready follow-ups',
       demoStep1: '1. Drop PDF or photo',
       demoStep1Sub: 'Invoice INV-2026-042.pdf',
       demoStep2: '2. AI Vision Extraction',
       demoStep2Sub: 'Client, due date & amount verified',
-      demoStep3: '3. Copilot Queue Ready',
-      demoStep3Sub: 'Batch approval or Auto mode',
+      demoStep3: '3. Co-pilot Queue Ready',
+      demoStep3Sub: 'Batch approval or Automatic mode',
       calcTitle: 'How much cash is sleeping in overdue invoices & silent quotes?',
       calcSub: 'Estimate blocked cashflow and realistic monthly recovery.',
       overdueLabel: 'Overdue invoices per month',
@@ -128,40 +153,57 @@ export function LandingPage() {
       kpiRate: 'Target response rate',
       compatTitle: 'Keep your current billing software',
       compatSub:
-        'Zero accounting migration. Plug Avelonn Recover in 30 seconds via AI Vision PDF, BCC email forwarding, or CSV.',
+        'Zero accounting migration. Clients always pay directly to your IBAN (SEPA transfer / EPC QR code) — Avelonn never holds client funds.',
+      compatActiveTitle: 'Active now (all tools, including Freebe & Indy)',
+      compatSoonTitle: 'Direct API connectors coming soon',
       pricingTitle: 'Simple pricing, paid back on your first recovered invoice',
       plans: [
         {
-          name: 'Trial',
+          name: 'Free Trial',
           price: '€0',
           period: '14 days',
-          desc: 'Test AI Vision import and Copilot mode on your first open receivables.',
-          features: ['15 AI Vision extractions', '5 built-in Playbooks', '1-click Copilot approval'],
+          desc: 'Test AI Vision import and Co-pilot mode on your first open receivables.',
+          features: [
+            `${PLAN_LIMITS.TRIAL.visionExtractionsPerMonth} AI Vision extractions included`,
+            `Up to ${PLAN_LIMITS.TRIAL.dailySendCapTotal} sends / day (Co-pilot)`,
+            '5 built-in Playbooks',
+          ],
           cta: 'Start free trial',
-          tier: 'TRIAL',
+          tier: 'TRIAL' as const,
           highlight: false,
         },
         {
           name: 'Solo',
-          price: '€29',
-          period: '/ month',
+          price: `€${soloPrice}`,
+          period: 'excl. VAT / mo',
           desc: 'Built for freelancers, consultants and studios chasing zero overdue.',
-          features: ['Unlimited PDF & CSV imports', 'Dedicated BCC inbound alias', 'Copilot or Auto mode', 'Bilingual FR / EN + IBAN/Stripe'],
+          features: [
+            `${PLAN_LIMITS.SOLO.visionExtractionsPerMonth} AI Vision extractions / mo + unlimited CSV`,
+            `Up to ${PLAN_LIMITS.SOLO.dailySendCapTotal} sends / day (Co-pilot & Auto)`,
+            'Dedicated BCC inbound alias',
+            'Bilingual FR / EN + IBAN / SEPA QR',
+          ],
           cta: 'Choose Solo',
-          tier: 'SOLO',
+          tier: 'SOLO' as const,
           highlight: true,
         },
         {
           name: 'Pro',
-          price: '€79',
-          period: '/ month',
+          price: `€${proPrice}`,
+          period: 'excl. VAT / mo',
           desc: 'For agencies and SMBs running high-volume quotes, leads & reactivation.',
-          features: ['Everything in Solo', 'Inbound Webhook (Make / Zapier)', 'Extended daily cap (500/day)', 'Priority support'],
+          features: [
+            `${PLAN_LIMITS.PRO.visionExtractionsPerMonth} AI Vision extractions / mo`,
+            `Extended daily cap (${PLAN_LIMITS.PRO.dailySendCapTotal} / day)`,
+            'Inbound Webhook (Make / Zapier) included',
+            'Priority support',
+          ],
           cta: 'Choose Pro',
-          tier: 'PRO',
+          tier: 'PRO' as const,
           highlight: false,
         },
       ],
+      sepaNote: 'Annual billing via SEPA wire transfer available on request.',
       footerNote: 'Avelonn Recover — Built for freelancers, studios and SMBs.',
     },
   }[locale];
@@ -251,7 +293,7 @@ export function LandingPage() {
                   className="inline-flex items-center gap-2 rounded-full border border-avelonn-violet/35 bg-avelonn-violet-soft/60 px-5 py-3.5 text-sm font-semibold text-avelonn-violet-deep hover:bg-avelonn-violet-soft"
                 >
                   <Sparkles className="h-4 w-4" />
-                  {locale === 'fr' ? 'Démo libre 1 clic' : '1-click live demo'}
+                  {t.heroDemo}
                 </Link>
                 <a
                   href="#calculator"
@@ -269,7 +311,7 @@ export function LandingPage() {
                 <div className="mb-3 flex items-center justify-between text-xs font-semibold text-text-secondary">
                   <span>{t.demoTitle}</span>
                   <span className="rounded-full bg-status-paid-bg px-2.5 py-0.5 text-status-paid">
-                    {locale === 'fr' ? 'Co-pilote' : 'Copilot'}
+                    {locale === 'fr' ? 'Co-pilote' : 'Co-pilot'}
                   </span>
                 </div>
                 <div className="space-y-3">
@@ -411,28 +453,90 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Compatibility */}
+        {/* Compatibility: Clear distinction between Active Now vs Coming Soon */}
         <section id="compatibility" className="border-t border-border-subtle px-6 py-12 sm:px-10">
-          <div className="text-center">
+          <div className="mx-auto max-w-4xl text-center">
             <h2 className="text-2xl font-bold text-text-primary">{t.compatTitle}</h2>
             <p className="mx-auto mt-2 max-w-2xl text-sm text-text-secondary">{t.compatSub}</p>
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              {['Tiime', 'Pennylane', 'Freebe', 'Indy', 'QuickBooks', 'Stripe', locale === 'fr' ? 'Transfert BCC' : 'BCC Forwarding', 'CSV / PDF'].map((tool) => (
-                <span
-                  key={tool}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface-frame px-4 py-2 text-xs font-semibold text-text-primary"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5 text-avelonn-violet" />
-                  {tool}
-                </span>
-              ))}
+
+            <div className="mt-8 grid gap-5 text-left md:grid-cols-2">
+              <div className="rounded-3xl border border-status-paid/30 bg-status-paid-bg/40 p-5">
+                <div className="text-xs font-bold uppercase tracking-wide text-status-paid">
+                  {t.compatActiveTitle}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {[
+                    locale === 'fr' ? 'Import PDF IA Vision' : 'AI Vision PDF Import',
+                    locale === 'fr' ? 'Transfert email BCC' : 'BCC Email Forwarding',
+                    'Import CSV',
+                    'Freebe (PDF / CSV)',
+                    'Indy (PDF / CSV)',
+                  ].map((item) => (
+                    <span
+                      key={item}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-status-paid/20 bg-white px-3.5 py-1.5 text-xs font-semibold text-text-primary"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-status-paid" />
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-3xl border border-avelonn-amber/40 bg-avelonn-amber-soft/40 p-5">
+                <div className="text-xs font-bold uppercase tracking-wide text-status-warn">
+                  {t.compatSoonTitle}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {['Tiime', 'Pennylane', 'QuickBooks', 'Stripe (facturation)'].map((tool) => (
+                    <span
+                      key={tool}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-avelonn-amber/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-text-primary"
+                    >
+                      <Clock className="h-3.5 w-3.5 text-status-warn" />
+                      {tool}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs text-text-secondary">
+                  {locale === 'fr'
+                    ? 'Connecteur API direct en préparation. En attendant, utilisez l’import PDF IA, le transfert BCC ou le CSV.'
+                    : 'Direct API connector in preparation. Meanwhile, use AI PDF import, BCC forwarding, or CSV.'}
+                </p>
+              </div>
             </div>
           </div>
         </section>
 
         {/* Pricing */}
         <section id="pricing" className="border-t border-border-subtle bg-surface-frame/70 px-6 py-12 sm:px-10">
-          <h2 className="text-center text-2xl font-bold text-text-primary sm:text-3xl">{t.pricingTitle}</h2>
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-text-primary sm:text-3xl">{t.pricingTitle}</h2>
+            <div className="mt-5 inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white p-1">
+              <button
+                type="button"
+                onClick={() => setInterval('month')}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                  interval === 'month' ? 'bg-avelonn-ink text-white' : 'text-text-secondary'
+                }`}
+              >
+                {locale === 'fr' ? 'Mensuel' : 'Monthly'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setInterval('year')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                  interval === 'year' ? 'bg-avelonn-ink text-white' : 'text-text-secondary'
+                }`}
+              >
+                {locale === 'fr' ? 'Annuel' : 'Annual'}
+                <span className="rounded-full bg-status-paid-bg px-2 py-0.5 text-[11px] font-bold text-status-paid">
+                  -20\u00A0%
+                </span>
+              </button>
+            </div>
+          </div>
+
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {t.plans.map((plan) => (
               <div
@@ -452,11 +556,13 @@ export function LandingPage() {
                       </span>
                     )}
                   </div>
-                  <div className="mt-4 flex items-baseline gap-1">
+                  <div className="mt-4 flex flex-wrap items-baseline gap-1.5">
                     <span className="font-mono text-3xl font-bold tabular-nums text-text-primary">
                       {plan.price}
                     </span>
-                    <span className="text-xs text-text-secondary">{plan.period}</span>
+                    <span className="whitespace-nowrap text-xs font-medium text-text-secondary">
+                      {plan.period}
+                    </span>
                   </div>
                   <p className="mt-2 text-sm text-text-secondary">{plan.desc}</p>
                   <ul className="mt-5 space-y-2.5">
@@ -469,7 +575,7 @@ export function LandingPage() {
                   </ul>
                 </div>
                 <Link
-                  href={plan.tier === 'TRIAL' ? '/signup' : `/checkout?plan=${plan.tier}`}
+                  href={plan.tier === 'TRIAL' ? '/signup' : `/checkout?plan=${plan.tier}&interval=${interval}`}
                   className={`mt-6 flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
                     plan.highlight
                       ? 'bg-avelonn-ink text-white hover:bg-avelonn-violet'
@@ -482,6 +588,8 @@ export function LandingPage() {
               </div>
             ))}
           </div>
+
+          <p className="mt-5 text-center text-xs text-text-secondary">{t.sepaNote}</p>
         </section>
 
         {/* Footer */}
@@ -490,7 +598,16 @@ export function LandingPage() {
             <ShieldCheck className="h-4 w-4 text-status-paid" />
             <span>{t.footerNote}</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/mentions-legales" className="hover:text-text-primary hover:underline">
+              Mentions légales
+            </Link>
+            <Link href="/cgu-cgv" className="hover:text-text-primary hover:underline">
+              CGU / CGV
+            </Link>
+            <Link href="/confidentialite" className="hover:text-text-primary hover:underline">
+              Confidentialité
+            </Link>
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3.5 w-3.5" />
               {locale === 'fr' ? 'RGPD / RFC 8058' : 'GDPR / RFC 8058'}

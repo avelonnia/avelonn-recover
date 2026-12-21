@@ -2,19 +2,45 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Copy, Check, Mail, Sparkles, FileSpreadsheet, Webhook, Clock, ArrowRight } from 'lucide-react';
+import {
+  Copy,
+  Check,
+  Mail,
+  Sparkles,
+  FileSpreadsheet,
+  Webhook,
+  Clock,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  ShieldAlert,
+  Inbox,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import type { IntegrationRow } from '@/lib/types';
+import type { PlanTier } from '@/lib/plans';
+
+interface IntegrationsClientProps {
+  initialIntegrations: IntegrationRow[];
+  appUrl: string;
+  initialInboundSecret: string;
+  planTier: PlanTier;
+  isDemo?: boolean;
+}
 
 export function IntegrationsClient({
   initialIntegrations,
+  appUrl,
+  initialInboundSecret,
+  planTier,
   isDemo = false,
-}: {
-  initialIntegrations: IntegrationRow[];
-  isDemo?: boolean;
-}) {
+}: IntegrationsClientProps) {
   const [integrations, setIntegrations] = useState(initialIntegrations);
-  const [copied, setCopied] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [showSecret, setShowSecret] = useState(false);
+  const [secret, setSecret] = useState(initialInboundSecret);
+  const [regenerating, setRegenerating] = useState(false);
 
   const inbound = integrations.find((i) => i.provider === 'INBOUND_EMAIL');
   const webhook = integrations.find((i) => i.provider === 'WEBHOOK');
@@ -22,16 +48,38 @@ export function IntegrationsClient({
     (webhook?.config_json as { target_url?: string } | undefined)?.target_url ?? ''
   );
 
+  const inboundEndpointUrl = `${appUrl.replace(/\/+$/, '')}/api/webhooks/inbound-email`;
+
   const partners = integrations.filter((i) =>
     ['TIIME', 'PENNYLANE', 'QUICKBOOKS', 'STRIPE'].includes(i.provider)
   );
 
-  const handleCopyAlias = async () => {
-    if (!inbound?.inbound_alias_email) return;
-    await navigator.clipboard.writeText(inbound.inbound_alias_email);
-    setCopied(true);
-    toast.success('Adresse BCC copiée !');
-    setTimeout(() => setCopied(false), 2000);
+  const copyValue = async (key: string, value: string, msg: string) => {
+    await navigator.clipboard.writeText(value);
+    setCopiedKey(key);
+    toast.success(msg);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
+
+  const handleRegenerateSecret = async () => {
+    if (isDemo) {
+      setSecret(`whsec_demo_${Math.random().toString(16).slice(2, 18)}`);
+      toast.success('Secret régénéré (Mode Essai).');
+      return;
+    }
+    setRegenerating(true);
+    try {
+      const res = await fetch('/api/integrations/inbound-secret', { method: 'POST' });
+      const json = await res.json();
+      if (res.ok && json.secret) {
+        setSecret(json.secret);
+        toast.success('Nouveau secret généré\u00A0!');
+      } else {
+        toast.error('Impossible de régénérer le secret.');
+      }
+    } finally {
+      setRegenerating(false);
+    }
   };
 
   const handleSaveWebhook = async () => {
@@ -39,7 +87,7 @@ export function IntegrationsClient({
       setIntegrations((prev) =>
         prev.map((i) => (i.provider === 'WEBHOOK' ? { ...i, status: 'ACTIVE' } : i))
       );
-      toast.success('Webhook activé (Mode Essai) !');
+      toast.success('Configuration Webhook enregistrée (Mode Essai)\u00A0!');
       return;
     }
     const res = await fetch('/api/integrations', {
@@ -47,7 +95,7 @@ export function IntegrationsClient({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         provider: 'WEBHOOK',
-        display_name: 'Webhook entrant (Make / Zapier)',
+        display_name: 'Make / Zapier',
         status: 'ACTIVE',
         config_json: { target_url: webhookUrl },
       }),
@@ -57,7 +105,7 @@ export function IntegrationsClient({
       setIntegrations((prev) =>
         prev.map((i) => (i.provider === 'WEBHOOK' ? json.integration : i))
       );
-      toast.success('Webhook activé !');
+      toast.success('Webhook activé\u00A0!');
     } else {
       toast.error('Erreur lors de l’activation du webhook.');
     }
@@ -94,7 +142,7 @@ export function IntegrationsClient({
 
       {/* Palier 1 : Actifs dès MVP */}
       <section className="space-y-3">
-        <h2 className="text-xs font-bold tracking-wider text-text-secondary uppercase">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-text-secondary">
           1. Actifs dès maintenant
         </h2>
         <div className="grid gap-4 md:grid-cols-3">
@@ -117,11 +165,17 @@ export function IntegrationsClient({
               </code>
               <button
                 type="button"
-                onClick={handleCopyAlias}
+                onClick={() =>
+                  copyValue('alias', inbound?.inbound_alias_email ?? '', 'Adresse BCC copiée\u00A0!')
+                }
                 className="rounded-lg bg-white p-1.5 text-text-primary shadow-xs hover:bg-avelonn-violet-soft"
                 aria-label="Copier adresse BCC"
               >
-                {copied ? <Check className="h-4 w-4 text-status-paid" /> : <Copy className="h-4 w-4" />}
+                {copiedKey === 'alias' ? (
+                  <Check className="h-4 w-4 text-status-paid" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
               </button>
             </div>
           </div>
@@ -161,7 +215,7 @@ export function IntegrationsClient({
               </div>
               <h3 className="mt-3 text-base font-bold text-text-primary">Profils CSV sauvegardés</h3>
               <p className="mt-1 text-xs text-text-secondary">
-                Importez vos exports CSV et mémorisez le mapping de colonnes de votre logiciel.
+                Importez vos exports CSV (Freebe, Indy, Excel…) et mémorisez votre mapping de colonnes.
               </p>
             </div>
             <Link
@@ -174,79 +228,204 @@ export function IntegrationsClient({
         </div>
       </section>
 
-      {/* Palier 2 : Webhook entrant */}
+      {/* Palier 2 : Automatisation Make / Zapier (Pro) */}
       <section className="space-y-3">
-        <h2 className="text-xs font-bold tracking-wider text-text-secondary uppercase">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-text-secondary">
           2. Automatisation Make / Zapier
         </h2>
-        <div className="rounded-3xl border border-border-subtle bg-surface-card p-6">
+        <div className="rounded-3xl border border-border-subtle bg-surface-card p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-status-info-bg text-status-info">
                 <Webhook className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-text-primary">Webhook entrant (Make / Zapier)</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-bold text-text-primary">Webhooks Make / Zapier</h3>
+                  <span className="rounded-full bg-avelonn-violet px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    Pro
+                  </span>
+                </div>
                 <p className="text-xs text-text-secondary">
-                  Endpoint : <code className="font-mono">/api/webhooks/inbound-email</code> (en-tête{' '}
-                  <code className="font-mono">x-inbound-secret</code>)
+                  Connectez vos scénarios no-code pour injecter vos factures ou recevoir les événements Recover.
                 </p>
               </div>
             </div>
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                webhook?.status === 'ACTIVE'
-                  ? 'bg-status-paid-bg text-status-paid'
-                  : 'bg-status-draft-bg text-status-draft'
-              }`}
-            >
-              {webhook?.status === 'ACTIVE' ? 'Actif' : 'Inactif'}
-            </span>
+
+            {planTier !== 'PRO' ? (
+              <Link
+                href="/checkout?plan=PRO"
+                className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-violet px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet-deep"
+              >
+                Débloquer avec Pro <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : (
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  webhook?.status === 'ACTIVE'
+                    ? 'bg-status-paid-bg text-status-paid'
+                    : 'bg-status-draft-bg text-status-draft'
+                }`}
+              >
+                {webhook?.status === 'ACTIVE' ? 'Actif' : 'Inactif'}
+              </span>
+            )}
           </div>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <input
-              value={webhookUrl}
-              onChange={(e) => setWebhookUrl(e.target.value)}
-              placeholder="URL de callback Make / Zapier (optionnelle)"
-              className="flex-1 rounded-xl border border-border-subtle bg-surface-frame px-3.5 py-2 text-xs"
-            />
-            <button
-              type="button"
-              onClick={handleSaveWebhook}
-              className="rounded-full bg-avelonn-ink px-5 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet"
-            >
-              Enregistrer &amp; activer
-            </button>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            {/* Block A: Webhook entrant */}
+            <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface-frame p-4">
+              <div className="text-xs font-bold text-text-primary">
+                Webhook entrant (alimenter Recover)
+              </div>
+              <p className="text-xs text-text-secondary">
+                Envoyez un <code className="font-mono">POST</code> JSON depuis Make ou Zapier vers cette URL :
+              </p>
+              <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-white p-2">
+                <code className="flex-1 truncate font-mono text-xs text-text-primary">
+                  {inboundEndpointUrl}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => copyValue('url', inboundEndpointUrl, 'URL du webhook copiée\u00A0!')}
+                  className="rounded-lg bg-surface-frame p-1.5 text-text-primary hover:bg-avelonn-violet-soft"
+                  aria-label="Copier URL webhook"
+                >
+                  {copiedKey === 'url' ? (
+                    <Check className="h-3.5 w-3.5 text-status-paid" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+
+              <div className="text-xs font-semibold text-text-secondary">
+                En-tête <code className="font-mono">x-inbound-secret</code>
+              </div>
+              <div className="flex items-center gap-1.5 rounded-xl border border-border-subtle bg-white p-2">
+                <code className="flex-1 truncate font-mono text-xs text-text-primary">
+                  {showSecret ? secret || 'Non généré' : '••••••••••••••••••••••••'}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => setShowSecret((s) => !s)}
+                  className="rounded-lg p-1.5 text-text-secondary hover:bg-surface-frame"
+                  aria-label="Afficher ou masquer le secret"
+                >
+                  {showSecret ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => copyValue('secret', secret, 'Secret copié\u00A0!')}
+                  className="rounded-lg p-1.5 text-text-secondary hover:bg-surface-frame"
+                  aria-label="Copier le secret"
+                >
+                  {copiedKey === 'secret' ? (
+                    <Check className="h-3.5 w-3.5 text-status-paid" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  disabled={regenerating}
+                  onClick={handleRegenerateSecret}
+                  className="inline-flex items-center gap-1 rounded-lg bg-surface-frame px-2 py-1 text-[11px] font-semibold text-text-primary hover:bg-avelonn-violet-soft"
+                >
+                  <RefreshCw className={`h-3 w-3 ${regenerating ? 'animate-spin' : ''}`} />
+                  Régénérer
+                </button>
+              </div>
+            </div>
+
+            {/* Block B: Webhook sortant / Callback */}
+            <div className="flex flex-col justify-between space-y-3 rounded-2xl border border-border-subtle bg-surface-frame p-4">
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-text-primary">
+                  Webhook sortant / Callback (notifier Make / Zapier)
+                </div>
+                <p className="text-xs text-text-secondary">
+                  URL appelée lorsqu’un dossier change de statut (facture marquée payée, réponse détectée).
+                </p>
+                <input
+                  value={webhookUrl}
+                  onChange={(e) => setWebhookUrl(e.target.value)}
+                  placeholder="https://hook.eu1.make.com/..."
+                  className="w-full rounded-xl border border-border-subtle bg-white px-3 py-2 text-xs"
+                />
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSaveWebhook}
+                  className="rounded-full bg-avelonn-ink px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet"
+                >
+                  Enregistrer &amp; activer
+                </button>
+              </div>
+            </div>
           </div>
+
+          {planTier !== 'PRO' && (
+            <div className="flex items-center gap-2 rounded-xl bg-avelonn-amber-soft px-3.5 py-2 text-xs font-medium text-status-warn">
+              <ShieldAlert className="h-4 w-4 shrink-0" />
+              Les webhooks automatisés Make / Zapier sont réservés au plan Pro.
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Palier 3 : Partenaires à venir */}
+      {/* Palier 3 : Connecteurs à venir */}
       <section className="space-y-3">
-        <h2 className="text-xs font-bold tracking-wider text-text-secondary uppercase">
-          3. Connecteurs directs à venir
+        <h2 className="text-xs font-bold uppercase tracking-wider text-text-secondary">
+          3. Connecteurs directs &amp; boîte mail à venir
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {/* New Mail & SPF/DKIM/DMARC card */}
+          <div className="flex flex-col justify-between rounded-3xl border border-border-subtle bg-surface-card p-5">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-text-primary flex items-center gap-1.5">
+                  <Inbox className="h-4 w-4 text-avelonn-violet shrink-0" />
+                  Boîte mail &amp; domaine
+                </h3>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-avelonn-amber-soft px-2 py-0.5 text-[11px] font-semibold text-status-warn">
+                  <Clock className="h-3 w-3" /> Bientôt
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-text-secondary">
+                Connexion Gmail / Outlook OAuth et domaine d’envoi authentifié (SPF / DKIM / DMARC).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => toast.success('Vous serez prévenu dès la sortie de la connexion Gmail / Outlook.')}
+              className="mt-4 w-full rounded-full border border-border-subtle px-3 py-2 text-xs font-semibold text-text-primary hover:bg-avelonn-violet-soft"
+            >
+              Me prévenir
+            </button>
+          </div>
+
           {partners.map((p) => (
             <div
               key={p.id}
               className="flex flex-col justify-between rounded-3xl border border-border-subtle bg-surface-card p-5"
             >
               <div>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-bold text-text-primary">{p.display_name}</h3>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-avelonn-amber-soft px-2.5 py-0.5 text-xs font-semibold text-status-warn">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-text-primary">{p.display_name}</h3>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-avelonn-amber-soft px-2 py-0.5 text-[11px] font-semibold text-status-warn">
                     <Clock className="h-3 w-3" /> Bientôt
                   </span>
                 </div>
                 <p className="mt-2 text-xs text-text-secondary">
-                  Synchronisation API directe en cours de partenariat. En attendant, utilisez le transfert BCC ou l’import PDF IA.
+                  Connecteur API direct en préparation. En attendant, utilisez l’import PDF IA, le transfert BCC ou le CSV.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => handleRequestPartner(p.provider, p.display_name)}
-                className="mt-4 w-full rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-avelonn-violet-soft"
+                className="mt-4 w-full rounded-full border border-border-subtle px-3 py-2 text-xs font-semibold text-text-primary hover:bg-avelonn-violet-soft"
               >
                 Demander la connexion
               </button>

@@ -25,13 +25,7 @@ export async function POST(request: Request) {
   const env = getServerEnv();
   const authHeader = request.headers.get('authorization') ?? '';
   const secretHeader = request.headers.get('x-inbound-secret') ?? '';
-  const authorized =
-    timingSafeEqualStr(authHeader, `Bearer ${env.INBOUND_WEBHOOK_SECRET}`) ||
-    timingSafeEqualStr(secretHeader, env.INBOUND_WEBHOOK_SECRET);
-
-  if (!authorized) {
-    return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
-  }
+  const presentedSecret = secretHeader || (authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '');
 
   let body: unknown;
   try {
@@ -63,10 +57,19 @@ export async function POST(request: Request) {
 
   const { data: workspace } = await admin
     .from('workspaces')
-    .select('id, default_locale, country_code, reporting_currency, reminder_timezone')
+    .select('id, default_locale, country_code, reporting_currency, reminder_timezone, inbound_webhook_secret')
     .eq('id', integration.workspace_id)
     .single();
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+
+  const globalValid = timingSafeEqualStr(presentedSecret, env.INBOUND_WEBHOOK_SECRET);
+  const wsValid = Boolean(
+    workspace.inbound_webhook_secret &&
+      timingSafeEqualStr(presentedSecret, workspace.inbound_webhook_secret)
+  );
+  if (!globalValid && !wsValid) {
+    return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
+  }
 
   for (const att of parsed.data.attachments) {
     const bytes = new Uint8Array(Buffer.from(att.contentBase64, 'base64'));
@@ -157,7 +160,7 @@ export async function POST(request: Request) {
         amount_paid_cents: draft.amountPaidCents,
         status: draft.docType === 'INVOICE' && dueDate < todayISO && totalCents > draft.amountPaidCents ? 'OVERDUE' : 'PENDING',
         pdf_storage_path: storagePath,
-        external_payment_url: draft.externalPaymentUrl,
+        external_payment_url: null,
         source_software_hint: draft.sourceSoftwareHint ?? 'inbound_email',
       })
       .select('id')

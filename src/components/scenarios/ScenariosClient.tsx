@@ -100,8 +100,10 @@ export function ScenariosClient({
       dueDateISO: sample?.due_date ?? todayISO,
       todayISO,
       contextNote: sample?.context_note ?? 'Validation de la maquette en visio.',
+      bankAccountHolder: workspace.bank_account_holder,
+      bankIban: workspace.bank_iban,
+      bankBic: workspace.bank_bic,
       paymentInstructions: workspace.payment_instructions,
-      externalPaymentUrl: sample?.external_payment_url ?? null,
       lateNoticeFr: workspace.legal_late_notice_fr,
       lateNoticeEn: workspace.legal_late_notice_en,
       signatureText: workspace.signature_text,
@@ -145,7 +147,7 @@ export function ScenariosClient({
         toast.error('Erreur lors de la sauvegarde du scénario.');
         return;
       }
-      toast.success('Scénario enregistré !');
+      toast.success('Scénario enregistré\u00A0!');
     } finally {
       setSaving(false);
     }
@@ -173,7 +175,7 @@ export function ScenariosClient({
         toast.error(json.error || 'Échec de l’envoi test.');
         return;
       }
-      toast.success(`Mail test envoyé à ${json.sentTo} !`);
+      toast.success(`Mail test envoyé à ${json.sentTo}\u00A0!`);
     } finally {
       setTesting(false);
     }
@@ -226,7 +228,7 @@ export function ScenariosClient({
                 : 'border-border-subtle bg-surface-card text-text-secondary hover:bg-surface-hover'
             }`}
           >
-            {rule.name} ({rule.offset_days >= 0 ? `J+${rule.offset_days}` : `J${rule.offset_days}`})
+            {rule.name}
           </button>
         ))}
       </div>
@@ -255,8 +257,8 @@ export function ScenariosClient({
                 onChange={(e) => updateRuleLocal({ format_mode: e.target.value as 'PLAIN' | 'STYLED' })}
                 className="rounded-xl border border-border-subtle bg-surface-frame px-3 py-1.5 text-xs font-semibold"
               >
-                <option value="PLAIN">Texte sobre (PLAIN)</option>
-                <option value="STYLED">Carte stylée (STYLED)</option>
+                <option value="PLAIN">Texte sobre (recommandé)</option>
+                <option value="STYLED">Carte stylée</option>
               </select>
             </div>
 

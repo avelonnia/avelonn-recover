@@ -3,18 +3,26 @@ import { IntegrationsClient } from '@/components/integrations/IntegrationsClient
 import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
 import { buildDemoDataset } from '@/lib/demo-data';
+import { getAppUrl } from '@/lib/app-url';
 import type { IntegrationRow } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
 export default async function IntegrationsPage() {
   const { workspace, userEmail, isDemo } = await requireWorkspaceContext();
+  const appUrl = getAppUrl();
 
   if (isDemo) {
     const demo = buildDemoDataset(userEmail, workspace.company_name);
     return (
       <AppShell workspace={workspace} userEmail={userEmail} isDemo>
-        <IntegrationsClient initialIntegrations={demo.integrations} isDemo />
+        <IntegrationsClient
+          initialIntegrations={demo.integrations}
+          appUrl={appUrl}
+          initialInboundSecret={workspace.inbound_webhook_secret ?? 'whsec_demo_a7f3c918e2b4d601'}
+          planTier={workspace.plan_tier}
+          isDemo
+        />
       </AppShell>
     );
   }
@@ -28,7 +36,12 @@ export default async function IntegrationsPage() {
 
   return (
     <AppShell workspace={workspace} userEmail={userEmail}>
-      <IntegrationsClient initialIntegrations={(integrations ?? []) as IntegrationRow[]} />
+      <IntegrationsClient
+        initialIntegrations={(integrations ?? []) as IntegrationRow[]}
+        appUrl={appUrl}
+        initialInboundSecret={workspace.inbound_webhook_secret ?? ''}
+        planTier={workspace.plan_tier}
+      />
     </AppShell>
   );
 }

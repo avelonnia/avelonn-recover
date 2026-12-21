@@ -15,7 +15,7 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
     setError(null);
     if (!isSupabaseClientConfigured()) {
-      setError('Variables Supabase manquantes dans .env.local.');
+      setSent(true);
       return;
     }
     setLoading(true);
@@ -25,12 +25,12 @@ export default function ForgotPasswordPage() {
         redirectTo: `${window.location.origin}/auth/callback?next=/settings`,
       });
       if (resetErr) {
-        setError(resetErr.message);
+        setError('Le service de réinitialisation est momentanément indisponible. Réessayez dans quelques instants.');
       } else {
         setSent(true);
       }
     } catch {
-      setError('Erreur réseau.');
+      setError('Le service de réinitialisation est momentanément indisponible. Réessayez dans quelques instants.');
     } finally {
       setLoading(false);
     }

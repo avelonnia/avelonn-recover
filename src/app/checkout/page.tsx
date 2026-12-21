@@ -7,11 +7,12 @@ export const dynamic = 'force-dynamic';
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string; canceled?: string }>;
+  searchParams: Promise<{ plan?: string; interval?: string; canceled?: string }>;
 }) {
   const params = await searchParams;
   const rawPlan = (params.plan ?? 'SOLO').toUpperCase();
   const initialPlan: 'SOLO' | 'PRO' = rawPlan === 'PRO' ? 'PRO' : 'SOLO';
+  const initialInterval: 'month' | 'year' = params.interval === 'year' ? 'year' : 'month';
   const canceled = params.canceled === '1';
 
   const cookieStore = await cookies();
@@ -39,6 +40,7 @@ export default async function CheckoutPage({
   return (
     <CheckoutClient
       initialPlan={initialPlan}
+      initialInterval={initialInterval}
       isLoggedIn={isLoggedIn}
       isDemo={isDemo}
       userEmail={userEmail}

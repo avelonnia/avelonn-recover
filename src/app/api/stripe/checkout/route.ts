@@ -1,0 +1,100 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { getStripeClient } from '@/lib/stripe';
+import { getAppUrl } from '@/lib/app-url';
+import { PLAN_LIMITS } from '@/lib/plans';
+
+const checkoutSchema = z.object({
+  plan: z.enum(['solo', 'pro', 'SOLO', 'PRO']).default('SOLO'),
+  interval: z.enum(['month', 'year']).default('month'),
+  withTrial: z.boolean().default(true),
+});
+
+export async function POST(request: Request) {
+  const stripe = getStripeClient();
+  if (!stripe) {
+    return NextResponse.json({ error: 'STRIPE_NOT_CONFIGURED' }, { status: 501 });
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
+
+  let body: unknown = {};
+  try {
+    body = await request.json();
+  } catch {
+    body = {};
+  }
+
+  const parsed = checkoutSchema.safeParse(body);
+  const rawPlan = parsed.success ? parsed.data.plan.toUpperCase() : 'SOLO';
+  const plan: 'SOLO' | 'PRO' = rawPlan === 'PRO' ? 'PRO' : 'SOLO';
+  const interval = parsed.success ? parsed.data.interval : 'month';
+  const withTrial = parsed.success ? parsed.data.withTrial : true;
+
+  const { data: workspace } = await supabase
+    .from('workspaces')
+    .select('id, stripe_customer_id, reply_to_email, plan_tier')
+    .eq('owner_id', user.id)
+    .single();
+  if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+
+  const planDef = PLAN_LIMITS[plan];
+  const unitAmount =
+    interval === 'year'
+      ? planDef.annualTotalHtEur * 100
+      : planDef.monthlyHtEur * 100;
+
+  const appUrl = getAppUrl();
+
+  try {
+    const session = await stripe.checkout.sessions.create({
+      mode: 'subscription',
+      success_url: `${appUrl}/settings?billing=success&plan=${plan}`,
+      cancel_url: `${appUrl}/checkout?plan=${plan}&canceled=1`,
+      allow_promotion_codes: true,
+      billing_address_collection: 'auto',
+      automatic_tax: { enabled: false },
+      client_reference_id: workspace.id,
+      customer: workspace.stripe_customer_id || undefined,
+      customer_email: workspace.stripe_customer_id
+        ? undefined
+        : user.email || workspace.reply_to_email,
+      metadata: {
+        workspace_id: workspace.id,
+        plan_tier: plan,
+      },
+      subscription_data: {
+        metadata: {
+          workspace_id: workspace.id,
+          plan_tier: plan,
+        },
+        ...(withTrial && workspace.plan_tier === 'TRIAL' && !workspace.stripe_customer_id
+          ? { trial_period_days: 14 }
+          : {}),
+      },
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: 'eur',
+            unit_amount: unitAmount,
+            recurring: { interval },
+            product_data: {
+              name: `Avelonn Recover ${planDef.name} (${interval === 'year' ? 'Annuel -20 %' : 'Mensuel'})`,
+            },
+          },
+        },
+      ],
+    });
+
+    return NextResponse.json({ ok: true, url: session.url });
+  } catch (err) {
+    console.error('[stripe/checkout] failed', err instanceof Error ? err.message : 'unknown');
+    return NextResponse.json({ error: 'STRIPE_CHECKOUT_ERROR' }, { status: 502 });
+  }
+}

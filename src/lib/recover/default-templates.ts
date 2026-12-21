@@ -25,6 +25,14 @@ export interface DefaultRuleTemplate {
   sortOrder: number;
 }
 
+export const DEFAULT_CADENCE_BY_PLAYBOOK: Record<PlaybookType, number[]> = {
+  INVOICE_RECOVERY: [-3, 0, 7, 15, 30],
+  QUOTE_FOLLOWUP: [3, 7, 14],
+  OUTBOUND_LEAD: [3, 7, 14],
+  CALL_FOLLOWUP: [1, 5, 12],
+  CLIENT_REACTIVATION: [90, 180],
+};
+
 export const DEFAULT_REMINDER_TEMPLATES: DefaultRuleTemplate[] = [
   // --- 1. IMPAYÉS & ÉCHÉANCES ---
   {
@@ -43,18 +51,24 @@ export const DEFAULT_REMINDER_TEMPLATES: DefaultRuleTemplate[] = [
 
 Un petit mot rapide pour vous rappeler que la facture {{numero_doc}} ({{montant_du}}) arrive à échéance le {{echeance}}.
 
-Tout est bon de votre côté pour le règlement ? Si elle est déjà programmée, ne tenez pas compte de ce message.
+Tout est bon de votre côté pour le règlement\u00A0? Si le virement est déjà programmé, ne tenez pas compte de ce message.
 
 {{bloc_paiement}}
+
+Si vous avez déjà effectué ce règlement, merci de répondre simplement à ce message pour nous en informer.
+
 {{signature}}`,
     subjectEn: 'Reminder: invoice {{numero_doc}} due {{echeance}}',
     bodyEn: `{{salutation}}
 
 Just a quick heads-up that invoice {{numero_doc}} ({{montant_du}}) is due on {{echeance}}.
 
-Please disregard if payment is already scheduled.
+Please disregard if the transfer is already scheduled.
 
 {{bloc_paiement}}
+
+If you have already sent payment, simply reply to this email to let us know.
+
 {{signature}}`,
     sortOrder: 1,
   },
@@ -74,18 +88,24 @@ Please disregard if payment is already scheduled.
 
 La facture {{numero_doc}} d’un montant de {{montant_du}} arrive à échéance aujourd’hui ({{echeance}}).
 
-Vous trouverez ci-dessous les informations pour le virement / règlement. Merci de me prévenir dès qu’il est effectué ou si vous avez besoin d’un justificatif.
+Vous trouverez ci-dessous les informations pour le virement. Merci de me prévenir dès qu’il est effectué ou si vous avez besoin d’un justificatif.
 
 {{bloc_paiement}}
+
+Si vous avez déjà effectué ce règlement, merci de répondre simplement à ce message pour nous en informer.
+
 {{signature}}`,
     subjectEn: 'Due today — invoice {{numero_doc}}',
     bodyEn: `{{salutation}}
 
 Invoice {{numero_doc}} for {{montant_du}} is due today ({{echeance}}).
 
-Payment details are listed below. Please let me know once sent or if you need anything else from my side.
+Bank transfer details are listed below. Please let me know once sent or if you need anything else from my side.
 
 {{bloc_paiement}}
+
+If you have already sent payment, simply reply to this email to let us know.
+
 {{signature}}`,
     sortOrder: 2,
   },
@@ -105,9 +125,12 @@ Payment details are listed below. Please let me know once sent or if you need an
 
 Sauf erreur de ma part, la facture {{numero_doc}} ({{montant_du}}), échue le {{echeance}}, n’apparaît pas encore réglée.
 
-Avez-vous bien reçu la pièce ou y a-t-il un point bloquant côté comptabilité ?
+Avez-vous bien reçu la pièce ou y a-t-il un point bloquant côté comptabilité\u00A0?
 
 {{bloc_paiement}}
+
+Si vous avez déjà effectué ce règlement, merci de répondre simplement à ce message pour nous en informer.
+
 {{signature}}`,
     subjectEn: 'Following up on invoice {{numero_doc}} ({{jours_retard}} days overdue)',
     bodyEn: `{{salutation}}
@@ -117,6 +140,9 @@ It looks like invoice {{numero_doc}} ({{montant_du}}), due on {{echeance}}, is s
 Could you confirm if you have everything needed to process it?
 
 {{bloc_paiement}}
+
+If you have already sent payment, simply reply to this email to let us know.
+
 {{signature}}`,
     sortOrder: 3,
   },
@@ -139,7 +165,11 @@ Je reviens vers vous concernant la facture {{numero_doc}} ({{montant_du}}), dés
 Merci de me donner une date précise de règlement cette semaine.
 
 {{bloc_paiement}}
+
 {{mentions_retard}}
+
+Si vous avez déjà effectué ce règlement, merci de répondre simplement à ce message pour nous en informer.
+
 {{signature}}`,
     subjectEn: 'Second notice — overdue invoice {{numero_doc}}',
     bodyEn: `{{salutation}}
@@ -149,7 +179,11 @@ Invoice {{numero_doc}} ({{montant_du}}) is now {{jours_retard}} days past due.
 Please share an expected payment date this week so we can update our records.
 
 {{bloc_paiement}}
+
 {{mentions_retard}}
+
+If you have already sent payment, simply reply to this email to let us know.
+
 {{signature}}`,
     sortOrder: 4,
   },
@@ -169,10 +203,14 @@ Please share an expected payment date this week so we can update our records.
 
 Malgré mes précédents messages, la facture {{numero_doc}} ({{montant_du}}) demeure impayée après {{jours_retard}} jours de retard.
 
-Sans retour ou règlement sous 48 h ouvrées, je vous appellerai directement pour faire le point sur ce dossier avant toute procédure complémentaire.
+Sans retour ou règlement sous 48\u00A0h ouvrées, je vous appellerai directement pour faire le point sur ce dossier avant toute procédure complémentaire.
 
 {{bloc_paiement}}
+
 {{mentions_retard}}
+
+Si vous avez déjà effectué ce règlement, merci de répondre simplement à ce message pour nous en informer.
+
 {{signature}}`,
     subjectEn: 'Final reminder: invoice {{numero_doc}}',
     bodyEn: `{{salutation}}
@@ -182,7 +220,11 @@ Despite our earlier reminders, invoice {{numero_doc}} ({{montant_du}}) remains u
 If we don’t hear back within 2 business days, I’ll follow up directly by phone to resolve this before taking next steps.
 
 {{bloc_paiement}}
+
 {{mentions_retard}}
+
+If you have already sent payment, simply reply to this email to let us know.
+
 {{signature}}`,
     sortOrder: 5,
   },
@@ -199,12 +241,12 @@ If we don’t hear back within 2 business days, I’ll follow up directly by pho
     includePaymentInstructions: false,
     includeLateNotice: false,
     includeUnsubscribeLink: false,
-    subjectFr: 'Avez-vous eu le temps de voir le devis {{numero_doc}} ?',
+    subjectFr: 'Avez-vous eu le temps de voir le devis {{numero_doc}}\u00A0?',
     bodyFr: `{{salutation}}
 
 Je voulais m’assurer que le devis {{numero_doc}} ({{montant_du}}) vous était bien parvenu.
 
-Y a-t-il un point que vous souhaiteriez clarifier ou ajuster avant de vous décider ?
+Y a-t-il un point que vous souhaiteriez clarifier ou ajuster avant de vous décider\u00A0?
 
 {{signature}}`,
     subjectEn: 'Any questions on quote {{numero_doc}}?',
@@ -253,7 +295,7 @@ Checking back in on proposal {{numero_doc}}. If a quick 10-minute call would hel
     includePaymentInstructions: false,
     includeLateNotice: false,
     includeUnsubscribeLink: false,
-    subjectFr: 'Dois-je clôturer le devis {{numero_doc}} ?',
+    subjectFr: 'Dois-je clôturer le devis {{numero_doc}}\u00A0?',
     bodyFr: `{{salutation}}
 
 Sans retour sur le devis {{numero_doc}}, j’imagine que le projet est en pause ou décalé.
@@ -289,7 +331,7 @@ A one-line reply (“Later” or “Let’s move forward”) helps me know wheth
 
 Je remonte brièvement mon message précédent au cas où il serait passé entre deux urgences. {{derniere_note}}
 
-Est-ce un sujet d’actualité chez {{nom_entreprise}} en ce moment ?
+Est-ce un sujet d’actualité chez {{nom_entreprise}} en ce moment\u00A0?
 
 {{signature}}`,
     subjectEn: 'Re: quick note for {{nom_entreprise}}',
@@ -316,7 +358,7 @@ Is this on the radar for {{nom_entreprise}} right now?
     subjectFr: 'Une autre piste pour {{nom_entreprise}}',
     bodyFr: `{{salutation}}
 
-Pour rester concret, si le sujet n’est pas prioritaire ce mois-ci, je peux vous envoyer un exemple chiffré court en 3 lignes que vous garderez sous le coude. Ça vous dit ?
+Pour rester concret, si le sujet n’est pas prioritaire ce mois-ci, je peux vous envoyer un exemple chiffré court en 3 lignes que vous garderez sous le coude. Ça vous dit\u00A0?
 
 {{signature}}`,
     subjectEn: 'Short idea for {{nom_entreprise}}',
@@ -394,10 +436,10 @@ Let me know if everything looks accurate and how you’d like to proceed.
     includePaymentInstructions: false,
     includeLateNotice: false,
     includeUnsubscribeLink: true,
-    subjectFr: 'Des nouvelles suite à notre rendez-vous ?',
+    subjectFr: 'Des nouvelles suite à notre rendez-vous\u00A0?',
     bodyFr: `{{salutation}}
 
-Je fais un point rapide suite à notre discussion de la semaine dernière. Avez-vous pu avancer en interne ou avez-vous besoin d’un élément complémentaire de ma part ?
+Je fais un point rapide suite à notre discussion de la semaine dernière. Avez-vous pu avancer en interne ou avez-vous besoin d’un élément complémentaire de ma part\u00A0?
 
 {{signature}}`,
     subjectEn: 'Any update since our call?',
@@ -419,10 +461,10 @@ Checking in after last week’s conversation. Did you have a chance to review in
     includePaymentInstructions: false,
     includeLateNotice: false,
     includeUnsubscribeLink: true,
-    subjectFr: 'Toujours d’actualité pour {{nom_entreprise}} ?',
+    subjectFr: 'Toujours d’actualité pour {{nom_entreprise}}\u00A0?',
     bodyFr: `{{salutation}}
 
-Je n’ai pas eu de retour depuis notre échange. Préférez-vous qu’on décale ce point au mois prochain ou qu’on mette en pause pour le moment ?
+Je n’ai pas eu de retour depuis notre échange. Préférez-vous qu’on décale ce point au mois prochain ou qu’on mette en pause pour le moment\u00A0?
 
 {{signature}}`,
     subjectEn: 'Still a priority for {{nom_entreprise}}?',
@@ -446,7 +488,7 @@ Haven’t heard back since our call. Would you prefer to revisit next month or p
     includePaymentInstructions: false,
     includeLateNotice: false,
     includeUnsubscribeLink: true,
-    subjectFr: 'Comment avance {{nom_entreprise}} ?',
+    subjectFr: 'Comment avance {{nom_entreprise}}\u00A0?',
     bodyFr: `{{salutation}}
 
 Ça fait déjà un petit moment depuis notre dernière collaboration. J’espère que tout se passe bien chez {{nom_entreprise}}.
@@ -475,10 +517,10 @@ If anything comes up over the next few weeks, happy to help.
     includePaymentInstructions: false,
     includeLateNotice: false,
     includeUnsubscribeLink: true,
-    subjectFr: 'Un point rapide à 6 mois ?',
+    subjectFr: 'Un point rapide à 6 mois\u00A0?',
     bodyFr: `{{salutation}}
 
-Je prends brièvement de vos nouvelles chez {{nom_entreprise}}. Avez-vous des priorités prévues ce trimestre sur lesquelles un coup de main serait utile ?
+Je prends brièvement de vos nouvelles chez {{nom_entreprise}}. Avez-vous des priorités prévues ce trimestre sur lesquelles un coup de main serait utile\u00A0?
 
 {{signature}}`,
     subjectEn: 'Quick 6-month check-in',

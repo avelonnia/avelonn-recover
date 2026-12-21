@@ -50,4 +50,22 @@ describe('templates.ts', () => {
     const res = renderReminderEmail({ ...baseInput, balanceDueCents: 0 });
     expect(res).toEqual({ ok: false, reason: 'ZERO_BALANCE' });
   });
+
+  it('renders IBAN/BIC cleanly with paragraph spacing before signature and never injects Stripe payment links', () => {
+    const res = renderReminderEmail({
+      ...baseInput,
+      bodyTemplate: '{{salutation}}\n\n{{bloc_paiement}}\n{{signature}}',
+      bankAccountHolder: 'Atelier Avelonn',
+      bankIban: 'FR7630006000011234567890189',
+      bankBic: 'AGRIFRPP',
+      paymentInstructions: 'Indiquez la référence FA-2026-01.',
+      externalPaymentUrl: 'https://buy.stripe.com/test_demo_avelonn',
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.text).toContain('IBAN : FR76 3000 6000 0112 3456 7890 189');
+    expect(res.text).toContain('BIC : AGRIFRPP');
+    expect(res.text).toContain('Indiquez la référence FA-2026-01.\n\nCamille');
+    expect(res.text).not.toContain('buy.stripe.com');
+  });
 });

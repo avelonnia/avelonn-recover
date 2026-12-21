@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
 import { getServerEnv } from '@/lib/env';
+import { getAppUrl } from '@/lib/app-url';
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { todayInTimezoneISO } from '@/lib/billing/dates';
 import { evaluateSendGuards } from '@/lib/recover/guards';
@@ -17,17 +18,22 @@ const approveItemSchema = z.object({
   bodyOverride: z.string().trim().min(1).max(8000).optional(),
 });
 
-const requestSchema = z.object({
-  items: z.array(approveItemSchema).min(1).max(50),
-});
+const requestSchema = z.union([
+  z.object({
+    action: z.literal('DISCARD'),
+    logId: z.string().uuid(),
+  }),
+  z.object({
+    items: z.array(approveItemSchema).min(1).max(50),
+  }),
+]);
 
 export async function POST(request: Request) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
-
-  const rl = await checkRateLimit('approve-send', user.id, 60, '10 m');
-  if (!rl.allowed) return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429 });
 
   let body: unknown;
   try {
@@ -48,13 +54,29 @@ export async function POST(request: Request) {
     .single();
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
+  if ('action' in parsed.data && parsed.data.action === 'DISCARD') {
+    const admin = createSupabaseAdmin();
+    await admin
+      .from('reminder_logs')
+      .update({ status: 'CANCELLED', skip_reason: 'IGNORED_BY_USER' })
+      .eq('id', parsed.data.logId)
+      .eq('workspace_id', workspace.id)
+      .eq('status', 'DRAFT_REVIEW');
+    return NextResponse.json({ ok: true, discarded: true });
+  }
+
+  const rl = await checkRateLimit('approve-send', user.id, 60, '10 m');
+  if (!rl.allowed) return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429 });
+
   const env = getServerEnv();
+  const appUrl = getAppUrl();
   const admin = createSupabaseAdmin();
   const todayISO = todayInTimezoneISO(workspace.reminder_timezone);
 
   const results: Array<{ logId: string; status: 'SENT' | 'SKIPPED' | 'FAILED'; reason?: string }> = [];
+  const items = 'items' in parsed.data ? parsed.data.items : [];
 
-  for (const entry of parsed.data.items) {
+  for (const entry of items) {
     const { data: logRow } = await admin
       .from('reminder_logs')
       .select('*, receivables(*, contacts(*)), reminder_rules(*)')
@@ -119,7 +141,7 @@ export async function POST(request: Request) {
     const locale = (contact.locale === 'en' ? 'en' : 'fr') as 'fr' | 'en';
     const unsubNeeded = Boolean(playbook?.require_unsubscribe_footer || rule?.include_unsubscribe_link);
     const unsubUrl = unsubNeeded
-      ? `${env.NEXT_PUBLIC_APP_URL}/unsubscribe?t=${encodeURIComponent(signUnsubscribeToken(contact.id, env.UNSUBSCRIBE_SECRET))}`
+      ? `${appUrl}/unsubscribe?t=${encodeURIComponent(signUnsubscribeToken(contact.id, env.UNSUBSCRIBE_SECRET))}`
       : null;
 
     const subject = entry.subjectOverride ?? logRow.subject_rendered;
@@ -144,8 +166,10 @@ export async function POST(request: Request) {
       dueDateISO: rec.due_date,
       todayISO,
       contextNote: rec.context_note,
+      bankAccountHolder: workspace.bank_account_holder,
+      bankIban: workspace.bank_iban,
+      bankBic: workspace.bank_bic,
       paymentInstructions: workspace.payment_instructions,
-      externalPaymentUrl: rec.external_payment_url,
       lateNoticeFr: workspace.legal_late_notice_fr,
       lateNoticeEn: workspace.legal_late_notice_en,
       signatureText: workspace.signature_text,

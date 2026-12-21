@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getServerEnv } from '@/lib/env';
+import { getAppUrl } from '@/lib/app-url';
+import { PLAN_LIMITS, type PlanTier } from '@/lib/plans';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
 import { diffDaysISO, isWeekdayISO, todayInTimezoneISO } from '@/lib/billing/dates';
+import { isFrenchPublicHolidayISO, isWithinPauseRangeISO } from '@/lib/billing/holidays';
 import { evaluateSendGuards } from '@/lib/recover/guards';
 import { renderReminderEmail } from '@/lib/recover/templates';
 import { signUnsubscribeToken, timingSafeEqualStr } from '@/lib/security/tokens';
@@ -17,6 +20,7 @@ export async function GET(request: Request) {
   }
 
   const admin = createSupabaseAdmin();
+  const appUrl = getAppUrl();
   const summary = { overdueMarked: 0, draftsCreated: 0, emailsSent: 0, skipped: 0, escalated: 0, failed: 0 };
 
   const { data: workspaces } = await admin
@@ -27,6 +31,8 @@ export async function GET(request: Request) {
   for (const ws of workspaces ?? []) {
     const todayISO = todayInTimezoneISO(ws.reminder_timezone);
     if (ws.reminder_weekdays_only && !isWeekdayISO(todayISO)) continue;
+    if (ws.exclude_french_holidays && isFrenchPublicHolidayISO(todayISO)) continue;
+    if (isWithinPauseRangeISO(todayISO, ws.holiday_pause_start, ws.holiday_pause_end)) continue;
 
     // 1. Basculer les factures échues en OVERDUE
     const { data: newlyOverdue } = await admin
@@ -38,6 +44,8 @@ export async function GET(request: Request) {
       .lt('due_date', todayISO)
       .select('id');
     summary.overdueMarked += newlyOverdue?.length ?? 0;
+
+    const planLimits = PLAN_LIMITS[(ws.plan_tier as PlanTier) ?? 'TRIAL'] ?? PLAN_LIMITS.TRIAL;
 
     // 2. Charger playbooks, règles et compteurs du jour
     const { data: playbooks } = await admin
@@ -65,8 +73,10 @@ export async function GET(request: Request) {
       rules.filter((r) => Boolean(r.playbook_id)).map((r) => [r.id, r.playbook_id])
     );
     const sentCountByPlaybook = new Map<string, number>();
+    let totalSentTodayInWorkspace = 0;
     for (const log of todayLogs ?? []) {
       if (log.trigger_type === 'AUTO' && log.rule_id && ['SENT', 'DELIVERED', 'OPENED'].includes(log.status)) {
+        totalSentTodayInWorkspace += 1;
         const pbId = ruleToPlaybook.get(log.rule_id);
         if (pbId) sentCountByPlaybook.set(pbId, (sentCountByPlaybook.get(pbId) ?? 0) + 1);
       }
@@ -80,6 +90,8 @@ export async function GET(request: Request) {
       .eq('reminders_paused', false);
 
     for (const rec of receivables ?? []) {
+      if (totalSentTodayInWorkspace >= planLimits.dailySendCapTotal) break;
+
       const contact = Array.isArray(rec.contacts) ? rec.contacts[0] : rec.contacts;
       const playbook = playbooks.find((p) => p.id === rec.playbook_id);
       if (!playbook || !contact) continue;
@@ -113,8 +125,11 @@ export async function GET(request: Request) {
       const targetRule = eligibleRules[0];
       if (!targetRule || usedCycles.has(targetRule.cycle_key)) continue;
 
-      const effectiveMode = (rec.automation_mode_override ??
+      let effectiveMode = (rec.automation_mode_override ??
         (contact.is_vip_manual_only ? 'MANUAL' : playbook.automation_mode)) as 'MANUAL' | 'COPILOT' | 'AUTO';
+      if (effectiveMode === 'AUTO' && !planLimits.autoModeEnabled) {
+        effectiveMode = 'COPILOT';
+      }
 
       const guard = evaluateSendGuards({
         workspaceRemindersEnabled: ws.reminders_global_enabled,
@@ -161,7 +176,7 @@ export async function GET(request: Request) {
       const locale = (contact.locale === 'en' ? 'en' : 'fr') as 'fr' | 'en';
       const unsubNeeded = Boolean(playbook.require_unsubscribe_footer || targetRule.include_unsubscribe_link);
       const unsubUrl = unsubNeeded
-        ? `${env.NEXT_PUBLIC_APP_URL}/unsubscribe?t=${encodeURIComponent(signUnsubscribeToken(contact.id, env.UNSUBSCRIBE_SECRET))}`
+        ? `${appUrl}/unsubscribe?t=${encodeURIComponent(signUnsubscribeToken(contact.id, env.UNSUBSCRIBE_SECRET))}`
         : null;
 
       const rendered = renderReminderEmail({
@@ -183,8 +198,10 @@ export async function GET(request: Request) {
         dueDateISO: rec.due_date,
         todayISO,
         contextNote: rec.context_note,
+        bankAccountHolder: ws.bank_account_holder,
+        bankIban: ws.bank_iban,
+        bankBic: ws.bank_bic,
         paymentInstructions: ws.payment_instructions,
-        externalPaymentUrl: rec.external_payment_url,
         lateNoticeFr: ws.legal_late_notice_fr,
         lateNoticeEn: ws.legal_late_notice_en,
         signatureText: ws.signature_text,
@@ -297,6 +314,7 @@ export async function GET(request: Request) {
         .eq('id', rec.id);
 
       sentCountByPlaybook.set(playbook.id, (sentCountByPlaybook.get(playbook.id) ?? 0) + 1);
+      totalSentTodayInWorkspace += 1;
       summary.emailsSent += 1;
     }
   }

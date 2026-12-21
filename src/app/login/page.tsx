@@ -25,7 +25,7 @@ export default function LoginPage() {
     } catch {
       // Fallback to query param activation below
     }
-    toast.success('Accès essai 14 jours activé !');
+    toast.success('Accès essai 14\u00A0jours activé\u00A0!');
     router.push('/dashboard?demo=1');
     router.refresh();
   };
@@ -42,13 +42,13 @@ export default function LoginPage() {
       const supabase = createClient();
       const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password });
       if (signInErr) {
-        setError(signInErr.message);
+        setError('Identifiants invalides ou service de connexion momentanément indisponible.');
         return;
       }
       router.push('/dashboard');
       router.refresh();
     } catch {
-      setError('Erreur réseau lors de la connexion.');
+      setError('Le service de connexion est momentanément indisponible. Réessayez dans quelques instants.');
     } finally {
       setLoading(false);
     }
@@ -74,13 +74,13 @@ export default function LoginPage() {
             <span className="text-base font-bold text-text-primary">Avelonn Recover</span>
           </Link>
           <span className="rounded-full bg-avelonn-violet-soft px-2.5 py-1 text-xs font-bold text-avelonn-violet">
-            Essai 14 j offert
+            Essai 14\u00A0j offert
           </span>
         </div>
 
         <h1 className="mt-5 text-2xl font-bold text-text-primary">Connexion</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Accédez à votre cockpit ou testez librement l’essai gratuit de 14 jours.
+          Accédez à votre cockpit ou testez librement l’essai gratuit de 14\u00A0jours.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -101,7 +101,7 @@ export default function LoginPage() {
             <div className="mb-1.5 flex items-center justify-between">
               <label className="text-xs font-semibold text-text-secondary">Mot de passe</label>
               <Link href="/forgot-password" className="text-xs font-medium text-avelonn-violet hover:underline">
-                Oublié ?
+                Oublié\u00A0?
               </Link>
             </div>
             <input
@@ -148,7 +148,7 @@ export default function LoginPage() {
 
         <div className="mt-5 flex items-center justify-between text-xs text-text-secondary">
           <span>
-            Nouveau ?{' '}
+            Nouveau\u00A0?{' '}
             <Link href="/signup" className="font-semibold text-avelonn-violet hover:underline">
               Créer un espace
             </Link>

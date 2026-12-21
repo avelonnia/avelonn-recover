@@ -65,7 +65,7 @@ export function AppShell({ workspace, userEmail, isDemo = false, children }: App
   const secondaryItems = [
     {
       href: '/quick-docs',
-      label: locale === 'fr' ? 'Documents rapides' : 'Quick docs',
+      label: locale === 'fr' ? 'Devis & Factures' : 'Quotes & Invoices',
       icon: FileText,
     },
     {
@@ -180,13 +180,13 @@ export function AppShell({ workspace, userEmail, isDemo = false, children }: App
         {(workspace.plan_tier === 'TRIAL' || isDemo) && (
           <div className="rounded-2xl border border-avelonn-violet/25 bg-avelonn-violet-soft/60 p-3">
             <div className="flex items-center justify-between text-xs font-bold text-avelonn-violet-deep">
-              <span>{isDemo ? 'Mode Essai Libre' : 'Essai gratuit · 14 j'}</span>
+              <span>{isDemo ? 'Mode Essai Libre' : 'Essai gratuit · 14\u00A0j'}</span>
               <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-avelonn-violet">
-                TRIAL
+                Essai
               </span>
             </div>
             <p className="mt-1 text-[11px] leading-snug text-text-secondary">
-              Passez à Solo (29 €/mois) ou Pro (79 €/mois) pour l’envoi illimité.
+              Débloquez l’envoi automatique et les quotas étendus.
             </p>
             <Link
               href="/checkout?plan=SOLO"
@@ -194,7 +194,7 @@ export function AppShell({ workspace, userEmail, isDemo = false, children }: App
               className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-full bg-avelonn-ink px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-avelonn-violet"
             >
               <CreditCard className="h-3.5 w-3.5" />
-              Passer à Solo / Pro
+              Comparer les offres
             </Link>
           </div>
         )}
