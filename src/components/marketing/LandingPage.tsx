@@ -262,7 +262,7 @@ export function LandingPage() {
                 <div className="mb-3 flex items-center justify-between text-xs font-semibold text-text-secondary">
                   <span>{t.demoTitle}</span>
                   <span className="rounded-full bg-status-paid-bg px-2.5 py-0.5 text-status-paid">
-                    Co-pilote
+                    {locale === 'fr' ? 'Co-pilote' : 'Copilot'}
                   </span>
                 </div>
                 <div className="space-y-3">
@@ -410,7 +410,7 @@ export function LandingPage() {
             <h2 className="text-2xl font-bold text-text-primary">{t.compatTitle}</h2>
             <p className="mx-auto mt-2 max-w-2xl text-sm text-text-secondary">{t.compatSub}</p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              {['Tiime', 'Pennylane', 'Freebe', 'Indy', 'QuickBooks', 'Stripe', 'Transfert BCC', 'CSV / PDF'].map((tool) => (
+              {['Tiime', 'Pennylane', 'Freebe', 'Indy', 'QuickBooks', 'Stripe', locale === 'fr' ? 'Transfert BCC' : 'BCC Forwarding', 'CSV / PDF'].map((tool) => (
                 <span
                   key={tool}
                   className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface-frame px-4 py-2 text-xs font-semibold text-text-primary"
@@ -441,7 +441,7 @@ export function LandingPage() {
                     <h3 className="text-lg font-bold text-text-primary">{plan.name}</h3>
                     {plan.highlight && (
                       <span className="rounded-full bg-avelonn-violet-soft px-2.5 py-0.5 text-xs font-semibold text-avelonn-violet">
-                        Populaire
+                        {locale === 'fr' ? 'Populaire' : 'Popular'}
                       </span>
                     )}
                   </div>
@@ -486,7 +486,7 @@ export function LandingPage() {
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3.5 w-3.5" />
-              RGPD / RFC 8058
+              {locale === 'fr' ? 'RGPD / RFC 8058' : 'GDPR / RFC 8058'}
             </span>
             <Link href="/login" className="font-semibold text-text-primary hover:underline">
               {t.login}
