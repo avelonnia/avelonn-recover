@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --color-avelonn-violet: #5B46F6;
+  --color-avelonn-violet-deep: #4332C8;
+  --color-avelonn-violet-soft: #EFEBFD;
+  --color-avelonn-ink: #111318;
+  --color-avelonn-amber: #F59E0B;
+  --color-avelonn-amber-soft: #FEF3C7;
+
+  --color-surface-frame: #F4F5F9;
+  --color-surface-card: #FFFFFF;
+  --color-surface-hover: #F7F8FC;
+  --color-border-subtle: #E6E8F0;
+  --color-text-primary: #141720;
+  --color-text-secondary: #5C6475;
+
+  --color-status-paid: #047857;
+  --color-status-paid-bg: #ECFDF5;
+  --color-status-overdue: #B91C1C;
+  --color-status-overdue-bg: #FEF2F2;
+  --color-status-info: #1D4ED8;
+  --color-status-info-bg: #EFF6FF;
+  --color-status-warn: #B45309;
+  --color-status-warn-bg: #FFFBEB;
+  --color-status-draft: #374151;
+  --color-status-draft-bg: #F3F4F6;
+
+  --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+}
+
+body {
+  background-color: var(--color-surface-frame);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+@keyframes scanline {
+  0% { transform: translateY(-100%); opacity: 0; }
+  15%, 85% { opacity: 1; }
+  100% { transform: translateY(380%); opacity: 0; }
+}
+.animate-scanline { animation: scanline 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-scanline, .animate-pulse, .animate-bounce { animation: none !important; }
+}

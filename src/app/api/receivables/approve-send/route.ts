@@ -1,0 +1,210 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { getServerEnv } from '@/lib/env';
+import { checkRateLimit } from '@/lib/security/rate-limit';
+import { todayInTimezoneISO } from '@/lib/billing/dates';
+import { evaluateSendGuards } from '@/lib/recover/guards';
+import { renderReminderEmail } from '@/lib/recover/templates';
+import { signUnsubscribeToken } from '@/lib/security/tokens';
+import { sendViaResend } from '@/lib/recover/resend-sender';
+import type { PlaybookType } from '@/lib/recover/default-templates';
+
+const approveItemSchema = z.object({
+  logId: z.string().uuid(),
+  subjectOverride: z.string().trim().min(1).max(240).optional(),
+  bodyOverride: z.string().trim().min(1).max(8000).optional(),
+});
+
+const requestSchema = z.object({
+  items: z.array(approveItemSchema).min(1).max(50),
+});
+
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
+
+  const rl = await checkRateLimit('approve-send', user.id, 60, '10 m');
+  if (!rl.allowed) return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429 });
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 });
+  }
+
+  const parsed = requestSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
+  }
+
+  const { data: workspace } = await supabase
+    .from('workspaces')
+    .select('*')
+    .eq('owner_id', user.id)
+    .single();
+  if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+
+  const env = getServerEnv();
+  const admin = createSupabaseAdmin();
+  const todayISO = todayInTimezoneISO(workspace.reminder_timezone);
+
+  const results: Array<{ logId: string; status: 'SENT' | 'SKIPPED' | 'FAILED'; reason?: string }> = [];
+
+  for (const entry of parsed.data.items) {
+    const { data: logRow } = await admin
+      .from('reminder_logs')
+      .select('*, receivables(*, contacts(*)), reminder_rules(*)')
+      .eq('id', entry.logId)
+      .eq('workspace_id', workspace.id)
+      .eq('status', 'DRAFT_REVIEW')
+      .maybeSingle();
+
+    if (!logRow || !logRow.receivables) {
+      results.push({ logId: entry.logId, status: 'SKIPPED', reason: 'NOT_FOUND_OR_NOT_DRAFT' });
+      continue;
+    }
+
+    const rec = Array.isArray(logRow.receivables) ? logRow.receivables[0] : logRow.receivables;
+    const contact = rec.contacts ? (Array.isArray(rec.contacts) ? rec.contacts[0] : rec.contacts) : null;
+    const rule = logRow.reminder_rules ? (Array.isArray(logRow.reminder_rules) ? logRow.reminder_rules[0] : logRow.reminder_rules) : null;
+
+    if (!contact) {
+      results.push({ logId: entry.logId, status: 'SKIPPED', reason: 'CONTACT_MISSING' });
+      continue;
+    }
+
+    const { data: playbook } = await admin
+      .from('playbooks')
+      .select('*')
+      .eq('id', rec.playbook_id)
+      .maybeSingle();
+
+    const guard = evaluateSendGuards({
+      workspaceRemindersEnabled: workspace.reminders_global_enabled,
+      playbookEnabled: playbook?.is_enabled ?? true,
+      playbookType: (playbook?.playbook_type ?? 'INVOICE_RECOVERY') as PlaybookType,
+      effectiveMode: 'COPILOT',
+      contactRemindersEnabled: contact.reminders_enabled,
+      contactEmail: contact.email_primary,
+      contactEmailBounced: contact.email_bounced,
+      contactUnsubscribedMarketing: contact.unsubscribed_marketing,
+      contactVipManualOnly: contact.is_vip_manual_only,
+      docType: rec.doc_type,
+      status: rec.status,
+      balanceDueCents: rec.balance_due_cents,
+      remindersPaused: rec.reminders_paused,
+      snoozedUntilISO: rec.snoozed_until,
+      todayISO,
+      alreadyLoggedCycleKey: false,
+      sentTodayInPlaybook: 0,
+      dailySendCap: playbook?.daily_send_cap ?? 50,
+      attemptsAlreadySent: 0,
+      maxAttempts: playbook?.max_attempts ?? 5,
+      isManualSendAction: true,
+    });
+
+    if (!guard.ok) {
+      await admin
+        .from('reminder_logs')
+        .update({ status: 'SKIPPED', skip_reason: guard.reason })
+        .eq('id', logRow.id);
+      results.push({ logId: entry.logId, status: 'SKIPPED', reason: guard.reason });
+      continue;
+    }
+
+    const locale = (contact.locale === 'en' ? 'en' : 'fr') as 'fr' | 'en';
+    const unsubNeeded = Boolean(playbook?.require_unsubscribe_footer || rule?.include_unsubscribe_link);
+    const unsubUrl = unsubNeeded
+      ? `${env.NEXT_PUBLIC_APP_URL}/unsubscribe?t=${encodeURIComponent(signUnsubscribeToken(contact.id, env.UNSUBSCRIBE_SECRET))}`
+      : null;
+
+    const subject = entry.subjectOverride ?? logRow.subject_rendered;
+    const bodyText = entry.bodyOverride ?? logRow.body_rendered ?? '';
+
+    const rendered = renderReminderEmail({
+      locale,
+      docType: rec.doc_type,
+      formatMode: rule?.format_mode ?? 'PLAIN',
+      subjectTemplate: subject,
+      bodyTemplate: bodyText,
+      fallbackGreetingFr: rule?.fallback_greeting_fr ?? 'Bonjour,',
+      fallbackGreetingEn: rule?.fallback_greeting_en ?? 'Hello,',
+      includePaymentInstructions: false,
+      includeLateNotice: false,
+      includeUnsubscribeLink: Boolean(unsubNeeded && entry.bodyOverride),
+      contactFirstName: contact.first_name,
+      contactCompanyName: contact.display_name,
+      docNumber: rec.doc_number,
+      balanceDueCents: rec.balance_due_cents,
+      currency: rec.currency,
+      dueDateISO: rec.due_date,
+      todayISO,
+      contextNote: rec.context_note,
+      paymentInstructions: workspace.payment_instructions,
+      externalPaymentUrl: rec.external_payment_url,
+      lateNoticeFr: workspace.legal_late_notice_fr,
+      lateNoticeEn: workspace.legal_late_notice_en,
+      signatureText: workspace.signature_text,
+      unsubscribeUrl: unsubUrl,
+    });
+
+    if (!rendered.ok) {
+      results.push({ logId: entry.logId, status: 'SKIPPED', reason: rendered.reason });
+      continue;
+    }
+
+    const senderLabel = rule?.sender_name_override || workspace.sender_name || workspace.company_name;
+    const replyTo = rule?.reply_to_override || workspace.reply_to_email;
+    const ccList = [...new Set([...(logRow.cc_emails ?? []), ...(contact.email_cc ?? [])])];
+    const bccList = [...new Set([...(logRow.bcc_emails ?? [])])];
+
+    const sendRes = await sendViaResend({
+      senderLabel,
+      replyTo,
+      to: [contact.email_primary],
+      cc: ccList,
+      bcc: bccList,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
+      idempotencyKey: `approve:${logRow.id}`,
+      unsubscribeUrl: unsubUrl,
+    });
+
+    const nowIso = new Date().toISOString();
+    if (!sendRes.ok) {
+      await admin
+        .from('reminder_logs')
+        .update({ status: 'FAILED', error_message: `RESEND_${sendRes.status}` })
+        .eq('id', logRow.id);
+      results.push({ logId: entry.logId, status: 'FAILED', reason: `RESEND_${sendRes.status}` });
+      continue;
+    }
+
+    await admin
+      .from('reminder_logs')
+      .update({
+        subject_rendered: rendered.subject,
+        body_rendered: rendered.text,
+        resend_message_id: sendRes.id,
+        status: 'SENT',
+        approved_at: nowIso,
+        approved_by: user.id,
+        sent_at: nowIso,
+      })
+      .eq('id', logRow.id);
+
+    await admin
+      .from('receivables')
+      .update({ last_contacted_at: nowIso })
+      .eq('id', rec.id);
+
+    results.push({ logId: entry.logId, status: 'SENT' });
+  }
+
+  return NextResponse.json({ ok: true, results });
+}

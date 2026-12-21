@@ -1,0 +1,471 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { Send, Save, Loader2, Eye } from 'lucide-react';
+import { toast } from 'sonner';
+import { formatPlaybookLabel } from '@/lib/i18n';
+import { renderReminderEmail } from '@/lib/recover/templates';
+import type { PlaybookRow, ReminderRuleRow, WorkspaceRow } from '@/lib/types';
+import type { DashboardReceivable } from '@/components/dashboard/DashboardClient';
+import type { DocType } from '@/lib/recover/default-templates';
+
+const DYNAMIC_VARS = [
+  '{{salutation}}',
+  '{{prenom}}',
+  '{{nom_entreprise}}',
+  '{{numero_doc}}',
+  '{{montant_du}}',
+  '{{echeance}}',
+  '{{jours_retard}}',
+  '{{derniere_note}}',
+  '{{bloc_paiement}}',
+  '{{mentions_retard}}',
+  '{{signature}}',
+];
+
+interface ScenariosClientProps {
+  workspace: WorkspaceRow;
+  todayISO: string;
+  playbooks: PlaybookRow[];
+  initialRules: ReminderRuleRow[];
+  sampleReceivables: DashboardReceivable[];
+}
+
+export function ScenariosClient({
+  workspace,
+  todayISO,
+  playbooks,
+  initialRules,
+  sampleReceivables,
+}: ScenariosClientProps) {
+  const [rules, setRules] = useState<ReminderRuleRow[]>(initialRules);
+  const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>(playbooks[0]?.id ?? '');
+  const [editLocale, setEditLocale] = useState<'fr' | 'en'>('fr');
+  const [previewRecId, setPreviewRecId] = useState<string>(sampleReceivables[0]?.id ?? '');
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+
+  const playbookRules = useMemo(
+    () =>
+      rules
+        .filter((r) => r.playbook_id === selectedPlaybookId)
+        .sort((a, b) => a.sort_order - b.sort_order),
+    [rules, selectedPlaybookId]
+  );
+
+  const [selectedRuleId, setSelectedRuleId] = useState<string>(
+    () => initialRules.find((r) => r.playbook_id === playbooks[0]?.id)?.id ?? initialRules[0]?.id ?? ''
+  );
+
+  const activeRule = useMemo(
+    () => playbookRules.find((r) => r.id === selectedRuleId) ?? playbookRules[0] ?? null,
+    [playbookRules, selectedRuleId]
+  );
+
+  const updateRuleLocal = (patch: Partial<ReminderRuleRow>) => {
+    if (!activeRule) return;
+    setRules((prev) => prev.map((r) => (r.id === activeRule.id ? { ...r, ...patch } : r)));
+  };
+
+  const appendVar = (token: string) => {
+    if (!activeRule) return;
+    if (editLocale === 'fr') {
+      updateRuleLocal({ body_fr: `${activeRule.body_fr}\n${token}` });
+    } else {
+      updateRuleLocal({ body_en: `${activeRule.body_en}\n${token}` });
+    }
+  };
+
+  const previewResult = useMemo(() => {
+    if (!activeRule) return null;
+    const sample = sampleReceivables.find((r) => r.id === previewRecId);
+    return renderReminderEmail({
+      locale: editLocale,
+      docType: activeRule.doc_type as DocType,
+      formatMode: activeRule.format_mode,
+      subjectTemplate: editLocale === 'fr' ? activeRule.subject_fr : activeRule.subject_en,
+      bodyTemplate: editLocale === 'fr' ? activeRule.body_fr : activeRule.body_en,
+      fallbackGreetingFr: activeRule.fallback_greeting_fr,
+      fallbackGreetingEn: activeRule.fallback_greeting_en,
+      includePaymentInstructions: activeRule.include_payment_instructions,
+      includeLateNotice: activeRule.include_late_notice,
+      includeUnsubscribeLink: activeRule.include_unsubscribe_link,
+      contactFirstName: sample?.contact?.first_name ?? 'Camille',
+      contactCompanyName: sample?.contact?.display_name ?? 'Studio Lumière',
+      docNumber: sample?.doc_number ?? 'FA-2026-0042',
+      balanceDueCents: sample ? Math.max(100, sample.balance_due_cents) : 148000,
+      currency: sample?.currency ?? workspace.reporting_currency,
+      dueDateISO: sample?.due_date ?? todayISO,
+      todayISO,
+      contextNote: sample?.context_note ?? 'Validation de la maquette en visio.',
+      paymentInstructions: workspace.payment_instructions,
+      externalPaymentUrl: sample?.external_payment_url ?? null,
+      lateNoticeFr: workspace.legal_late_notice_fr,
+      lateNoticeEn: workspace.legal_late_notice_en,
+      signatureText: workspace.signature_text,
+      unsubscribeUrl: activeRule.include_unsubscribe_link ? 'https://app.avelonn.com/unsubscribe?t=demo' : null,
+    });
+  }, [activeRule, editLocale, previewRecId, sampleReceivables, todayISO, workspace]);
+
+  const handleSave = async () => {
+    if (!activeRule) return;
+    setSaving(true);
+    try {
+      const res = await fetch('/api/scenarios', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: activeRule.id,
+          name: activeRule.name,
+          offset_days: Number(activeRule.offset_days),
+          format_mode: activeRule.format_mode,
+          sender_name_override: activeRule.sender_name_override || null,
+          reply_to_override: activeRule.reply_to_override || null,
+          cc_emails: activeRule.cc_emails,
+          bcc_emails: activeRule.bcc_emails,
+          include_payment_instructions: activeRule.include_payment_instructions,
+          include_late_notice: activeRule.include_late_notice,
+          include_unsubscribe_link: activeRule.include_unsubscribe_link,
+          fallback_greeting_fr: activeRule.fallback_greeting_fr,
+          fallback_greeting_en: activeRule.fallback_greeting_en,
+          subject_fr: activeRule.subject_fr,
+          body_fr: activeRule.body_fr,
+          subject_en: activeRule.subject_en,
+          body_en: activeRule.body_en,
+          is_active: activeRule.is_active,
+        }),
+      });
+      if (!res.ok) {
+        toast.error('Erreur lors de la sauvegarde du scénario.');
+        return;
+      }
+      toast.success('Scénario enregistré !');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSendTest = async () => {
+    if (!activeRule) return;
+    setTesting(true);
+    try {
+      const res = await fetch('/api/scenarios/test-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ruleId: activeRule.id,
+          locale: editLocale,
+          receivableId: previewRecId || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || 'Échec de l’envoi test.');
+        return;
+      }
+      toast.success(`Mail test envoyé à ${json.sentTo} !`);
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-text-primary">Scénarios &amp; templates emails</h1>
+        <p className="mt-1 text-sm text-text-secondary">
+          Personnalisez vos messages FR/EN par Playbook et testez le rendu sur un vrai dossier.
+        </p>
+      </div>
+
+      {/* Playbook pills */}
+      <div className="flex flex-wrap gap-2">
+        {playbooks.map((pb) => {
+          const active = pb.id === selectedPlaybookId;
+          return (
+            <button
+              key={pb.id}
+              type="button"
+              onClick={() => {
+                setSelectedPlaybookId(pb.id);
+                const first = rules.find((r) => r.playbook_id === pb.id);
+                if (first) setSelectedRuleId(first.id);
+              }}
+              className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                active
+                  ? 'bg-avelonn-ink text-white'
+                  : 'border border-border-subtle bg-surface-card text-text-secondary hover:bg-surface-hover'
+              }`}
+            >
+              {formatPlaybookLabel(pb.playbook_type, 'fr')}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Step selector */}
+      <div className="flex flex-wrap gap-2">
+        {playbookRules.map((rule) => (
+          <button
+            key={rule.id}
+            type="button"
+            onClick={() => setSelectedRuleId(rule.id)}
+            className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+              activeRule?.id === rule.id
+                ? 'border-avelonn-violet bg-avelonn-violet-soft text-avelonn-violet'
+                : 'border-border-subtle bg-surface-card text-text-secondary hover:bg-surface-hover'
+            }`}
+          >
+            {rule.name} ({rule.offset_days >= 0 ? `J+${rule.offset_days}` : `J${rule.offset_days}`})
+          </button>
+        ))}
+      </div>
+
+      {activeRule && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Editor */}
+          <div className="space-y-4 rounded-3xl border border-border-subtle bg-surface-card p-6 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex gap-1.5 rounded-xl bg-surface-frame p-1">
+                {(['fr', 'en'] as const).map((loc) => (
+                  <button
+                    key={loc}
+                    type="button"
+                    onClick={() => setEditLocale(loc)}
+                    className={`rounded-lg px-3 py-1 text-xs font-bold ${
+                      editLocale === loc ? 'bg-white text-text-primary shadow-xs' : 'text-text-secondary'
+                    }`}
+                  >
+                    {loc.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+              <select
+                value={activeRule.format_mode}
+                onChange={(e) => updateRuleLocal({ format_mode: e.target.value as 'PLAIN' | 'STYLED' })}
+                className="rounded-xl border border-border-subtle bg-surface-frame px-3 py-1.5 text-xs font-semibold"
+              >
+                <option value="PLAIN">Texte sobre (PLAIN)</option>
+                <option value="STYLED">Carte stylée (STYLED)</option>
+              </select>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                  Nom d’expéditeur (optionnel)
+                </label>
+                <input
+                  value={activeRule.sender_name_override ?? ''}
+                  onChange={(e) => updateRuleLocal({ sender_name_override: e.target.value || null })}
+                  placeholder={workspace.sender_name || workspace.company_name}
+                  className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                  Reply-To (optionnel)
+                </label>
+                <input
+                  type="email"
+                  value={activeRule.reply_to_override ?? ''}
+                  onChange={(e) => updateRuleLocal({ reply_to_override: e.target.value || null })}
+                  placeholder={workspace.reply_to_email}
+                  className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                  CC (séparés par virgule)
+                </label>
+                <input
+                  value={activeRule.cc_emails.join(', ')}
+                  onChange={(e) =>
+                    updateRuleLocal({
+                      cc_emails: e.target.value
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                  placeholder="compta@..."
+                  className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                  BCC (séparés par virgule)
+                </label>
+                <input
+                  value={activeRule.bcc_emails.join(', ')}
+                  onChange={(e) =>
+                    updateRuleLocal({
+                      bcc_emails: e.target.value
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                  placeholder="archive@..."
+                  className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-4 text-xs">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={activeRule.include_payment_instructions}
+                  onChange={(e) => updateRuleLocal({ include_payment_instructions: e.target.checked })}
+                  className="accent-avelonn-violet"
+                />
+                IBAN / ACH / Paiement
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={activeRule.include_late_notice}
+                  onChange={(e) => updateRuleLocal({ include_late_notice: e.target.checked })}
+                  className="accent-avelonn-violet"
+                />
+                Mentions retard FR/UE/US
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={activeRule.include_unsubscribe_link}
+                  onChange={(e) => updateRuleLocal({ include_unsubscribe_link: e.target.checked })}
+                  className="accent-avelonn-violet"
+                />
+                Lien désinscription
+              </label>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                Salutation de repli si prénom absent ({editLocale.toUpperCase()})
+              </label>
+              <input
+                value={editLocale === 'fr' ? activeRule.fallback_greeting_fr : activeRule.fallback_greeting_en}
+                onChange={(e) =>
+                  updateRuleLocal(
+                    editLocale === 'fr'
+                      ? { fallback_greeting_fr: e.target.value }
+                      : { fallback_greeting_en: e.target.value }
+                  )
+                }
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                Objet ({editLocale.toUpperCase()})
+              </label>
+              <input
+                value={editLocale === 'fr' ? activeRule.subject_fr : activeRule.subject_en}
+                onChange={(e) =>
+                  updateRuleLocal(
+                    editLocale === 'fr' ? { subject_fr: e.target.value } : { subject_en: e.target.value }
+                  )
+                }
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label className="text-xs font-semibold text-text-secondary">
+                  Corps du message ({editLocale.toUpperCase()})
+                </label>
+              </div>
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {DYNAMIC_VARS.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => appendVar(v)}
+                    className="rounded-full border border-border-subtle bg-surface-frame px-2.5 py-0.5 font-mono text-xs text-avelonn-violet hover:bg-avelonn-violet-soft"
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                rows={10}
+                value={editLocale === 'fr' ? activeRule.body_fr : activeRule.body_en}
+                onChange={(e) =>
+                  updateRuleLocal(
+                    editLocale === 'fr' ? { body_fr: e.target.value } : { body_en: e.target.value }
+                  )
+                }
+                className="w-full rounded-xl border border-border-subtle bg-surface-frame p-3 text-sm leading-relaxed"
+              />
+            </div>
+
+            <div className="flex flex-wrap justify-between gap-3 pt-2">
+              <button
+                type="button"
+                disabled={testing}
+                onClick={handleSendTest}
+                className="inline-flex items-center gap-2 rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+              >
+                {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                M’envoyer un mail test
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSave}
+                className="inline-flex items-center gap-2 rounded-full bg-avelonn-ink px-5 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet disabled:opacity-60"
+              >
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                Enregistrer ce modèle
+              </button>
+            </div>
+          </div>
+
+          {/* Live Preview */}
+          <div className="space-y-4 rounded-3xl border border-border-subtle bg-surface-card p-6 lg:col-span-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-text-primary">
+                <Eye className="h-4 w-4 text-avelonn-violet" />
+                Aperçu en direct
+              </div>
+              {sampleReceivables.length > 0 && (
+                <select
+                  value={previewRecId}
+                  onChange={(e) => setPreviewRecId(e.target.value)}
+                  className="max-w-[180px] rounded-xl border border-border-subtle bg-surface-frame px-2.5 py-1 text-xs"
+                >
+                  {sampleReceivables.map((rec) => (
+                    <option key={rec.id} value={rec.id}>
+                      {rec.doc_number} — {rec.contact?.display_name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            {previewResult?.ok ? (
+              <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface-frame p-4">
+                <div className="border-b border-border-subtle pb-2 text-xs">
+                  <span className="font-semibold text-text-secondary">Objet : </span>
+                  <span className="font-bold text-text-primary">{previewResult.subject}</span>
+                </div>
+                <div className="whitespace-pre-line text-xs leading-relaxed text-text-primary">
+                  {previewResult.text}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-avelonn-amber-soft p-4 text-xs text-status-warn">
+                Aperçu indisponible ({previewResult?.reason ?? 'erreur'}).
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

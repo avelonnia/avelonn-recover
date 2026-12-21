@@ -1,0 +1,33 @@
+import type { Metadata } from 'next';
+import { Plus_Jakarta_Sans, IBM_Plex_Mono } from 'next/font/google';
+import { MotionProvider } from '@/components/providers/MotionProvider';
+import './globals.css';
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--font-plus-jakarta-sans',
+  display: 'swap',
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-ibm-plex-mono',
+  display: 'swap',
+});
+
+export const metadata: Metadata = {
+  title: 'Avelonn Recover — Relances & recouvrement intelligent sans changer de logiciel',
+  description:
+    'Récupérez vos impayés, devis dormants et opportunités oubliées par PDF IA Vision, transfert BCC ou CSV.',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="fr" className={`${plusJakarta.variable} ${ibmPlexMono.variable}`}>
+      <body className="min-h-screen bg-surface-frame text-text-primary antialiased">
+        <MotionProvider>{children}</MotionProvider>
+      </body>
+    </html>
+  );
+}
