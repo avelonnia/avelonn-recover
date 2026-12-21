@@ -400,7 +400,7 @@ export function SettingsClient({
                   onChange={(e) => setWs({ ...ws, vat_exempt_293b: e.target.checked })}
                   className="h-4 w-4 accent-avelonn-violet"
                 />
-                Franchise en base de TVA (art. 293\u00A0B du CGI)
+                Franchise en base de TVA (art. 293&nbsp;B du CGI)
               </label>
             </div>
           </div>
@@ -411,7 +411,7 @@ export function SettingsClient({
           <div className="flex items-center gap-2">
             <Landmark className="h-4 w-4 text-avelonn-violet" />
             <h2 className="text-base font-bold text-text-primary">
-              Coordonnées de paiement (règlement direct sur votre compte, 0\u00A0% de commission)
+              Coordonnées de paiement (règlement direct sur votre compte, 0&nbsp;% de commission)
             </h2>
           </div>
           <p className="text-xs text-text-secondary">
@@ -651,7 +651,7 @@ export function SettingsClient({
                 href="/checkout?plan=SOLO"
                 className="rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
               >
-                Passer à Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois)
+                Passer à Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois)
               </Link>
             )}
             {ws.plan_tier !== 'PRO' && (
@@ -659,7 +659,7 @@ export function SettingsClient({
                 href="/checkout?plan=PRO"
                 className="rounded-full bg-avelonn-violet px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet-deep"
               >
-                Passer à Pro ({PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois)
+                Passer à Pro ({PLAN_LIMITS.PRO.monthlyHtEur}&nbsp;€&nbsp;HT/mois)
               </Link>
             )}
             {ws.stripe_customer_id && (

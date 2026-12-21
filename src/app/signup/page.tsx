@@ -93,13 +93,13 @@ export default function SignupPage() {
             <span className="text-base font-bold text-text-primary">Avelonn Recover</span>
           </Link>
           <span className="rounded-full bg-status-paid-bg px-2.5 py-1 text-xs font-bold text-status-paid">
-            14\u00A0j gratuits
+            14&nbsp;j gratuits
           </span>
         </div>
 
         <h1 className="mt-5 text-2xl font-bold text-text-primary">Démarrez votre essai gratuit</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Testez librement pendant 14\u00A0jours sans carte bancaire, puis choisissez Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois) ou Pro ({PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois).
+          Testez librement pendant 14&nbsp;jours sans carte bancaire, puis choisissez Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois) ou Pro ({PLAN_LIMITS.PRO.monthlyHtEur}&nbsp;€&nbsp;HT/mois).
         </p>
 
         <div className="mt-4 space-y-1.5 rounded-2xl border border-avelonn-violet/25 bg-avelonn-violet-soft/50 p-3.5 text-xs text-avelonn-violet-deep">
@@ -159,7 +159,7 @@ export default function SignupPage() {
             className="flex w-full items-center justify-center gap-2 rounded-full bg-avelonn-ink px-5 py-3 text-sm font-semibold text-white transition hover:bg-avelonn-violet disabled:opacity-60"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-            Démarrer mes 14\u00A0jours gratuits
+            Démarrer mes 14&nbsp;jours gratuits
           </button>
         </form>
 
@@ -181,7 +181,7 @@ export default function SignupPage() {
 
         <div className="mt-5 flex items-center justify-between text-xs text-text-secondary">
           <span>
-            Déjà inscrit\u00A0?{' '}
+            Déjà inscrit&nbsp;?{' '}
             <Link href="/login" className="font-semibold text-avelonn-violet hover:underline">
               Se connecter
             </Link>

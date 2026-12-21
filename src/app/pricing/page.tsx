@@ -71,7 +71,7 @@ export default function PricingPage() {
 
         <div className="mt-8 text-center">
           <span className="rounded-full bg-avelonn-violet-soft px-3.5 py-1 text-xs font-semibold text-avelonn-violet">
-            14\u00A0jours gratuits · puis sans engagement
+            14&nbsp;jours gratuits · puis sans engagement
           </span>
           <h1 className="mt-3 text-3xl font-bold text-text-primary">Tarifs simples et rentables</h1>
           <p className="mt-2 text-sm text-text-secondary">
@@ -97,7 +97,7 @@ export default function PricingPage() {
             >
               Annuel
               <span className="rounded-full bg-status-paid-bg px-2 py-0.5 text-[11px] font-bold text-status-paid">
-                -20\u00A0%
+                -20&nbsp;%
               </span>
             </button>
           </div>

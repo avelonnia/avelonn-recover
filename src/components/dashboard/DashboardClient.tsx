@@ -393,7 +393,7 @@ export function DashboardClient({
           className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
         >
           <Clock className="h-3.5 w-3.5" />
-          Reporter (+7\u00A0j)
+          Reporter (+7&nbsp;j)
         </button>
 
         <button
@@ -497,7 +497,7 @@ export function DashboardClient({
                         {formatDateISO(rec.due_date, locale)}
                       </div>
                       {delay > 0 && (
-                        <div className="text-xs font-semibold text-status-overdue">+{delay}\u00A0j</div>
+                        <div className="text-xs font-semibold text-status-overdue">+{delay}&nbsp;j</div>
                       )}
                     </td>
                     <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold tabular-nums text-text-primary">
@@ -530,7 +530,7 @@ export function DashboardClient({
                       {formatMoney(rec.balance_due_cents, rec.currency, locale)}
                     </div>
                     {delay > 0 && (
-                      <div className="text-xs font-semibold text-status-overdue">+{delay}\u00A0j</div>
+                      <div className="text-xs font-semibold text-status-overdue">+{delay}&nbsp;j</div>
                     )}
                   </div>
                 </div>
@@ -842,7 +842,7 @@ export function DashboardClient({
                             className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
                           >
                             <Clock className="h-3.5 w-3.5" />
-                            Mettre en pause / Reporter (+7\u00A0j)
+                            Mettre en pause / Reporter (+7&nbsp;j)
                           </button>
                           <button
                             type="button"

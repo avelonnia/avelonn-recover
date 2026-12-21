@@ -238,7 +238,7 @@ export function PlaybooksClient({
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-avelonn-violet/30 bg-avelonn-violet-soft/60 px-3 py-2 text-xs text-avelonn-violet-deep">
                     <span className="inline-flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                      L’envoi automatique est débloqué avec Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois).
+                      L’envoi automatique est débloqué avec Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois).
                     </span>
                     <Link href="/checkout?plan=SOLO" className="shrink-0 font-bold underline">
                       Passer à Solo

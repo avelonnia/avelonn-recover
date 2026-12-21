@@ -27,7 +27,7 @@ export default function CguCgvPage() {
           <section>
             <h2 className="font-bold text-text-primary">2. Période d’essai &amp; abonnements</h2>
             <p className="mt-1">
-              L’essai gratuit dure 14 jours sans obligation d’achat. À l’issue de la période d’essai, l’utilisateur peut souscrire aux formules Solo (29\u00A0€\u00A0HT/mois) ou Pro (79\u00A0€\u00A0HT/mois), ou en facturation annuelle (-20\u00A0%).
+              L’essai gratuit dure 14 jours sans obligation d’achat. À l’issue de la période d’essai, l’utilisateur peut souscrire aux formules Solo (29&nbsp;€&nbsp;HT/mois) ou Pro (79&nbsp;€&nbsp;HT/mois), ou en facturation annuelle (-20&nbsp;%).
               Les abonnements SaaS sont facturés par carte bancaire via Stripe (ou par virement SEPA annuel sur demande à [EMAIL FACTURATION]) et sont résiliables à tout moment en un clic depuis le portail client.
             </p>
           </section>

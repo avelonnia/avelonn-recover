@@ -74,13 +74,13 @@ export default function LoginPage() {
             <span className="text-base font-bold text-text-primary">Avelonn Recover</span>
           </Link>
           <span className="rounded-full bg-avelonn-violet-soft px-2.5 py-1 text-xs font-bold text-avelonn-violet">
-            Essai 14\u00A0j offert
+            Essai 14&nbsp;j offert
           </span>
         </div>
 
         <h1 className="mt-5 text-2xl font-bold text-text-primary">Connexion</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Accédez à votre cockpit ou testez librement l’essai gratuit de 14\u00A0jours.
+          Accédez à votre cockpit ou testez librement l’essai gratuit de 14&nbsp;jours.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -101,7 +101,7 @@ export default function LoginPage() {
             <div className="mb-1.5 flex items-center justify-between">
               <label className="text-xs font-semibold text-text-secondary">Mot de passe</label>
               <Link href="/forgot-password" className="text-xs font-medium text-avelonn-violet hover:underline">
-                Oublié\u00A0?
+                Oublié&nbsp;?
               </Link>
             </div>
             <input
@@ -148,7 +148,7 @@ export default function LoginPage() {
 
         <div className="mt-5 flex items-center justify-between text-xs text-text-secondary">
           <span>
-            Nouveau\u00A0?{' '}
+            Nouveau&nbsp;?{' '}
             <Link href="/signup" className="font-semibold text-avelonn-violet hover:underline">
               Créer un espace
             </Link>

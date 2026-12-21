@@ -148,13 +148,13 @@ export function CheckoutClient({
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-violet-soft px-3 py-1 text-xs font-semibold text-avelonn-violet">
                 <Sparkles className="h-3.5 w-3.5" />
-                14\u00A0jours d’essai gratuit · 0\u00A0€ débité aujourd’hui
+                14&nbsp;jours d’essai gratuit · 0&nbsp;€ débité aujourd’hui
               </span>
               <h1 className="mt-3 text-2xl font-extrabold text-text-primary sm:text-3xl">
                 Choisissez votre abonnement Avelonn Recover
               </h1>
               <p className="mt-1.5 text-sm text-text-secondary">
-                Une seule facture de 500\u00A0€ récupérée finance plus d’un an d’abonnement Solo.
+                Une seule facture de 500&nbsp;€ récupérée finance plus d’un an d’abonnement Solo.
               </p>
             </div>
 
@@ -184,7 +184,7 @@ export function CheckoutClient({
               >
                 Annuel
                 <span className="rounded-full bg-status-paid-bg px-2 py-0.5 text-[11px] font-bold text-status-paid">
-                  -20\u00A0%
+                  -20&nbsp;%
                 </span>
               </button>
             </div>
@@ -216,10 +216,10 @@ export function CheckoutClient({
                     </div>
                     <div className="mt-3 flex flex-wrap items-baseline gap-1.5">
                       <span className="font-mono text-3xl font-bold tabular-nums text-text-primary">
-                        {price}\u00A0€
+                        {price}&nbsp;€
                       </span>
                       <span className="whitespace-nowrap text-xs text-text-secondary">
-                        HT\u00A0/\u00A0mois
+                        HT&nbsp;/&nbsp;mois
                       </span>
                     </div>
                     <p className="mt-1.5 text-xs text-text-secondary">{p.tagline}</p>
@@ -269,26 +269,26 @@ export function CheckoutClient({
 
               <div className="space-y-2.5 text-xs">
                 <div className="flex justify-between text-text-secondary">
-                  <span>Période d’essai (14\u00A0jours)</span>
-                  <span className="font-mono font-bold text-status-paid">0,00\u00A0€</span>
+                  <span>Période d’essai (14&nbsp;jours)</span>
+                  <span className="font-mono font-bold text-status-paid">0,00&nbsp;€</span>
                 </div>
                 <div className="flex justify-between text-text-secondary">
                   <span>
                     Puis {interval === 'year' ? `${selected.annualTotalEur}\u00A0€\u00A0HT\u00A0/\u00A0an` : `${displayMonthly}\u00A0€\u00A0HT\u00A0/\u00A0mois`}
                   </span>
                   <span className="font-mono font-semibold text-text-primary">
-                    {displayMonthly}\u00A0€\u00A0HT\u00A0/\u00A0mois
+                    {displayMonthly}&nbsp;€&nbsp;HT&nbsp;/&nbsp;mois
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-border-subtle pt-3 text-sm font-bold text-text-primary">
                   <span>Total à payer aujourd’hui</span>
-                  <span className="font-mono text-lg tabular-nums text-avelonn-violet">0,00\u00A0€</span>
+                  <span className="font-mono text-lg tabular-nums text-avelonn-violet">0,00&nbsp;€</span>
                 </div>
               </div>
 
               {simulatedSuccess ? (
                 <div className="space-y-3 rounded-2xl border border-status-paid/30 bg-status-paid-bg p-4 text-xs text-status-paid">
-                  <div className="font-bold">Essai {selected.name} activé\u00A0!</div>
+                  <div className="font-bold">Essai {selected.name} activé&nbsp;!</div>
                   <p>
                     Votre espace est prêt avec les avantages {selected.name} en mode découverte (aucun débit effectué).
                   </p>
@@ -311,14 +311,14 @@ export function CheckoutClient({
                   ) : (
                     <CreditCard className="h-4 w-4" />
                   )}
-                  Démarrer les 14\u00A0jours gratuits via Stripe
+                  Démarrer les 14&nbsp;jours gratuits via Stripe
                 </button>
               )}
 
               <div className="space-y-2 pt-1 text-xs text-text-secondary">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-status-paid" />
-                  <span>Annulation en 1 clic depuis Paramètres avant le 14ᵉ\u00A0jour</span>
+                  <span>Annulation en 1 clic depuis Paramètres avant le 14ᵉ&nbsp;jour</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Clock className="h-4 w-4 shrink-0 text-avelonn-violet" />
