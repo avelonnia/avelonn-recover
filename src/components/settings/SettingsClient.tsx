@@ -673,26 +673,43 @@ export function SettingsClient({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-text-primary">
-                  Abonnement Avelonn Recover :{' '}
-                  <span className="text-avelonn-violet">{PLAN_LIMITS[ws.plan_tier].name}</span>
+                  {isDemo ? (
+                    <>
+                      Abonnement Avelonn Recover :{' '}
+                      <span className="text-amber-700">Mode Démo</span>
+                    </>
+                  ) : (
+                    <>
+                      Abonnement Avelonn Recover :{' '}
+                      <span className="text-avelonn-violet">{PLAN_LIMITS[ws.plan_tier].name}</span>
+                    </>
+                  )}
                 </h2>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeStyles}`}>
                   {statusBadge.label}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-text-secondary">
-                Quota actuel : {PLAN_LIMITS[ws.plan_tier].maxExtractions} extractions IA Vision ·{' '}
-                {PLAN_LIMITS[ws.plan_tier].dailySendCapTotal} envois / jour
-                {ws.plan_tier === 'TRIAL' &&
-                  ` · ${PLAN_LIMITS.TRIAL.maxSentEmails} emails max · ${PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers`}
-                .
-              </p>
-              {ws.plan_tier === 'TRIAL' && (
-                <p className="mt-0.5 text-[11px] font-medium text-avelonn-violet-deep">
-                  Essai gratuit {TRIAL_DURATION_DAYS}&nbsp;jours — se termine le{' '}
-                  {formatTrialEndDateFR(ws.trial_ends_at, ws.trial_started_at)} · 1 seul essai de{' '}
-                  {TRIAL_DURATION_DAYS}&nbsp;jours par entreprise.
+              {isDemo ? (
+                <p className="mt-1 text-xs text-text-secondary">
+                  Vous explorez un espace de démonstration. Passez à Solo ou Pro pour activer vos envois réels et connecter votre compte Stripe.
                 </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-xs text-text-secondary">
+                    Quota actuel : {PLAN_LIMITS[ws.plan_tier].maxExtractions} extractions IA Vision ·{' '}
+                    {PLAN_LIMITS[ws.plan_tier].dailySendCapTotal} envois / jour
+                    {ws.plan_tier === 'TRIAL' &&
+                      ` · ${PLAN_LIMITS.TRIAL.maxSentEmails} emails max · ${PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers`}
+                    .
+                  </p>
+                  {ws.plan_tier === 'TRIAL' && (
+                    <p className="mt-0.5 text-[11px] font-medium text-avelonn-violet-deep">
+                      Essai gratuit {TRIAL_DURATION_DAYS}&nbsp;jours — se termine le{' '}
+                      {formatTrialEndDateFR(ws.trial_ends_at, ws.trial_started_at)} · 1 seul essai de{' '}
+                      {TRIAL_DURATION_DAYS}&nbsp;jours par entreprise.
+                    </p>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -725,7 +742,7 @@ export function SettingsClient({
                 </button>
               )}
             </div>
-            {ws.plan_tier === 'TRIAL' && (
+            {(isDemo || ws.plan_tier === 'TRIAL') && (
               <span className="text-[11px] text-text-secondary">
                 Facturé dès aujourd’hui — sans engagement
               </span>

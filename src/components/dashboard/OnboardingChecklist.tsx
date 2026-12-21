@@ -23,9 +23,9 @@ export function OnboardingChecklist({
   const [dismissed, setDismissed] = useState(
     Boolean(workspace.onboarding_checklist_dismissed)
   );
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(isDemoMode);
 
-  if (dismissed || isDemoMode) return null;
+  if (dismissed) return null;
 
   const hasLegalAndIban = Boolean(
     workspace.siren_siret?.trim() && workspace.bank_iban?.trim()
@@ -67,6 +67,7 @@ export function OnboardingChecklist({
 
   const handleDismiss = async () => {
     setDismissed(true);
+    if (isDemoMode) return;
     try {
       await fetch('/api/settings', {
         method: 'PATCH',

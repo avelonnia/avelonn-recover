@@ -210,18 +210,18 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                className={`flex items-center justify-between gap-1.5 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors ${
                   active
                     ? 'bg-avelonn-violet-soft text-avelonn-violet'
                     : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                 }`}
               >
-                <span className="flex items-center gap-3 min-w-0">
+                <span className="flex items-center gap-2.5 min-w-0">
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="whitespace-nowrap">{item.label}</span>
                 </span>
                 {item.badge && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-frame px-2 py-0.5 text-[10px] font-bold text-text-secondary">
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-surface-frame px-1.5 py-0.5 text-[9px] font-bold text-text-secondary">
                     <Lock className="h-2.5 w-2.5" />
                     {item.badge}
                   </span>

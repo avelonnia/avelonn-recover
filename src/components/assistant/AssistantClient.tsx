@@ -32,17 +32,17 @@ const SAMPLE_PROMPTS: Array<{ label: string; previewAnswer: string }> = [
   {
     label: 'Résume mes impayés prioritaires',
     previewAnswer:
-      'Analyse priorisée (aperçu) :\n1. **FA-2026-042 — Studio Lumière SAS (2 450,00 €)** : +15 j de retard, relance J+15 prête en attente d’approbation.\n2. **FA-2026-048 — Maison Verrière (1 380,00 €)** : +7 j de retard, **jamais relancée (0/5)** — action recommandée dès aujourd’hui.\n3. **FA-2026-019 — Maison Verrière (2 900,00 €)** : plafond d’emails atteint — un appel téléphonique direct est conseillé.',
+      'Analyse priorisée (aperçu) :\n1. FA-2026-042 — Studio Lumière SAS (2 450,00 €) : +15 j de retard, relance J+15 prête en attente d’approbation.\n2. FA-2026-048 — Maison Verrière (1 380,00 €) : +7 j de retard, jamais relancée (0/5) — action recommandée dès aujourd’hui.\n3. FA-2026-019 — Maison Verrière (2 900,00 €) : plafond d’emails atteint — un appel téléphonique direct est conseillé.',
   },
   {
     label: 'Rédige une relance douce pour mon plus gros retard',
     previewAnswer:
-      'Proposition de relance courtoise (aperçu) :\n\n**Objet :** Suivi règlement — facture FA-2026-042\n\nBonjour Claire,\nJe me permets de revenir vers vous concernant la facture FA-2026-042 (2 450,00 €). Pourriez-vous me confirmer si le virement est bien programmé cette semaine ?\nSi vous avez déjà effectué ce règlement, merci de répondre simplement à ce message pour nous en informer.\n\nBien cordialement,',
+      'Proposition de relance courtoise (aperçu) :\n\nObjet : Suivi règlement — facture FA-2026-042\n\nBonjour Claire,\nJe me permets de revenir vers vous concernant la facture FA-2026-042 (2 450,00 €). Pourriez-vous me confirmer si le virement est bien programmé cette semaine ?\nSi vous avez déjà effectué ce règlement, merci de répondre simplement à ce message pour nous en informer.\n\nBien cordialement,',
   },
   {
     label: 'Explique les mentions obligatoires d’une facture B2B',
     previewAnswer:
-      'Points clés d’une facture B2B FR (aperçu) :\n• Identité légale complète (raison sociale, forme, adresse, SIREN/SIRET, RCS, n° TVA ou mention art. 293 B du CGI).\n• Numéro unique séquentiel sans trou (`FA-2026-XXX`) et date d’échéance.\n• Détail HT, taux de TVA, Total TTC.\n• Mention des pénalités de retard et de l’indemnité forfaitaire de **40 €** pour frais de recouvrement.',
+      'Points clés d’une facture B2B FR (aperçu) :\n• Identité légale complète (raison sociale, forme, adresse, SIREN/SIRET, RCS, n° TVA ou mention art. 293 B du CGI).\n• Numéro unique séquentiel sans trou (FA-2026-XXX) et date d’échéance.\n• Détail HT, taux de TVA, Total TTC.\n• Mention des pénalités de retard et de l’indemnité forfaitaire de 40 € pour frais de recouvrement.',
   },
 ];
 
