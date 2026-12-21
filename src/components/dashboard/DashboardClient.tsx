@@ -1829,7 +1829,7 @@ export function DashboardClient({
                       </Link>
                     ) : (
                       <span className="text-[11px] text-text-muted">
-                        Envoi via {editSender.pill.label}
+                        {editSender.pill.label}
                       </span>
                     )}
                     <div className="flex items-center gap-3">
