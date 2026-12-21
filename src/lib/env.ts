@@ -19,6 +19,11 @@ const serverEnvSchema = z.object({
   UPSTASH_REDIS_REST_TOKEN: z.string().min(10).optional(),
   STRIPE_SECRET_KEY: z.string().min(10).optional(),
   STRIPE_WEBHOOK_SECRET: z.string().min(10).optional(),
+  STRIPE_PRICE_SOLO_MONTHLY: z.string().min(6).optional(),
+  STRIPE_PRICE_PRO_MONTHLY: z.string().min(6).optional(),
+  STRIPE_PRICE_SOLO_YEARLY: z.string().min(6).optional(),
+  STRIPE_PRICE_PRO_YEARLY: z.string().min(6).optional(),
+  CREDENTIALS_ENCRYPTION_KEY: z.string().min(16).optional(),
 });
 
 let cachedEnv: z.infer<typeof serverEnvSchema> | null = null;

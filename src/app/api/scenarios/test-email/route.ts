@@ -6,7 +6,7 @@ import { getServerEnv } from '@/lib/env';
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { todayInTimezoneISO } from '@/lib/billing/dates';
 import { renderReminderEmail } from '@/lib/recover/templates';
-import { sendViaResend } from '@/lib/recover/resend-sender';
+import { sendWorkspaceEmail } from '@/lib/recover/email-sender';
 import type { DocType } from '@/lib/recover/default-templates';
 
 const testEmailSchema = z.object({
@@ -114,8 +114,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: rendered.reason }, { status: 400 });
   }
 
+  const admin = createSupabaseAdmin();
   const targetEmail = parsed.data.recipientEmail ?? user.email ?? workspace.reply_to_email;
-  const sendRes = await sendViaResend({
+  const sendRes = await sendWorkspaceEmail({
+    workspaceId: workspace.id,
+    admin,
     senderLabel: rule.sender_name_override || workspace.sender_name || workspace.company_name,
     replyTo: rule.reply_to_override || workspace.reply_to_email,
     to: [targetEmail],
@@ -124,7 +127,6 @@ export async function POST(request: Request) {
     html: rendered.html,
   });
 
-  const admin = createSupabaseAdmin();
   await admin.from('reminder_logs').insert({
     workspace_id: workspace.id,
     receivable_id: null,

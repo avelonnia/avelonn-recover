@@ -1,0 +1,178 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { ArrowLeft, CheckCircle2, Zap, ShieldCheck } from 'lucide-react';
+import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/lib/plans';
+
+interface PricingClientProps {
+  annualEnabled: boolean;
+  hasUsedTrial?: boolean;
+}
+
+export function PricingClient({ annualEnabled, hasUsedTrial = false }: PricingClientProps) {
+  const [interval, setInterval] = useState<'month' | 'year'>('month');
+  const activeInterval = annualEnabled ? interval : 'month';
+
+  const soloPrice =
+    activeInterval === 'year' ? PLAN_LIMITS.SOLO.annualMonthlyHtEur : PLAN_LIMITS.SOLO.monthlyHtEur;
+  const proPrice =
+    activeInterval === 'year' ? PLAN_LIMITS.PRO.annualMonthlyHtEur : PLAN_LIMITS.PRO.monthlyHtEur;
+
+  const plans = [
+    {
+      name: PLAN_LIMITS.TRIAL.name,
+      price: '0\u00A0€',
+      period: `${TRIAL_DURATION_DAYS}\u00A0jours`,
+      href: '/signup',
+      cta: 'Commencer l’essai gratuit',
+      subNote: `1 seul essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise`,
+      hideCta: hasUsedTrial,
+      highlight: false,
+      perks: [
+        `${PLAN_LIMITS.TRIAL.maxExtractions} extractions IA Vision`,
+        `${PLAN_LIMITS.TRIAL.maxSentEmails} emails réels envoyés`,
+        `${PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers suivis en simultané`,
+        `${PLAN_LIMITS.TRIAL.playbooksMax} Playbooks en découverte`,
+      ],
+    },
+    {
+      name: PLAN_LIMITS.SOLO.name,
+      price: `${soloPrice}\u00A0€`,
+      period: 'HT\u00A0/\u00A0mois',
+      href: `/checkout?plan=SOLO&interval=${activeInterval}`,
+      cta: 'Choisir Solo',
+      subNote: 'Facturé dès aujourd’hui — sans engagement',
+      hideCta: false,
+      highlight: true,
+      perks: [
+        `${PLAN_LIMITS.SOLO.maxExtractions} extractions IA Vision / mois + CSV illimité`,
+        `Jusqu’à ${PLAN_LIMITS.SOLO.dailySendCapTotal} envois / jour`,
+        'Adresse email BCC dédiée + canal SMTP / domaine',
+        'Bilingue FR / EN + IBAN / QR SEPA',
+      ],
+    },
+    {
+      name: PLAN_LIMITS.PRO.name,
+      price: `${proPrice}\u00A0€`,
+      period: 'HT\u00A0/\u00A0mois',
+      href: `/checkout?plan=PRO&interval=${activeInterval}`,
+      cta: 'Choisir Pro',
+      subNote: 'Facturé dès aujourd’hui — sans engagement',
+      hideCta: false,
+      highlight: false,
+      perks: [
+        `${PLAN_LIMITS.PRO.maxExtractions} extractions IA Vision / mois`,
+        `Cap d’envoi étendu (${PLAN_LIMITS.PRO.dailySendCapTotal} / jour)`,
+        'Webhook Make / Zapier inclus',
+        'Support prioritaire',
+      ],
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-avelonn-violet p-4 sm:p-8">
+      <div className="mx-auto max-w-5xl rounded-[28px] bg-white p-6 shadow-2xl sm:p-10">
+        <div className="flex items-center justify-between">
+          <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-text-secondary hover:text-text-primary">
+            <ArrowLeft className="h-4 w-4" /> Retour
+          </Link>
+          <div className="flex items-center gap-2 font-bold text-text-primary">
+            <Zap className="h-4 w-4 text-avelonn-violet" /> Avelonn Recover
+          </div>
+        </div>
+
+        <div className="mt-8 text-center">
+          <span className="rounded-full bg-avelonn-violet-soft px-3.5 py-1 text-xs font-semibold text-avelonn-violet">
+            Essai gratuit {TRIAL_DURATION_DAYS}&nbsp;jours · puis sans engagement
+          </span>
+          <h1 className="mt-3 text-3xl font-bold text-text-primary">Tarifs simples et rentables</h1>
+          <p className="mt-2 text-sm text-text-secondary">
+            1 seul essai de {TRIAL_DURATION_DAYS}&nbsp;jours par entreprise, puis choisissez Solo ou Pro uniquement si Avelonn Recover vous fait récupérer du cash.
+          </p>
+
+          {annualEnabled && (
+            <div className="mt-5 inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-frame p-1">
+              <button
+                type="button"
+                onClick={() => setInterval('month')}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                  activeInterval === 'month' ? 'bg-avelonn-ink text-white' : 'text-text-secondary'
+                }`}
+              >
+                Mensuel
+              </button>
+              <button
+                type="button"
+                onClick={() => setInterval('year')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                  activeInterval === 'year' ? 'bg-avelonn-ink text-white' : 'text-text-secondary'
+                }`}
+              >
+                Annuel
+                <span className="rounded-full bg-status-paid-bg px-2 py-0.5 text-[11px] font-bold text-status-paid">
+                  -20&nbsp;%
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-8 grid gap-5 md:grid-cols-3">
+          {plans.map((p) => (
+            <div
+              key={p.name}
+              className={`flex flex-col justify-between rounded-3xl border p-6 ${
+                p.highlight ? 'border-avelonn-violet shadow-lg' : 'border-border-subtle'
+              }`}
+            >
+              <div>
+                <h2 className="text-lg font-bold text-text-primary">{p.name}</h2>
+                <div className="mt-3 flex flex-wrap items-baseline gap-1.5">
+                  <span className="font-mono text-3xl font-bold tabular-nums text-text-primary">{p.price}</span>
+                  <span className="whitespace-nowrap text-xs text-text-secondary">{p.period}</span>
+                </div>
+                <ul className="mt-5 space-y-2.5">
+                  {p.perks.map((perk) => (
+                    <li key={perk} className="flex items-start gap-2 text-xs text-text-primary">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-status-paid" />
+                      <span>{perk}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="mt-6 space-y-1.5">
+                {!p.hideCta ? (
+                  <Link
+                    href={p.href}
+                    className={`flex items-center justify-center rounded-full px-4 py-2.5 text-xs font-semibold ${
+                      p.highlight
+                        ? 'bg-avelonn-ink text-white hover:bg-avelonn-violet'
+                        : 'border border-border-subtle bg-surface-frame text-text-primary hover:bg-avelonn-violet-soft'
+                    }`}
+                  >
+                    {p.cta}
+                  </Link>
+                ) : (
+                  <div className="rounded-full border border-border-subtle bg-surface-frame px-4 py-2 text-center text-xs font-semibold text-text-secondary">
+                    Essai déjà utilisé
+                  </div>
+                )}
+                <p className="text-center text-[11px] text-text-secondary">{p.subNote}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs text-text-secondary">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-status-paid" />
+            Paiement SaaS sécurisé Stripe (Solo / Pro) · Zéro commission sur vos factures
+          </span>
+          <span>·</span>
+          <span>Paiement annuel par virement SEPA disponible sur demande.</span>
+        </div>
+      </div>
+    </div>
+  );
+}

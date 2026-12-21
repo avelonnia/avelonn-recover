@@ -116,5 +116,19 @@ export async function POST(request: Request) {
     console.error('[onboarding] seed rules failed', rulesErr.message);
   }
 
+  if (user.email) {
+    try {
+      const { createSupabaseAdmin } = await import('@/lib/supabase/admin');
+      const admin = createSupabaseAdmin();
+      await admin
+        .from('demo_leads')
+        .update({ converted_user_id: user.id })
+        .ilike('email', user.email)
+        .is('converted_user_id', null);
+    } catch {
+      // Non-blocking conversion tracking
+    }
+  }
+
   return NextResponse.json({ ok: true, workspaceId: wsId });
 }

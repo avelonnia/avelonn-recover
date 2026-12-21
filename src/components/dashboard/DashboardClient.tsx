@@ -551,7 +551,11 @@ export function DashboardClient({
     <div className="space-y-6">
       <TrialBanner
         planTier={workspace.plan_tier}
+        stripeStatus={workspace.stripe_subscription_status}
+        trialStartedAt={workspace.trial_started_at}
+        trialEndsAt={workspace.trial_ends_at}
         isDemo={isDemo}
+        userEmail={workspace.reply_to_email}
         recoverableAmountLabel={formatMoney(kpis.overdueCents + kpis.pipelineCents, reportingCurrency, locale)}
       />
 

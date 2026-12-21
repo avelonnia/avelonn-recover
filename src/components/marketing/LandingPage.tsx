@@ -16,12 +16,14 @@ import {
   Globe,
 } from 'lucide-react';
 import { formatMoney, formatPercent } from '@/lib/billing/money';
-import { PLAN_LIMITS } from '@/lib/plans';
+import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/lib/plans';
 import { fadeUp, staggerContainer, buttonTapProps } from '@/lib/motion/presets';
+import { DemoLeadModal } from '@/components/marketing/DemoLeadForm';
 
-export function LandingPage() {
+export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean }) {
   const [locale, setLocale] = useState<'fr' | 'en'>('fr');
   const [interval, setInterval] = useState<'month' | 'year'>('month');
+  const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [overdueCount, setOverdueCount] = useState(4);
   const [avgInvoiceEur, setAvgInvoiceEur] = useState(1850);
   const [dormantQuotes, setDormantQuotes] = useState(6);
@@ -32,10 +34,11 @@ export function LandingPage() {
   const recoverableCents = Math.round(overdueTotalCents * 0.85 + quotesTotalCents * 0.28);
   const recoveryRate = 92;
 
+  const activeInterval = annualEnabled ? interval : 'month';
   const soloPrice =
-    interval === 'year' ? PLAN_LIMITS.SOLO.annualMonthlyHtEur : PLAN_LIMITS.SOLO.monthlyHtEur;
+    activeInterval === 'year' ? PLAN_LIMITS.SOLO.annualMonthlyHtEur : PLAN_LIMITS.SOLO.monthlyHtEur;
   const proPrice =
-    interval === 'year' ? PLAN_LIMITS.PRO.annualMonthlyHtEur : PLAN_LIMITS.PRO.monthlyHtEur;
+    activeInterval === 'year' ? PLAN_LIMITS.PRO.annualMonthlyHtEur : PLAN_LIMITS.PRO.monthlyHtEur;
 
   const t = {
     fr: {
@@ -43,13 +46,13 @@ export function LandingPage() {
       navCalculator: 'Calculateur',
       navPricing: 'Tarifs',
       login: 'Connexion',
-      ctaStart: 'Essai gratuit',
+      ctaStart: `Essai ${TRIAL_DURATION_DAYS}\u00A0j`,
       badge: 'Co-pilote de recouvrement & relances B2B',
       heroTitle: 'Récupérez vos impayés et vos opportunités oubliées — sans changer de logiciel',
       heroSub:
         'Importez vos PDF (ou transférez en BCC) depuis Tiime, Pennylane, Freebe, Indy ou QuickBooks. L’IA Vision extrait les montants et prépare des relances humaines que vous validez en 1 clic.',
-      heroPrimary: 'Démarrer gratuitement',
-      heroDemo: 'Démo libre 1 clic',
+      heroPrimary: `Démarrer l’essai (${TRIAL_DURATION_DAYS}\u00A0j)`,
+      heroDemo: 'Accéder à la démo interactive',
       heroSecondary: 'Voir le calculateur',
       demoTitle: 'Import PDF → IA Vision → Relances prêtes',
       demoStep1: '1. Déposez PDF ou photo',
@@ -77,14 +80,15 @@ export function LandingPage() {
         {
           name: 'Essai gratuit',
           price: '0\u00A0€',
-          period: '14\u00A0jours',
-          desc: 'Pour tester l’import IA Vision et le mode Co-pilote sur vos premiers dossiers.',
+          period: `${TRIAL_DURATION_DAYS}\u00A0jours`,
+          desc: `1 seul essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise pour tester IA Vision et le Co-pilote.`,
           features: [
-            `${PLAN_LIMITS.TRIAL.visionExtractionsPerMonth} extractions IA Vision incluses`,
-            `Plafond ${PLAN_LIMITS.TRIAL.dailySendCapTotal} envois / jour (Co-pilote)`,
-            '5 Playbooks prêts à l’emploi',
+            `${PLAN_LIMITS.TRIAL.maxExtractions} extractions IA Vision incluses`,
+            `${PLAN_LIMITS.TRIAL.maxSentEmails} emails réels · ${PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers suivis`,
+            `${PLAN_LIMITS.TRIAL.playbooksMax} Playbooks prêts à l’emploi`,
           ],
           cta: 'Commencer l’essai',
+          subNote: `1 seul essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise`,
           tier: 'TRIAL' as const,
           highlight: false,
         },
@@ -94,12 +98,13 @@ export function LandingPage() {
           period: 'HT\u00A0/\u00A0mois',
           desc: 'Idéal pour freelances, consultants et studios qui veulent zéro impayé.',
           features: [
-            `${PLAN_LIMITS.SOLO.visionExtractionsPerMonth} extractions IA Vision / mois + CSV illimité`,
+            `${PLAN_LIMITS.SOLO.maxExtractions} extractions IA Vision / mois + CSV illimité`,
             `Jusqu’à ${PLAN_LIMITS.SOLO.dailySendCapTotal} envois / jour (Co-pilote & Auto)`,
-            'Transfert email BCC dédié',
+            'Transfert email BCC dédié + canal SMTP / domaine',
             'Bilingue FR / EN + IBAN / QR SEPA',
           ],
           cta: 'Choisir Solo',
+          subNote: 'Facturé dès aujourd’hui — sans engagement',
           tier: 'SOLO' as const,
           highlight: true,
         },
@@ -109,12 +114,13 @@ export function LandingPage() {
           period: 'HT\u00A0/\u00A0mois',
           desc: 'Pour agences et PME avec gros volumes de devis, leads et réactivation.',
           features: [
-            `${PLAN_LIMITS.PRO.visionExtractionsPerMonth} extractions IA Vision / mois`,
+            `${PLAN_LIMITS.PRO.maxExtractions} extractions IA Vision / mois`,
             `Cap d’envoi étendu (${PLAN_LIMITS.PRO.dailySendCapTotal} / jour)`,
             'Webhook Make / Zapier inclus',
             'Support prioritaire',
           ],
           cta: 'Choisir Pro',
+          subNote: 'Facturé dès aujourd’hui — sans engagement',
           tier: 'PRO' as const,
           highlight: false,
         },
@@ -127,13 +133,13 @@ export function LandingPage() {
       navCalculator: 'Calculator',
       navPricing: 'Pricing',
       login: 'Log in',
-      ctaStart: 'Start free trial',
+      ctaStart: `${TRIAL_DURATION_DAYS}-day trial`,
       badge: 'B2B collections & follow-up Co-pilot',
       heroTitle: 'Recover unpaid invoices and dormant opportunities — without switching software',
       heroSub:
         'Import PDFs (or BCC emails) from Tiime, Pennylane, Freebe, Indy or QuickBooks. AI Vision extracts amounts and prepares human follow-ups you approve in 1 click.',
-      heroPrimary: 'Start free trial',
-      heroDemo: '1-click live demo',
+      heroPrimary: `Start ${TRIAL_DURATION_DAYS}-day trial`,
+      heroDemo: 'Open interactive demo',
       heroSecondary: 'Try calculator',
       demoTitle: 'PDF Import → AI Vision → Ready follow-ups',
       demoStep1: '1. Drop PDF or photo',
@@ -161,14 +167,15 @@ export function LandingPage() {
         {
           name: 'Free Trial',
           price: '€0',
-          period: '14 days',
-          desc: 'Test AI Vision import and Co-pilot mode on your first open receivables.',
+          period: `${TRIAL_DURATION_DAYS} days`,
+          desc: `1 trial of ${TRIAL_DURATION_DAYS} days per company to test AI Vision and Co-pilot.`,
           features: [
-            `${PLAN_LIMITS.TRIAL.visionExtractionsPerMonth} AI Vision extractions included`,
-            `Up to ${PLAN_LIMITS.TRIAL.dailySendCapTotal} sends / day (Co-pilot)`,
-            '5 built-in Playbooks',
+            `${PLAN_LIMITS.TRIAL.maxExtractions} AI Vision extractions included`,
+            `${PLAN_LIMITS.TRIAL.maxSentEmails} live emails · ${PLAN_LIMITS.TRIAL.maxActiveDocs} active dossiers`,
+            `${PLAN_LIMITS.TRIAL.playbooksMax} built-in Playbooks`,
           ],
           cta: 'Start free trial',
+          subNote: `1 trial of ${TRIAL_DURATION_DAYS} days per company`,
           tier: 'TRIAL' as const,
           highlight: false,
         },
@@ -178,12 +185,13 @@ export function LandingPage() {
           period: 'excl. VAT / mo',
           desc: 'Built for freelancers, consultants and studios chasing zero overdue.',
           features: [
-            `${PLAN_LIMITS.SOLO.visionExtractionsPerMonth} AI Vision extractions / mo + unlimited CSV`,
+            `${PLAN_LIMITS.SOLO.maxExtractions} AI Vision extractions / mo + unlimited CSV`,
             `Up to ${PLAN_LIMITS.SOLO.dailySendCapTotal} sends / day (Co-pilot & Auto)`,
-            'Dedicated BCC inbound alias',
+            'Dedicated BCC alias + custom SMTP / domain',
             'Bilingual FR / EN + IBAN / SEPA QR',
           ],
           cta: 'Choose Solo',
+          subNote: 'Billed today — cancel anytime',
           tier: 'SOLO' as const,
           highlight: true,
         },
@@ -193,12 +201,13 @@ export function LandingPage() {
           period: 'excl. VAT / mo',
           desc: 'For agencies and SMBs running high-volume quotes, leads & reactivation.',
           features: [
-            `${PLAN_LIMITS.PRO.visionExtractionsPerMonth} AI Vision extractions / mo`,
+            `${PLAN_LIMITS.PRO.maxExtractions} AI Vision extractions / mo`,
             `Extended daily cap (${PLAN_LIMITS.PRO.dailySendCapTotal} / day)`,
             'Inbound Webhook (Make / Zapier) included',
             'Priority support',
           ],
           cta: 'Choose Pro',
+          subNote: 'Billed today — cancel anytime',
           tier: 'PRO' as const,
           highlight: false,
         },
@@ -288,13 +297,14 @@ export function LandingPage() {
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </motion.div>
-                <Link
-                  href="/dashboard?demo=1"
+                <button
+                  type="button"
+                  onClick={() => setDemoModalOpen(true)}
                   className="inline-flex items-center gap-2 rounded-full border border-avelonn-violet/35 bg-avelonn-violet-soft/60 px-5 py-3.5 text-sm font-semibold text-avelonn-violet-deep hover:bg-avelonn-violet-soft"
                 >
                   <Sparkles className="h-4 w-4" />
                   {t.heroDemo}
-                </Link>
+                </button>
                 <a
                   href="#calculator"
                   className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-white px-5 py-3.5 text-sm font-semibold text-text-primary hover:bg-surface-hover"
@@ -512,29 +522,31 @@ export function LandingPage() {
         <section id="pricing" className="border-t border-border-subtle bg-surface-frame/70 px-6 py-12 sm:px-10">
           <div className="text-center">
             <h2 className="text-2xl font-bold text-text-primary sm:text-3xl">{t.pricingTitle}</h2>
-            <div className="mt-5 inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white p-1">
-              <button
-                type="button"
-                onClick={() => setInterval('month')}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                  interval === 'month' ? 'bg-avelonn-ink text-white' : 'text-text-secondary'
-                }`}
-              >
-                {locale === 'fr' ? 'Mensuel' : 'Monthly'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setInterval('year')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                  interval === 'year' ? 'bg-avelonn-ink text-white' : 'text-text-secondary'
-                }`}
-              >
-                {locale === 'fr' ? 'Annuel' : 'Annual'}
-                <span className="rounded-full bg-status-paid-bg px-2 py-0.5 text-[11px] font-bold text-status-paid">
-                  -20&nbsp;%
-                </span>
-              </button>
-            </div>
+            {annualEnabled && (
+              <div className="mt-5 inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white p-1">
+                <button
+                  type="button"
+                  onClick={() => setInterval('month')}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                    activeInterval === 'month' ? 'bg-avelonn-ink text-white' : 'text-text-secondary'
+                  }`}
+                >
+                  {locale === 'fr' ? 'Mensuel' : 'Monthly'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInterval('year')}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                    activeInterval === 'year' ? 'bg-avelonn-ink text-white' : 'text-text-secondary'
+                  }`}
+                >
+                  {locale === 'fr' ? 'Annuel' : 'Annual'}
+                  <span className="rounded-full bg-status-paid-bg px-2 py-0.5 text-[11px] font-bold text-status-paid">
+                    -20&nbsp;%
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="mt-8 grid gap-5 md:grid-cols-3">
@@ -574,17 +586,20 @@ export function LandingPage() {
                     ))}
                   </ul>
                 </div>
-                <Link
-                  href={plan.tier === 'TRIAL' ? '/signup' : `/checkout?plan=${plan.tier}&interval=${interval}`}
-                  className={`mt-6 flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-                    plan.highlight
-                      ? 'bg-avelonn-ink text-white hover:bg-avelonn-violet'
-                      : 'border border-border-subtle bg-surface-frame text-text-primary hover:bg-avelonn-violet-soft'
-                  }`}
-                >
-                  {plan.cta}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+                <div className="mt-6 space-y-1.5">
+                  <Link
+                    href={plan.tier === 'TRIAL' ? '/signup' : `/checkout?plan=${plan.tier}&interval=${activeInterval}`}
+                    className={`flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
+                      plan.highlight
+                        ? 'bg-avelonn-ink text-white hover:bg-avelonn-violet'
+                        : 'border border-border-subtle bg-surface-frame text-text-primary hover:bg-avelonn-violet-soft'
+                    }`}
+                  >
+                    {plan.cta}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <p className="text-center text-[11px] text-text-secondary">{plan.subNote}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -618,6 +633,12 @@ export function LandingPage() {
           </div>
         </footer>
       </div>
+
+      <DemoLeadModal
+        open={demoModalOpen}
+        onClose={() => setDemoModalOpen(false)}
+        source="landing_hero"
+      />
     </div>
   );
 }

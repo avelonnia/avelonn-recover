@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   CheckCircle2,
   CreditCard,
   Lock,
   ShieldCheck,
-  Sparkles,
   Zap,
   Loader2,
   Clock,
@@ -19,6 +19,7 @@ import { PLAN_LIMITS } from '@/lib/plans';
 interface CheckoutClientProps {
   initialPlan: 'SOLO' | 'PRO';
   initialInterval?: 'month' | 'year';
+  annualEnabled?: boolean;
   isLoggedIn: boolean;
   isDemo: boolean;
   userEmail: string | null;
@@ -27,27 +28,27 @@ interface CheckoutClientProps {
 
 const PLANS = {
   SOLO: {
-    name: 'Solo',
+    name: PLAN_LIMITS.SOLO.name,
     monthlyEur: PLAN_LIMITS.SOLO.monthlyHtEur,
     annualMonthlyEur: PLAN_LIMITS.SOLO.annualMonthlyHtEur,
     annualTotalEur: PLAN_LIMITS.SOLO.annualTotalHtEur,
     tagline: 'Pour freelances, consultants et studios',
     features: [
-      `${PLAN_LIMITS.SOLO.visionExtractionsPerMonth} extractions PDF IA Vision / mois + CSV illimité`,
+      `${PLAN_LIMITS.SOLO.maxExtractions} extractions PDF IA Vision / mois + CSV illimité`,
       `Jusqu’à ${PLAN_LIMITS.SOLO.dailySendCapTotal} envois / jour`,
-      'Adresse email BCC dédiée',
+      'Adresse email BCC dédiée + canal SMTP / domaine',
       'Modes Co-pilote & Automatique',
       'Emails bilingues FR / EN + IBAN & QR SEPA',
     ],
   },
   PRO: {
-    name: 'Pro',
+    name: PLAN_LIMITS.PRO.name,
     monthlyEur: PLAN_LIMITS.PRO.monthlyHtEur,
     annualMonthlyEur: PLAN_LIMITS.PRO.annualMonthlyHtEur,
     annualTotalEur: PLAN_LIMITS.PRO.annualTotalHtEur,
     tagline: 'Pour agences, cabinets et PME en croissance',
     features: [
-      `${PLAN_LIMITS.PRO.visionExtractionsPerMonth} extractions PDF IA Vision / mois`,
+      `${PLAN_LIMITS.PRO.maxExtractions} extractions PDF IA Vision / mois`,
       `Cap d’envoi étendu jusqu’à ${PLAN_LIMITS.PRO.dailySendCapTotal} / jour`,
       'Webhook entrant Make / Zapier inclus',
       'Escalade auto & suivi multi-devises EUR/USD/GBP/CHF',
@@ -59,48 +60,40 @@ const PLANS = {
 export function CheckoutClient({
   initialPlan,
   initialInterval = 'month',
+  annualEnabled = false,
   isLoggedIn,
   isDemo,
   userEmail,
   canceled,
 }: CheckoutClientProps) {
+  const router = useRouter();
   const [plan, setPlan] = useState<'SOLO' | 'PRO'>(initialPlan);
-  const [interval, setInterval] = useState<'month' | 'year'>(initialInterval);
+  const [interval, setInterval] = useState<'month' | 'year'>(annualEnabled ? initialInterval : 'month');
   const [email, setEmail] = useState(userEmail ?? '');
   const [loading, setLoading] = useState(false);
-  const [simulatedSuccess, setSimulatedSuccess] = useState(false);
 
+  const activeInterval = annualEnabled ? interval : 'month';
   const selected = PLANS[plan];
-  const displayMonthly = interval === 'year' ? selected.annualMonthlyEur : selected.monthlyEur;
+  const displayMonthly = activeInterval === 'year' ? selected.annualMonthlyEur : selected.monthlyEur;
+  const dueTodayEur = activeInterval === 'year' ? selected.annualTotalEur : selected.monthlyEur;
 
   const handlePayWithStripe = async () => {
     setLoading(true);
     try {
       if (!isLoggedIn || isDemo) {
-        if (!email.trim() || !email.includes('@')) {
-          toast.error('Renseignez votre email professionnel pour continuer.');
+        const cleanEmail = email.trim();
+        if (!cleanEmail || !cleanEmail.includes('@')) {
+          toast.error('Renseignez votre email professionnel pour créer votre espace et souscrire.');
           return;
         }
-        try {
-          await fetch('/api/demo/enter', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: email.trim() }),
-          });
-        } catch {
-          // Ignore network block
-        }
-        setSimulatedSuccess(true);
-        toast.success(
-          `Essai gratuit 14\u00A0jours activé pour ${selected.name} — aucun débit aujourd’hui.`
-        );
+        router.push(`/signup?email=${encodeURIComponent(cleanEmail)}&plan=${plan}`);
         return;
       }
 
       const res = await fetch('/api/stripe/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: plan.toLowerCase(), interval, withTrial: true }),
+        body: JSON.stringify({ plan: plan.toLowerCase(), interval: activeInterval }),
       });
       const json = await res.json();
       if (res.ok && json.url) {
@@ -108,8 +101,7 @@ export function CheckoutClient({
         return;
       }
       if (json.error === 'STRIPE_NOT_CONFIGURED') {
-        setSimulatedSuccess(true);
-        toast.info('Mode aperçu : l’espace d’essai reste actif sans débit.');
+        toast.info('Le paiement par carte est en cours d’activation sur cet environnement.');
         return;
       }
       toast.error('Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.');
@@ -146,11 +138,7 @@ export function CheckoutClient({
           {/* Left: Plan Choice */}
           <div className="space-y-6 lg:col-span-7">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-violet-soft px-3 py-1 text-xs font-semibold text-avelonn-violet">
-                <Sparkles className="h-3.5 w-3.5" />
-                14&nbsp;jours d’essai gratuit · 0&nbsp;€ débité aujourd’hui
-              </span>
-              <h1 className="mt-3 text-2xl font-extrabold text-text-primary sm:text-3xl">
+              <h1 className="text-2xl font-extrabold text-text-primary sm:text-3xl">
                 Choisissez votre abonnement Avelonn Recover
               </h1>
               <p className="mt-1.5 text-sm text-text-secondary">
@@ -164,37 +152,38 @@ export function CheckoutClient({
               </div>
             )}
 
-            {/* Billing interval toggle */}
-            <div className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-frame p-1">
-              <button
-                type="button"
-                onClick={() => setInterval('month')}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                  interval === 'month' ? 'bg-avelonn-ink text-white' : 'text-text-secondary'
-                }`}
-              >
-                Mensuel
-              </button>
-              <button
-                type="button"
-                onClick={() => setInterval('year')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                  interval === 'year' ? 'bg-avelonn-ink text-white' : 'text-text-secondary'
-                }`}
-              >
-                Annuel
-                <span className="rounded-full bg-status-paid-bg px-2 py-0.5 text-[11px] font-bold text-status-paid">
-                  -20&nbsp;%
-                </span>
-              </button>
-            </div>
+            {annualEnabled && (
+              <div className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-frame p-1">
+                <button
+                  type="button"
+                  onClick={() => setInterval('month')}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                    activeInterval === 'month' ? 'bg-avelonn-ink text-white' : 'text-text-secondary'
+                  }`}
+                >
+                  Mensuel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInterval('year')}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                    activeInterval === 'year' ? 'bg-avelonn-ink text-white' : 'text-text-secondary'
+                  }`}
+                >
+                  Annuel
+                  <span className="rounded-full bg-status-paid-bg px-2 py-0.5 text-[11px] font-bold text-status-paid">
+                    -20&nbsp;%
+                  </span>
+                </button>
+              </div>
+            )}
 
             {/* Plan Cards */}
             <div className="grid gap-4 sm:grid-cols-2">
               {(['SOLO', 'PRO'] as const).map((tier) => {
                 const p = PLANS[tier];
                 const active = plan === tier;
-                const price = interval === 'year' ? p.annualMonthlyEur : p.monthlyEur;
+                const price = activeInterval === 'year' ? p.annualMonthlyEur : p.monthlyEur;
                 return (
                   <button
                     key={tier}
@@ -248,11 +237,11 @@ export function CheckoutClient({
                   </div>
                 </div>
                 <span className="rounded-full bg-white px-3 py-1 font-mono text-xs font-semibold text-text-primary shadow-xs">
-                  {interval === 'year' ? 'Annuel' : 'Mensuel'}
+                  {activeInterval === 'year' ? 'Annuel' : 'Mensuel'}
                 </span>
               </div>
 
-              {!isLoggedIn && (
+              {(!isLoggedIn || isDemo) && (
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-text-secondary">
                     Votre email professionnel
@@ -269,37 +258,20 @@ export function CheckoutClient({
 
               <div className="space-y-2.5 text-xs">
                 <div className="flex justify-between text-text-secondary">
-                  <span>Période d’essai (14&nbsp;jours)</span>
-                  <span className="font-mono font-bold text-status-paid">0,00&nbsp;€</span>
-                </div>
-                <div className="flex justify-between text-text-secondary">
-                  <span>
-                    Puis {interval === 'year' ? `${selected.annualTotalEur}\u00A0€\u00A0HT\u00A0/\u00A0an` : `${displayMonthly}\u00A0€\u00A0HT\u00A0/\u00A0mois`}
-                  </span>
+                  <span>Tarif {selected.name}</span>
                   <span className="font-mono font-semibold text-text-primary">
                     {displayMonthly}&nbsp;€&nbsp;HT&nbsp;/&nbsp;mois
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-border-subtle pt-3 text-sm font-bold text-text-primary">
-                  <span>Total à payer aujourd’hui</span>
-                  <span className="font-mono text-lg tabular-nums text-avelonn-violet">0,00&nbsp;€</span>
+                  <span>Total facturé aujourd’hui</span>
+                  <span className="font-mono text-lg tabular-nums text-avelonn-violet">
+                    {dueTodayEur},00&nbsp;€&nbsp;HT
+                  </span>
                 </div>
               </div>
 
-              {simulatedSuccess ? (
-                <div className="space-y-3 rounded-2xl border border-status-paid/30 bg-status-paid-bg p-4 text-xs text-status-paid">
-                  <div className="font-bold">Essai {selected.name} activé&nbsp;!</div>
-                  <p>
-                    Votre espace est prêt avec les avantages {selected.name} en mode découverte (aucun débit effectué).
-                  </p>
-                  <Link
-                    href={isLoggedIn ? '/dashboard' : '/dashboard?demo=1'}
-                    className="inline-flex w-full items-center justify-center rounded-full bg-avelonn-ink px-4 py-2.5 text-xs font-semibold text-white hover:bg-avelonn-violet"
-                  >
-                    Accéder au tableau de bord →
-                  </Link>
-                </div>
-              ) : (
+              <div className="space-y-2">
                 <button
                   type="button"
                   disabled={loading}
@@ -311,14 +283,19 @@ export function CheckoutClient({
                   ) : (
                     <CreditCard className="h-4 w-4" />
                   )}
-                  Démarrer les 14&nbsp;jours gratuits via Stripe
+                  {isLoggedIn && !isDemo
+                    ? `Choisir ${selected.name} via Stripe`
+                    : `Créer mon espace & choisir ${selected.name}`}
                 </button>
-              )}
+                <p className="text-center text-[11px] font-medium text-text-secondary">
+                  Facturé dès aujourd’hui — sans engagement
+                </p>
+              </div>
 
               <div className="space-y-2 pt-1 text-xs text-text-secondary">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-status-paid" />
-                  <span>Annulation en 1 clic depuis Paramètres avant le 14ᵉ&nbsp;jour</span>
+                  <span>Résiliation en 1 clic depuis Paramètres &amp; Facturation</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Clock className="h-4 w-4 shrink-0 text-avelonn-violet" />

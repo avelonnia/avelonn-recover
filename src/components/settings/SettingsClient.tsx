@@ -20,14 +20,24 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { validateBic, validateIbanMod97 } from '@/lib/billing/sepa';
-import { getStripeStatusBadge, PLAN_LIMITS } from '@/lib/plans';
-import type { CountryCode, WorkspaceRow } from '@/lib/types';
+import {
+  formatTrialEndDateFR,
+  getStripeStatusBadge,
+  PLAN_LIMITS,
+  TRIAL_DURATION_DAYS,
+} from '@/lib/plans';
+import { EmailChannelSection } from '@/components/settings/EmailChannelSection';
+import type { CountryCode, EmailConnectionPublicRow, WorkspaceRow } from '@/lib/types';
 
 export function SettingsClient({
   initialWorkspace,
+  initialEmailConnection,
+  enableEmailOAuth = false,
   isDemo = false,
 }: {
   initialWorkspace: WorkspaceRow;
+  initialEmailConnection?: EmailConnectionPublicRow;
+  enableEmailOAuth?: boolean;
   isDemo?: boolean;
 }) {
   const router = useRouter();
@@ -46,7 +56,8 @@ export function SettingsClient({
   const statusBadge = getStripeStatusBadge(
     ws.plan_tier,
     ws.stripe_subscription_status,
-    ws.trial_ends_at
+    ws.trial_ends_at,
+    ws.trial_started_at
   );
 
   const handleSave = async (e: React.FormEvent) => {
@@ -622,6 +633,15 @@ export function SettingsClient({
         </div>
       </form>
 
+      {/* Multi-channel Email Sending */}
+      {initialEmailConnection && (
+        <EmailChannelSection
+          initialConnection={initialEmailConnection}
+          enableEmailOAuth={enableEmailOAuth}
+          isDemo={isDemo}
+        />
+      )}
+
       {/* Stripe SaaS Subscription */}
       <div className="rounded-3xl border border-border-subtle bg-surface-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -640,37 +660,54 @@ export function SettingsClient({
                 </span>
               </div>
               <p className="mt-1 text-xs text-text-secondary">
-                Quota actuel : {PLAN_LIMITS[ws.plan_tier].visionExtractionsPerMonth} extractions IA Vision / mois ·{' '}
-                {PLAN_LIMITS[ws.plan_tier].dailySendCapTotal} envois / jour.
+                Quota actuel : {PLAN_LIMITS[ws.plan_tier].maxExtractions} extractions IA Vision ·{' '}
+                {PLAN_LIMITS[ws.plan_tier].dailySendCapTotal} envois / jour
+                {ws.plan_tier === 'TRIAL' &&
+                  ` · ${PLAN_LIMITS.TRIAL.maxSentEmails} emails max · ${PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers`}
+                .
               </p>
+              {ws.plan_tier === 'TRIAL' && (
+                <p className="mt-0.5 text-[11px] font-medium text-avelonn-violet-deep">
+                  Essai gratuit {TRIAL_DURATION_DAYS}&nbsp;jours — se termine le{' '}
+                  {formatTrialEndDateFR(ws.trial_ends_at, ws.trial_started_at)} · 1 seul essai de{' '}
+                  {TRIAL_DURATION_DAYS}&nbsp;jours par entreprise.
+                </p>
+              )}
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {ws.plan_tier !== 'SOLO' && (
-              <Link
-                href="/checkout?plan=SOLO"
-                className="rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
-              >
-                Passer à Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois)
-              </Link>
-            )}
-            {ws.plan_tier !== 'PRO' && (
-              <Link
-                href="/checkout?plan=PRO"
-                className="rounded-full bg-avelonn-violet px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet-deep"
-              >
-                Passer à Pro ({PLAN_LIMITS.PRO.monthlyHtEur}&nbsp;€&nbsp;HT/mois)
-              </Link>
-            )}
-            {ws.stripe_customer_id && (
-              <button
-                type="button"
-                disabled={billingLoading}
-                onClick={handleStripePortal}
-                className="rounded-full bg-avelonn-ink px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet"
-              >
-                Gérer mon abonnement
-              </button>
+          <div className="flex flex-col items-end gap-1.5">
+            <div className="flex flex-wrap gap-2">
+              {ws.plan_tier !== 'SOLO' && (
+                <Link
+                  href="/checkout?plan=SOLO"
+                  className="rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+                >
+                  Choisir Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois)
+                </Link>
+              )}
+              {ws.plan_tier !== 'PRO' && (
+                <Link
+                  href="/checkout?plan=PRO"
+                  className="rounded-full bg-avelonn-violet px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet-deep"
+                >
+                  Choisir Pro ({PLAN_LIMITS.PRO.monthlyHtEur}&nbsp;€&nbsp;HT/mois)
+                </Link>
+              )}
+              {ws.stripe_customer_id && (
+                <button
+                  type="button"
+                  disabled={billingLoading}
+                  onClick={handleStripePortal}
+                  className="rounded-full bg-avelonn-ink px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet"
+                >
+                  Gérer mon abonnement
+                </button>
+              )}
+            </div>
+            {ws.plan_tier === 'TRIAL' && (
+              <span className="text-[11px] text-text-secondary">
+                Facturé dès aujourd’hui — sans engagement
+              </span>
             )}
           </div>
         </div>

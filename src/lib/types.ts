@@ -71,10 +71,48 @@ export interface WorkspaceRow {
   stripe_subscription_id?: string | null;
   stripe_price_id?: string | null;
   stripe_subscription_status: string | null;
+  trial_started_at?: string | null;
   trial_ends_at?: string | null;
+  trial_used_at?: string | null;
   current_period_end?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export type EmailChannelType =
+  | 'PLATFORM'
+  | 'SMTP'
+  | 'CUSTOM_DOMAIN'
+  | 'GOOGLE_OAUTH'
+  | 'MICROSOFT_OAUTH';
+
+export interface DnsRecordSpec {
+  type: 'TXT' | 'CNAME' | 'MX';
+  host: string;
+  value: string;
+  purpose: 'SPF' | 'DKIM' | 'DMARC';
+  verified?: boolean;
+}
+
+export interface EmailConnectionPublicRow {
+  id?: string;
+  workspace_id: string;
+  channel_type: EmailChannelType;
+  sender_email: string | null;
+  sender_name: string | null;
+  reply_to_email: string | null;
+  smtp_host: string | null;
+  smtp_port: number | null;
+  smtp_secure: boolean;
+  smtp_user: string | null;
+  has_smtp_password: boolean;
+  has_oauth_tokens: boolean;
+  custom_domain: string | null;
+  domain_status: 'PENDING' | 'VERIFIED' | 'ERROR';
+  dns_records_json: DnsRecordSpec[];
+  is_active: boolean;
+  last_tested_at: string | null;
+  last_error: string | null;
 }
 
 export interface PlaybookRow {

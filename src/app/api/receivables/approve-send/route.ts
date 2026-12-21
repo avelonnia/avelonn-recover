@@ -9,7 +9,8 @@ import { todayInTimezoneISO } from '@/lib/billing/dates';
 import { evaluateSendGuards } from '@/lib/recover/guards';
 import { renderReminderEmail } from '@/lib/recover/templates';
 import { signUnsubscribeToken } from '@/lib/security/tokens';
-import { sendViaResend } from '@/lib/recover/resend-sender';
+import { sendWorkspaceEmail } from '@/lib/recover/email-sender';
+import { getPlanLimits, isTrialExpired, type PlanTier } from '@/lib/plans';
 import type { PlaybookType } from '@/lib/recover/default-templates';
 
 const approveItemSchema = z.object({
@@ -65,6 +66,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, discarded: true });
   }
 
+  const planTier = (workspace.plan_tier as PlanTier) ?? 'TRIAL';
+  if (
+    isTrialExpired({
+      plan_tier: planTier,
+      stripe_subscription_status: workspace.stripe_subscription_status,
+      trial_ends_at: workspace.trial_ends_at,
+      trial_started_at: workspace.trial_started_at,
+    })
+  ) {
+    return NextResponse.json(
+      { error: 'TRIAL_EXPIRED', message: 'Votre essai gratuit est terminé. Choisissez Solo ou Pro pour envoyer de nouvelles relances.' },
+      { status: 402 }
+    );
+  }
+
   const rl = await checkRateLimit('approve-send', user.id, 60, '10 m');
   if (!rl.allowed) return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429 });
 
@@ -72,6 +88,22 @@ export async function POST(request: Request) {
   const appUrl = getAppUrl();
   const admin = createSupabaseAdmin();
   const todayISO = todayInTimezoneISO(workspace.reminder_timezone);
+
+  const limits = getPlanLimits(planTier);
+  if (limits.maxSentEmails !== null) {
+    const { count } = await admin
+      .from('reminder_logs')
+      .select('id', { count: 'exact', head: true })
+      .eq('workspace_id', workspace.id)
+      .in('trigger_type', ['AUTO', 'MANUAL'])
+      .in('status', ['SENT', 'DELIVERED', 'OPENED']);
+    if ((count ?? 0) >= limits.maxSentEmails) {
+      return NextResponse.json(
+        { error: 'EMAIL_QUOTA_REACHED', message: `Plafond de ${limits.maxSentEmails} emails atteints pendant l’essai gratuit.` },
+        { status: 402 }
+      );
+    }
+  }
 
   const results: Array<{ logId: string; status: 'SENT' | 'SKIPPED' | 'FAILED'; reason?: string }> = [];
   const items = 'items' in parsed.data ? parsed.data.items : [];
@@ -186,7 +218,9 @@ export async function POST(request: Request) {
     const ccList = [...new Set([...(logRow.cc_emails ?? []), ...(contact.email_cc ?? [])])];
     const bccList = [...new Set([...(logRow.bcc_emails ?? [])])];
 
-    const sendRes = await sendViaResend({
+    const sendRes = await sendWorkspaceEmail({
+      workspaceId: workspace.id,
+      admin,
       senderLabel,
       replyTo,
       to: [contact.email_primary],

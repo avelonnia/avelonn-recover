@@ -8,7 +8,8 @@ import { addDaysISO, todayInTimezoneISO } from '@/lib/billing/dates';
 import { evaluateSendGuards } from '@/lib/recover/guards';
 import { renderReminderEmail } from '@/lib/recover/templates';
 import { signUnsubscribeToken } from '@/lib/security/tokens';
-import { sendViaResend } from '@/lib/recover/resend-sender';
+import { sendWorkspaceEmail } from '@/lib/recover/email-sender';
+import { getPlanLimits, isTrialExpired, type PlanTier } from '@/lib/plans';
 import type { PlaybookType } from '@/lib/recover/default-templates';
 
 const actionSchema = z.discriminatedUnion('action', [
@@ -102,8 +103,40 @@ export async function PATCH(
   }
 
   // MANUAL_SEND
+  const planTier = (workspace.plan_tier as PlanTier) ?? 'TRIAL';
+  if (
+    isTrialExpired({
+      plan_tier: planTier,
+      stripe_subscription_status: workspace.stripe_subscription_status,
+      trial_ends_at: workspace.trial_ends_at,
+      trial_started_at: workspace.trial_started_at,
+    })
+  ) {
+    return NextResponse.json(
+      { error: 'TRIAL_EXPIRED', message: 'Votre essai gratuit est terminé. Choisissez Solo ou Pro pour envoyer de nouvelles relances.' },
+      { status: 402 }
+    );
+  }
+
   const rl = await checkRateLimit('manual-send', user.id, 30, '10 m');
   if (!rl.allowed) return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429 });
+
+  const admin = createSupabaseAdmin();
+  const limits = getPlanLimits(planTier);
+  if (limits.maxSentEmails !== null) {
+    const { count } = await admin
+      .from('reminder_logs')
+      .select('id', { count: 'exact', head: true })
+      .eq('workspace_id', workspace.id)
+      .in('trigger_type', ['AUTO', 'MANUAL'])
+      .in('status', ['SENT', 'DELIVERED', 'OPENED']);
+    if ((count ?? 0) >= limits.maxSentEmails) {
+      return NextResponse.json(
+        { error: 'EMAIL_QUOTA_REACHED', message: `Plafond de ${limits.maxSentEmails} emails atteints pendant l’essai gratuit.` },
+        { status: 402 }
+      );
+    }
+  }
 
   const { data: rec } = await supabase
     .from('receivables')
@@ -210,7 +243,9 @@ export async function PATCH(
   const bccList = [...new Set([...(workspace.bcc_owner_email ? [workspace.bcc_owner_email] : []), ...(rule?.bcc_emails ?? [])])];
   const cycleKey = `MANUAL_${Date.now()}`;
 
-  const sendRes = await sendViaResend({
+  const sendRes = await sendWorkspaceEmail({
+    workspaceId: workspace.id,
+    admin,
     senderLabel: rule?.sender_name_override || workspace.sender_name || workspace.company_name,
     replyTo: rule?.reply_to_override || workspace.reply_to_email,
     to: [contact.email_primary],
@@ -223,7 +258,6 @@ export async function PATCH(
     unsubscribeUrl: unsubUrl,
   });
 
-  const admin = createSupabaseAdmin();
   const nowIso = new Date().toISOString();
 
   if (!sendRes.ok) {

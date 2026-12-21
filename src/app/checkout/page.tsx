@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { isAnnualStripeConfigured } from '@/lib/stripe';
 import { CheckoutClient } from '@/components/billing/CheckoutClient';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,9 @@ export default async function CheckoutPage({
   const params = await searchParams;
   const rawPlan = (params.plan ?? 'SOLO').toUpperCase();
   const initialPlan: 'SOLO' | 'PRO' = rawPlan === 'PRO' ? 'PRO' : 'SOLO';
-  const initialInterval: 'month' | 'year' = params.interval === 'year' ? 'year' : 'month';
+  const annualEnabled = isAnnualStripeConfigured();
+  const initialInterval: 'month' | 'year' =
+    annualEnabled && params.interval === 'year' ? 'year' : 'month';
   const canceled = params.canceled === '1';
 
   const cookieStore = await cookies();
@@ -41,6 +44,7 @@ export default async function CheckoutPage({
     <CheckoutClient
       initialPlan={initialPlan}
       initialInterval={initialInterval}
+      annualEnabled={annualEnabled}
       isLoggedIn={isLoggedIn}
       isDemo={isDemo}
       userEmail={userEmail}

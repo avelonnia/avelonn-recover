@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { isValidISODate, todayInTimezoneISO } from '@/lib/billing/dates';
 import { DOC_TYPE_TO_PLAYBOOK } from '@/lib/i18n';
+import { getPlanLimits, type PlanTier } from '@/lib/plans';
 
 const itemSchema = z.object({
   docType: z.enum(['INVOICE', 'QUOTE', 'LEAD', 'CALL_FOLLOWUP', 'REACTIVATION']),
@@ -48,10 +49,30 @@ export async function POST(request: Request) {
 
   const { data: workspace } = await supabase
     .from('workspaces')
-    .select('id, reminder_timezone')
+    .select('id, reminder_timezone, plan_tier')
     .eq('owner_id', user.id)
     .single();
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+
+  const limits = getPlanLimits((workspace.plan_tier as PlanTier) ?? 'TRIAL');
+  if (limits.maxActiveDocs !== null) {
+    const { count } = await supabase
+      .from('receivables')
+      .select('id', { count: 'exact', head: true })
+      .eq('workspace_id', workspace.id)
+      .in('status', ['PENDING', 'OVERDUE', 'SNOOZED', 'DISPUTED', 'REPLIED']);
+
+    const activeCount = count ?? 0;
+    if (activeCount + parsed.data.items.length > limits.maxActiveDocs) {
+      return NextResponse.json(
+        {
+          error: 'ACTIVE_DOCS_LIMIT_REACHED',
+          message: `L’essai gratuit permet de suivre jusqu’à ${limits.maxActiveDocs} dossiers en simultané. Passez à Solo ou Pro pour importer davantage de dossiers.`,
+        },
+        { status: 402 }
+      );
+    }
+  }
 
   const { data: playbooks } = await supabase
     .from('playbooks')

@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getServerEnv } from '@/lib/env';
 import { getAppUrl } from '@/lib/app-url';
-import { PLAN_LIMITS, type PlanTier } from '@/lib/plans';
+import { PLAN_LIMITS, isTrialExpired, type PlanTier } from '@/lib/plans';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
 import { diffDaysISO, isWeekdayISO, todayInTimezoneISO } from '@/lib/billing/dates';
 import { isFrenchPublicHolidayISO, isWithinPauseRangeISO } from '@/lib/billing/holidays';
 import { evaluateSendGuards } from '@/lib/recover/guards';
 import { renderReminderEmail } from '@/lib/recover/templates';
+import { sendWorkspaceEmail } from '@/lib/recover/email-sender';
+import { processTrialOnboardingEmails } from '@/lib/recover/trial-onboarding-emails';
 import { signUnsubscribeToken, timingSafeEqualStr } from '@/lib/security/tokens';
 import type { PlaybookType } from '@/lib/recover/default-templates';
 
@@ -21,7 +23,15 @@ export async function GET(request: Request) {
 
   const admin = createSupabaseAdmin();
   const appUrl = getAppUrl();
-  const summary = { overdueMarked: 0, draftsCreated: 0, emailsSent: 0, skipped: 0, escalated: 0, failed: 0 };
+  const summary = {
+    overdueMarked: 0,
+    draftsCreated: 0,
+    emailsSent: 0,
+    skipped: 0,
+    escalated: 0,
+    failed: 0,
+    onboardingEmails: 0,
+  };
 
   const { data: workspaces } = await admin
     .from('workspaces')
@@ -29,6 +39,12 @@ export async function GET(request: Request) {
     .eq('reminders_global_enabled', true);
 
   for (const ws of workspaces ?? []) {
+    try {
+      summary.onboardingEmails += await processTrialOnboardingEmails(admin, ws);
+    } catch {
+      // Non-blocking onboarding reminder
+    }
+
     const todayISO = todayInTimezoneISO(ws.reminder_timezone);
     if (ws.reminder_weekdays_only && !isWeekdayISO(todayISO)) continue;
     if (ws.exclude_french_holidays && isFrenchPublicHolidayISO(todayISO)) continue;
@@ -45,7 +61,33 @@ export async function GET(request: Request) {
       .select('id');
     summary.overdueMarked += newlyOverdue?.length ?? 0;
 
-    const planLimits = PLAN_LIMITS[(ws.plan_tier as PlanTier) ?? 'TRIAL'] ?? PLAN_LIMITS.TRIAL;
+    const planTier = (ws.plan_tier as PlanTier) ?? 'TRIAL';
+    if (
+      isTrialExpired({
+        plan_tier: planTier,
+        stripe_subscription_status: ws.stripe_subscription_status,
+        trial_ends_at: ws.trial_ends_at,
+        trial_started_at: ws.trial_started_at,
+      })
+    ) {
+      continue;
+    }
+
+    const planLimits = PLAN_LIMITS[planTier] ?? PLAN_LIMITS.TRIAL;
+
+    let totalSentAllTimeInWorkspace = 0;
+    if (planLimits.maxSentEmails !== null) {
+      const { count } = await admin
+        .from('reminder_logs')
+        .select('id', { count: 'exact', head: true })
+        .eq('workspace_id', ws.id)
+        .in('trigger_type', ['AUTO', 'MANUAL'])
+        .in('status', ['SENT', 'DELIVERED', 'OPENED']);
+      totalSentAllTimeInWorkspace = count ?? 0;
+      if (totalSentAllTimeInWorkspace >= planLimits.maxSentEmails) {
+        continue;
+      }
+    }
 
     // 2. Charger playbooks, règles et compteurs du jour
     const { data: playbooks } = await admin
@@ -91,6 +133,7 @@ export async function GET(request: Request) {
 
     for (const rec of receivables ?? []) {
       if (totalSentTodayInWorkspace >= planLimits.dailySendCapTotal) break;
+      if (planLimits.maxSentEmails !== null && totalSentAllTimeInWorkspace >= planLimits.maxSentEmails) break;
 
       const contact = Array.isArray(rec.contacts) ? rec.contacts[0] : rec.contacts;
       const playbook = playbooks.find((p) => p.id === rec.playbook_id);
@@ -246,35 +289,23 @@ export async function GET(request: Request) {
       const ccList = [...new Set([...(contact.email_cc ?? []), ...(targetRule.cc_emails ?? [])])];
       const bccList = [...new Set([...(ws.bcc_owner_email ? [ws.bcc_owner_email] : []), ...(targetRule.bcc_emails ?? [])])];
       const senderLabel = (targetRule.sender_name_override || ws.sender_name || ws.company_name).replace(/[<>\r\n]/g, '');
-      const fromMatch = env.RESEND_FROM_EMAIL.match(/<([^>]+)>/);
-      const fromEmail = fromMatch ? `${senderLabel} <${fromMatch[1]}>` : env.RESEND_FROM_EMAIL;
 
-      const resendRes = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.RESEND_API_KEY}`,
-          'Content-Type': 'application/json',
-          'Idempotency-Key': `${rec.id}:${targetRule.cycle_key}`,
-        },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: [contact.email_primary],
-          cc: ccList.length ? ccList : undefined,
-          bcc: bccList.length ? bccList : undefined,
-          reply_to: targetRule.reply_to_override || ws.reply_to_email,
-          subject: rendered.subject,
-          text: rendered.text,
-          html: rendered.html,
-          headers: unsubUrl
-            ? {
-                'List-Unsubscribe': `<${unsubUrl}>`,
-                'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-              }
-            : undefined,
-        }),
+      const sendRes = await sendWorkspaceEmail({
+        workspaceId: ws.id,
+        admin,
+        senderLabel,
+        replyTo: targetRule.reply_to_override || ws.reply_to_email,
+        to: [contact.email_primary],
+        cc: ccList,
+        bcc: bccList,
+        subject: rendered.subject,
+        text: rendered.text,
+        html: rendered.html,
+        idempotencyKey: `${rec.id}:${targetRule.cycle_key}`,
+        unsubscribeUrl: unsubUrl,
       });
 
-      if (!resendRes.ok) {
+      if (!sendRes.ok) {
         await admin.from('reminder_logs').insert({
           workspace_id: ws.id,
           receivable_id: rec.id,
@@ -285,13 +316,12 @@ export async function GET(request: Request) {
           subject_rendered: rendered.subject,
           body_rendered: rendered.text,
           status: 'FAILED',
-          error_message: `RESEND_${resendRes.status}`,
+          error_message: `SEND_${sendRes.status}`,
         });
         summary.failed += 1;
         continue;
       }
 
-      const resendData = (await resendRes.json()) as { id?: string };
       await admin.from('reminder_logs').insert({
         workspace_id: ws.id,
         receivable_id: rec.id,
@@ -303,7 +333,7 @@ export async function GET(request: Request) {
         bcc_emails: bccList,
         subject_rendered: rendered.subject,
         body_rendered: rendered.text,
-        resend_message_id: resendData.id ?? null,
+        resend_message_id: sendRes.id,
         status: 'SENT',
         sent_at: new Date().toISOString(),
       });
@@ -315,6 +345,7 @@ export async function GET(request: Request) {
 
       sentCountByPlaybook.set(playbook.id, (sentCountByPlaybook.get(playbook.id) ?? 0) + 1);
       totalSentTodayInWorkspace += 1;
+      totalSentAllTimeInWorkspace += 1;
       summary.emailsSent += 1;
     }
   }

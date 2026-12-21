@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const PUBLIC_PREFIXES = [
   '/',
+  '/demo',
   '/pricing',
   '/checkout',
   '/mentions-legales',
@@ -45,25 +46,20 @@ export async function proxy(request: NextRequest) {
 
   const wantsDemo = searchParams.get('demo') === '1';
   const isDemoCookie = request.cookies.get('avelonn_demo')?.value === '1';
-  const allowDemoPage = !pathname.startsWith('/api/') && (wantsDemo || isDemoCookie);
+  const allowDemoPage = !pathname.startsWith('/api/') && isDemoCookie;
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
     if (allowDemoPage) {
-      if (wantsDemo) requestHeaders.set('x-avelonn-demo', '1');
-      const demoRes = NextResponse.next({ request: { headers: requestHeaders } });
-      if (wantsDemo) {
-        demoRes.cookies.set('avelonn_demo', '1', {
-          httpOnly: true,
-          sameSite: 'lax',
-          secure: isHttps,
-          path: '/',
-          maxAge: 60 * 60 * 24,
-        });
-      }
-      return demoRes;
+      requestHeaders.set('x-avelonn-demo', '1');
+      return NextResponse.next({ request: { headers: requestHeaders } });
+    }
+    if (!pathname.startsWith('/api/') && wantsDemo) {
+      const demoUrl = new URL('/demo', request.url);
+      demoUrl.searchParams.set('next', pathname);
+      return NextResponse.redirect(demoUrl);
     }
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
@@ -99,18 +95,13 @@ export async function proxy(request: NextRequest) {
 
   if (!user) {
     if (allowDemoPage) {
-      if (wantsDemo) requestHeaders.set('x-avelonn-demo', '1');
-      const demoRes = NextResponse.next({ request: { headers: requestHeaders } });
-      if (wantsDemo) {
-        demoRes.cookies.set('avelonn_demo', '1', {
-          httpOnly: true,
-          sameSite: 'lax',
-          secure: isHttps,
-          path: '/',
-          maxAge: 60 * 60 * 24,
-        });
-      }
-      return demoRes;
+      requestHeaders.set('x-avelonn-demo', '1');
+      return NextResponse.next({ request: { headers: requestHeaders } });
+    }
+    if (!pathname.startsWith('/api/') && wantsDemo) {
+      const demoUrl = new URL('/demo', request.url);
+      demoUrl.searchParams.set('next', pathname);
+      return NextResponse.redirect(demoUrl);
     }
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });

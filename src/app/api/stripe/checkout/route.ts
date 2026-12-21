@@ -1,14 +1,17 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { getStripeClient } from '@/lib/stripe';
+import {
+  getStripeClient,
+  getStripePriceId,
+  isAnnualStripeConfigured,
+} from '@/lib/stripe';
 import { getAppUrl } from '@/lib/app-url';
 import { PLAN_LIMITS } from '@/lib/plans';
 
 const checkoutSchema = z.object({
   plan: z.enum(['solo', 'pro', 'SOLO', 'PRO']).default('SOLO'),
   interval: z.enum(['month', 'year']).default('month'),
-  withTrial: z.boolean().default(true),
 });
 
 export async function POST(request: Request) {
@@ -33,8 +36,9 @@ export async function POST(request: Request) {
   const parsed = checkoutSchema.safeParse(body);
   const rawPlan = parsed.success ? parsed.data.plan.toUpperCase() : 'SOLO';
   const plan: 'SOLO' | 'PRO' = rawPlan === 'PRO' ? 'PRO' : 'SOLO';
-  const interval = parsed.success ? parsed.data.interval : 'month';
-  const withTrial = parsed.success ? parsed.data.withTrial : true;
+  const requestedInterval = parsed.success ? parsed.data.interval : 'month';
+  const interval: 'month' | 'year' =
+    requestedInterval === 'year' && isAnnualStripeConfigured() ? 'year' : 'month';
 
   const { data: workspace } = await supabase
     .from('workspaces')
@@ -44,14 +48,14 @@ export async function POST(request: Request) {
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const planDef = PLAN_LIMITS[plan];
+  const configuredPriceId = getStripePriceId(plan, interval);
   const unitAmount =
-    interval === 'year'
-      ? planDef.annualTotalHtEur * 100
-      : planDef.monthlyHtEur * 100;
+    interval === 'year' ? planDef.annualTotalHtEur * 100 : planDef.monthlyHtEur * 100;
 
   const appUrl = getAppUrl();
 
   try {
+    // Immediate SaaS subscription billing: never add trial_period_days on top of free trial
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       success_url: `${appUrl}/settings?billing=success&plan=${plan}`,
@@ -73,22 +77,23 @@ export async function POST(request: Request) {
           workspace_id: workspace.id,
           plan_tier: plan,
         },
-        ...(withTrial && workspace.plan_tier === 'TRIAL' && !workspace.stripe_customer_id
-          ? { trial_period_days: 14 }
-          : {}),
       },
       line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: 'eur',
-            unit_amount: unitAmount,
-            recurring: { interval },
-            product_data: {
-              name: `Avelonn Recover ${planDef.name} (${interval === 'year' ? 'Annuel -20 %' : 'Mensuel'})`,
+        configuredPriceId
+          ? { price: configuredPriceId, quantity: 1 }
+          : {
+              quantity: 1,
+              price_data: {
+                currency: 'eur',
+                unit_amount: unitAmount,
+                recurring: { interval },
+                product_data: {
+                  name: `Avelonn Recover ${planDef.name} (${
+                    interval === 'year' ? 'Annuel -20 %' : 'Mensuel'
+                  })`,
+                },
+              },
             },
-          },
-        },
       ],
     });
 

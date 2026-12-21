@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getPlanLimits, isTrialExpired, type PlanTier } from '@/lib/plans';
 import { validateUploadBuffer } from '@/lib/security/file-validation';
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { extractReceivableWithVision } from '@/lib/recover/vision-extractor';
@@ -14,10 +15,48 @@ export async function POST(request: Request) {
 
   const { data: workspace } = await supabase
     .from('workspaces')
-    .select('id')
+    .select('id, plan_tier, stripe_subscription_status, trial_started_at, trial_ends_at')
     .eq('owner_id', user.id)
     .single();
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+
+  const tier = (workspace.plan_tier as PlanTier) ?? 'TRIAL';
+  if (
+    isTrialExpired({
+      plan_tier: tier,
+      stripe_subscription_status: workspace.stripe_subscription_status,
+      trial_ends_at: workspace.trial_ends_at,
+      trial_started_at: workspace.trial_started_at,
+    })
+  ) {
+    return NextResponse.json(
+      {
+        error: 'TRIAL_EXPIRED',
+        message: 'Votre essai gratuit est terminé. Choisissez Solo ou Pro pour effectuer de nouvelles extractions IA.',
+      },
+      { status: 402 }
+    );
+  }
+
+  const limits = getPlanLimits(tier);
+  const { data: existingFiles } = await supabase.storage
+    .from('recover-pdfs')
+    .list(workspace.id, { limit: limits.maxExtractions + 5 });
+  const currentMonthPrefix = new Date().toISOString().slice(0, 7);
+  const usedCount =
+    tier === 'TRIAL'
+      ? (existingFiles ?? []).length
+      : (existingFiles ?? []).filter((f) => (f.created_at ?? '').startsWith(currentMonthPrefix)).length;
+
+  if (usedCount >= limits.maxExtractions) {
+    return NextResponse.json(
+      {
+        error: 'EXTRACTION_QUOTA_REACHED',
+        message: `Quota de ${limits.maxExtractions} extractions IA atteint pour votre formule.`,
+      },
+      { status: 402 }
+    );
+  }
 
   const formData = await request.formData();
   const file = formData.get('file');

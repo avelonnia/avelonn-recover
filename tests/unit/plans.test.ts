@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { getPlanLimits, getStripeStatusBadge, PLAN_LIMITS } from '@/lib/plans';
+import {
+  getPlanLimits,
+  getStripeStatusBadge,
+  getTrialDaysRemaining,
+  isTrialExpired,
+  PLAN_LIMITS,
+  TRIAL_DURATION_DAYS,
+} from '@/lib/plans';
 
 describe('plans.ts', () => {
-  it('defines aligned quotas without contradictions', () => {
-    expect(PLAN_LIMITS.TRIAL.visionExtractionsPerMonth).toBe(15);
+  it('defines unified 7-day trial limits and Solo/Pro quotas without contradictions', () => {
+    expect(TRIAL_DURATION_DAYS).toBe(7);
+    expect(PLAN_LIMITS.TRIAL.durationMode).toBe('calendar_days');
+    expect(PLAN_LIMITS.TRIAL.durationDays).toBe(7);
+    expect(PLAN_LIMITS.TRIAL.maxExtractions).toBe(8);
+    expect(PLAN_LIMITS.TRIAL.maxSentEmails).toBe(25);
+    expect(PLAN_LIMITS.TRIAL.maxActiveDocs).toBe(10);
+    expect(PLAN_LIMITS.TRIAL.playbooksMax).toBe(5);
+
     expect(PLAN_LIMITS.SOLO.monthlyHtEur).toBe(29);
     expect(PLAN_LIMITS.SOLO.webhookEnabled).toBe(false);
     expect(PLAN_LIMITS.PRO.monthlyHtEur).toBe(79);
@@ -12,11 +26,26 @@ describe('plans.ts', () => {
     expect(getPlanLimits('PRO').dailySendCapTotal).toBe(500);
   });
 
-  it('translates Stripe subscription statuses into French badges', () => {
+  it('detects active vs expired trials accurately', () => {
+    const now = Date.now();
+    const activeEnd = new Date(now + 4 * 86_400_000).toISOString();
+    const expiredEnd = new Date(now - 3600_000).toISOString();
+
+    expect(isTrialExpired({ plan_tier: 'TRIAL', trial_ends_at: activeEnd }, now)).toBe(false);
+    expect(getTrialDaysRemaining(activeEnd, null, now)).toBe(4);
+    expect(isTrialExpired({ plan_tier: 'TRIAL', trial_ends_at: expiredEnd }, now)).toBe(true);
+    expect(isTrialExpired({ plan_tier: 'SOLO', trial_ends_at: expiredEnd }, now)).toBe(false);
+  });
+
+  it('translates Stripe subscription statuses into French badges including expired trial', () => {
     expect(getStripeStatusBadge('PRO', 'active').label).toBe('Actif');
     expect(getStripeStatusBadge('SOLO', 'past_due').label).toBe('Paiement à régulariser');
     expect(getStripeStatusBadge('SOLO', 'canceled').label).toBe('Annulé');
+
     const futureTrial = new Date(Date.now() + 5 * 86_400_000).toISOString();
     expect(getStripeStatusBadge('TRIAL', 'trialing', futureTrial).label).toContain('En période d’essai');
+
+    const pastTrial = new Date(Date.now() - 86_400_000).toISOString();
+    expect(getStripeStatusBadge('TRIAL', 'trialing', pastTrial).label).toBe('Essai terminé');
   });
 });

@@ -381,29 +381,28 @@ export function IntegrationsClient({
           3. Connecteurs directs &amp; boîte mail à venir
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {/* New Mail & SPF/DKIM/DMARC card */}
+          {/* Mail & SPF/DKIM/DMARC card */}
           <div className="flex flex-col justify-between rounded-3xl border border-border-subtle bg-surface-card p-5">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-text-primary flex items-center gap-1.5">
                   <Inbox className="h-4 w-4 text-avelonn-violet shrink-0" />
-                  Boîte mail &amp; domaine
+                  Expédition pro &amp; OAuth
                 </h3>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-avelonn-amber-soft px-2 py-0.5 text-[11px] font-semibold text-status-warn">
-                  <Clock className="h-3 w-3" /> Bientôt
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-status-paid-bg px-2 py-0.5 text-[11px] font-semibold text-status-paid">
+                  SMTP / DNS actif
                 </span>
               </div>
               <p className="mt-2 text-xs text-text-secondary">
-                Connexion Gmail / Outlook OAuth et domaine d’envoi authentifié (SPF / DKIM / DMARC).
+                SMTP personnalisé &amp; domaine authentifié (SPF / DKIM / DMARC) actifs. OAuth Gmail / Outlook : bientôt.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => toast.success('Vous serez prévenu dès la sortie de la connexion Gmail / Outlook.')}
-              className="mt-4 w-full rounded-full border border-border-subtle px-3 py-2 text-xs font-semibold text-text-primary hover:bg-avelonn-violet-soft"
+            <Link
+              href="/settings"
+              className="mt-4 inline-flex w-full items-center justify-center rounded-full border border-border-subtle px-3 py-2 text-xs font-semibold text-text-primary hover:bg-avelonn-violet-soft"
             >
-              Me prévenir
-            </button>
+              Configurer dans Paramètres
+            </Link>
           </div>
 
           {partners.map((p) => (
