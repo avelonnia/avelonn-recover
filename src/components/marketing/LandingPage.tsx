@@ -215,7 +215,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
   const swatchColors = ['#6E52F5', '#1E4D7B', '#167953', '#C24136', '#B45309'];
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#111018]">
+    <div className="min-h-screen overflow-x-hidden bg-[#FFFFFF] text-[#111018]">
       {/* Dark Obsidian Top Hero + Architectural Vertical Grid */}
       <section className="landing-obsidian-grid relative overflow-hidden pb-36 pt-5 sm:pb-48">
         {/* Ambient radial violet glow */}
@@ -333,10 +333,10 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
       {/* Main Bright Architectural Grid Canvas */}
       <div className="landing-light-grid relative pb-20">
         {/* Floating Browser Dashboard Mockup straddling Dark Hero -> Light Body */}
-        <div className="relative z-20 mx-auto -mt-28 max-w-5xl px-4 sm:-mt-36 sm:px-8">
+        <div className="relative z-20 mx-auto -mt-28 max-w-6xl px-4 sm:-mt-36 sm:px-8">
           <div className="relative">
             {/* Left Floating KPI Card */}
-            <div className="hidden lg:block absolute -left-10 top-16 z-30 w-52 rounded-xl border border-[#E6E6EE] bg-white p-4 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
+            <div className="hidden lg:block absolute left-0 top-20 z-30 w-48 rounded-xl border border-[#E6E6EE] bg-white p-4 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
               <div className="flex items-center justify-between text-[11px] font-semibold text-[#7C7B8E]">
                 <span>{locale === 'fr' ? 'Récupéré ce mois' : 'Recovered this month'}</span>
                 <span className="h-2 w-2 rounded-full bg-[#1F7A54]" />
@@ -350,7 +350,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             </div>
 
             {/* Right Floating Chart Micro-Card */}
-            <div className="hidden lg:block absolute -right-10 top-10 z-30 w-56 rounded-xl border border-[#E6E6EE] bg-white p-4 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
+            <div className="hidden lg:block absolute right-0 top-12 z-30 w-52 rounded-xl border border-[#E6E6EE] bg-white p-4 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
               <div className="flex items-center justify-between text-[11px] font-semibold text-[#111018]">
                 <span>{locale === 'fr' ? 'Encaissements' : 'Collections'}</span>
                 <span className="rounded-md bg-[#F2EEFF] px-1.5 py-0.5 text-[10px] font-semibold text-[#6E52F5]">
@@ -359,7 +359,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
               </div>
               <div className="mt-3 flex h-20 items-end gap-2">
                 {[38, 92, 54, 68, 44, 76].map((pct, idx) => (
-                  <div key={idx} className="flex-1 flex flex-col items-center gap-1">
+                  <div key={idx} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                     <div
                       className="w-full rounded-t-[4px]"
                       style={{
@@ -384,7 +384,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             </div>
 
             {/* Central Browser Frame */}
-            <div className="overflow-hidden rounded-2xl border border-[#E6E6EE] bg-white shadow-[0_28px_80px_rgba(17,16,24,0.14)]">
+            <div className="overflow-hidden rounded-2xl border border-[#E6E6EE] bg-white shadow-[0_28px_80px_rgba(17,16,24,0.14)] lg:mx-36">
               <div className="flex items-center justify-between border-b border-[#E6E6EE] bg-[#FAFAFC] px-4 py-2.5">
                 <div className="flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2EC]" />
@@ -628,7 +628,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
           {/* Showcase 2: Two-column split (Brand Color Customizer + Real-time Tracking) */}
           <div className="grid gap-6 md:grid-cols-2">
             {/* Left: Customizable Colors */}
-            <div className="flex flex-col justify-between rounded-2xl border border-[#E6E6EE] bg-white p-6 shadow-xs">
+            <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#E6E6EE] bg-white p-5 shadow-xs sm:p-6">
               <div>
                 <h3 className="text-xl font-bold tracking-tight text-[#111018] sm:text-2xl">
                   {locale === 'fr'
@@ -667,7 +667,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     <Palette className="h-3.5 w-3.5" style={{ color: previewAccent }} />
                     {locale === 'fr' ? 'Tester une couleur' : 'Try a color'}
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {swatchColors.map((hex) => (
                       <button
                         key={hex}
@@ -689,7 +689,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             </div>
 
             {/* Right: Real-time Invoice & Follow-up Tracking */}
-            <div className="flex flex-col justify-between rounded-2xl border border-[#E6E6EE] bg-white p-6 shadow-xs">
+            <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#E6E6EE] bg-white p-5 shadow-xs sm:p-6">
               <div>
                 <h3 className="text-xl font-bold tracking-tight text-[#111018] sm:text-2xl">
                   {locale === 'fr'

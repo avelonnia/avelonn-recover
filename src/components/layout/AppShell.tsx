@@ -184,7 +184,7 @@ export function AppShell({
         >
           <BrandMark size={32} />
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-sm font-bold tracking-tight text-[#0B1320]">
+            <div className="flex items-center gap-1.5 text-sm font-bold tracking-tight text-[var(--ink-primary)]">
               <span>Avelonn Recover</span>
               {demoActive && (
                 <span className="rounded-[4px] border border-[#D97706]/30 bg-[#FDF6E9] px-1.5 py-0.5 text-[10px] font-bold text-[#8A5300]">

@@ -12,8 +12,8 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
         toastOptions={{
           style: {
             background: '#FFFFFF',
-            color: '#0B1320',
-            border: '1px solid #E4E2DC',
+            color: '#111018',
+            border: '1px solid #E6E6EE',
             borderRadius: '6px',
             boxShadow: 'none',
             fontSize: '12px',
