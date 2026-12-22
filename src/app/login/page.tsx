@@ -1,4 +1,3 @@
-import { cookies } from 'next/headers';
 import { AuthClient } from '@/components/auth/AuthClient';
 
 export const dynamic = 'force-dynamic';
@@ -9,7 +8,6 @@ export default async function LoginPage({
   searchParams: Promise<{ email?: string; error?: string; auth_error?: string }>;
 }) {
   const params = await searchParams;
-  const cookieStore = await cookies();
   const initialEmail = params.email || '';
   const hasOAuthError = params.error === 'oauth_failed' || params.auth_error === 'oauth';
   const initialAuthError = hasOAuthError

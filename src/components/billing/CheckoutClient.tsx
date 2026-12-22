@@ -12,7 +12,6 @@ import {
   Loader2,
   Clock,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { PLAN_LIMITS } from '@/lib/plans';
 import { BrandMark } from '@/components/ui/BrandLogo';
 
