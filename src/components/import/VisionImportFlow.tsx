@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { UploadCloud, AlertTriangle, CheckCircle2, Sparkles, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseAmountToCents } from '@/lib/billing/money';
@@ -21,6 +22,7 @@ export function VisionImportFlow({
   onSaved,
 }: VisionImportFlowProps) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const prefersReducedMotion = useReducedMotion();
   const [scanning, setScanning] = useState(false);
   const [saving, setSaving] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -251,7 +253,7 @@ export function VisionImportFlow({
         className="relative cursor-pointer overflow-hidden rounded-[6px] border-2 border-dashed border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-8 text-center transition-colors hover:border-[var(--brand-accent)] hover:bg-[var(--brand-accent-soft)]/40"
       >
         {scanning && (
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-[var(--brand-accent)] animate-pulse" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 animate-scanline bg-gradient-to-r from-transparent via-[var(--brand-accent)] to-transparent" />
         )}
         <input
           ref={fileRef}
@@ -264,7 +266,18 @@ export function VisionImportFlow({
           }}
         />
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-white text-[var(--brand-accent)]">
-          <UploadCloud className="h-5 w-5" strokeWidth={1.5} />
+          {draft && !scanning ? (
+            <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#1F7A54]" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+              <motion.path
+                d="M5 13l4 4L19 7"
+                initial={prefersReducedMotion ? false : { pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.35, ease: 'easeOut' }}
+              />
+            </svg>
+          ) : (
+            <UploadCloud className="h-5 w-5" strokeWidth={1.5} />
+          )}
         </div>
         <h3 className="mt-3 text-base font-bold text-[var(--ink-primary)]">
           {scanning

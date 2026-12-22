@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { LayoutGroup, motion } from 'framer-motion';
 import {
   LayoutDashboard,
   FileUp,
@@ -241,91 +242,94 @@ export function AppShell({
           </div>
         </div>
 
-        <nav className="space-y-0.5">
-          {navItems.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className={`relative flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors ${
-                  active
-                    ? 'bg-[#FFFFFF] font-semibold text-[var(--ink-primary)]'
-                    : 'text-[var(--ink-secondary)] hover:bg-[#FFFFFF]/75 hover:text-[var(--ink-primary)]'
-                }`}
-              >
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-1.5 left-0 top-1.5 w-[2.5px] rounded-r bg-[var(--brand-accent)]"
-                  />
-                )}
-                <Icon
-                  className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-secondary)]'}`}
-                  strokeWidth={1.5}
-                />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="my-3.5 border-t border-[var(--border-hairline)]" />
-
-        <nav className="space-y-0.5">
-          {secondaryItems.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className={`relative flex items-center justify-between gap-1.5 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors ${
-                  active
-                    ? 'bg-[#FFFFFF] font-semibold text-[var(--ink-primary)]'
-                    : 'text-[var(--ink-secondary)] hover:bg-[#FFFFFF]/75 hover:text-[var(--ink-primary)]'
-                }`}
-              >
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-1.5 left-0 top-1.5 w-[2.5px] rounded-r bg-[var(--brand-accent)]"
-                  />
-                )}
-                <span className="flex min-w-0 items-center gap-2.5">
+        <LayoutGroup id="sidebar-active-nav">
+          <nav className="space-y-0.5">
+            {navItems.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`relative flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[14px] font-medium transition-colors ${
+                    active
+                      ? 'bg-[#FFFFFF] font-semibold text-[var(--ink-primary)]'
+                      : 'text-[var(--ink-secondary)] hover:bg-[#FFFFFF]/75 hover:text-[var(--ink-primary)]'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="activeNav"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                      aria-hidden="true"
+                      className="absolute bottom-1.5 left-0 top-1.5 w-[2.5px] rounded-r bg-[var(--brand-accent)]"
+                    />
+                  )}
                   <Icon
                     className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-secondary)]'}`}
-                    strokeWidth={1.5}
+                    strokeWidth={1.6}
                   />
-                  <span className="whitespace-nowrap">{item.label}</span>
-                </span>
-                {item.badge && (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-secondary)]">
-                    <Lock className="h-2.5 w-2.5" strokeWidth={1.5} />
-                    {item.badge}
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="my-3.5 border-t border-[var(--border-hairline)]" />
+
+          <nav className="space-y-0.5">
+            {secondaryItems.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`relative flex items-center justify-between gap-1.5 rounded-[6px] px-3 py-2 text-[14px] font-medium transition-colors ${
+                    active
+                      ? 'bg-[#FFFFFF] font-semibold text-[var(--ink-primary)]'
+                      : 'text-[var(--ink-secondary)] hover:bg-[#FFFFFF]/75 hover:text-[var(--ink-primary)]'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="activeNav"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                      aria-hidden="true"
+                      className="absolute bottom-1.5 left-0 top-1.5 w-[2.5px] rounded-r bg-[var(--brand-accent)]"
+                    />
+                  )}
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-secondary)]'}`}
+                      strokeWidth={1.6}
+                    />
+                    <span className="whitespace-nowrap">{item.label}</span>
                   </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+                  {item.badge && (
+                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-secondary)]">
+                      <Lock className="h-2.5 w-2.5" strokeWidth={1.5} />
+                      {item.badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        </LayoutGroup>
       </div>
 
       <div className="mt-4 space-y-3 border-t border-[var(--border-hairline)] pt-4">
         {demoActive ? (
-          <div className="rounded-[6px] border border-[#D97706]/35 bg-[#FDF6E9] p-3">
-            <div className="flex items-center justify-between text-xs font-bold text-[#8A5300]">
-              <span>Mode Démo</span>
-              <span className="rounded-[4px] border border-[#D97706]/30 bg-[#FFFFFF] px-1.5 py-0.5 text-[10px] font-bold text-[#8A5300]">
+          <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-3">
+            <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-primary)]">
+              <span>Espace découverte</span>
+              <span className="rounded-[4px] border border-[#D97706]/30 bg-[#FDF6E9] px-1.5 py-0.5 text-[10px] font-bold text-[#8A5300]">
                 DÉMO
               </span>
             </div>
-            <p className="mt-1 text-[11px] leading-snug text-[#8A5300]/90">
-              Données fictives · passez à Solo ou Pro pour vos vraies factures.
-            </p>
             <Link
               href="/checkout?plan=SOLO"
               onClick={() => setMobileOpen(false)}

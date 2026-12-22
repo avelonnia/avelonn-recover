@@ -40,11 +40,8 @@ export default function ForgotPasswordPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#F8F8FB] p-4">
       <div className="w-full max-w-md rounded-[6px] border border-[#E6E6EE] bg-white p-8">
-        <Link href="/" className="mb-6 inline-flex items-center gap-2">
-          <BrandLockup className="h-10 w-auto" />
-          <span className="rounded-[4px] border border-[#E6E6EE] bg-[#F8F8FB] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#555466]">
-            Recover
-          </span>
+        <Link href="/" className="mb-6 inline-flex items-center">
+          <BrandLockup className="h-9 w-auto" />
         </Link>
 
         <h1 className="text-2xl font-bold text-[#111018]">Réinitialiser le mot de passe</h1>

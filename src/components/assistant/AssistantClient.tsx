@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   Bot,
   Lock,
@@ -64,6 +65,7 @@ export function AssistantClient({
 
   // Showcase state when locked (0 API cost)
   const [selectedSampleIdx, setSelectedSampleIdx] = useState(0);
+  const prefersReducedMotion = useReducedMotion();
 
   const loadThread = async (threadId: string) => {
     setActiveThreadId(threadId);
@@ -139,11 +141,16 @@ export function AssistantClient({
   };
 
   return (
-    <div className="space-y-5">
+    <motion.div
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: 'easeOut' }}
+      className="space-y-5"
+    >
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-accent)]">
+          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#635BFF]/25 bg-[var(--brand-accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-accent)]">
             <Bot className="h-3.5 w-3.5" strokeWidth={1.5} />
             Assistant IA · Factures, relances &amp; conseils
           </span>
@@ -328,36 +335,52 @@ export function AssistantClient({
                     </p>
                   </div>
                   <div className="flex flex-wrap justify-center gap-2 pt-2">
-                    {SAMPLE_PROMPTS.map((s) => (
-                      <button
+                    {SAMPLE_PROMPTS.map((s, idx) => (
+                      <motion.button
                         key={s.label}
                         type="button"
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.22, delay: prefersReducedMotion ? 0 : idx * 0.04 }}
                         disabled={sending}
                         onClick={() => void handleSend(s.label)}
                         className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--brand-accent)] hover:text-[var(--brand-accent)]"
                       >
                         {s.label}
-                      </button>
+                      </motion.button>
                     ))}
                   </div>
                 </div>
               ) : (
-                messages.map((m) => (
-                  <div
-                    key={m.id}
-                    className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                  >
-                    <div
-                      className={`max-w-[85%] whitespace-pre-line rounded-[6px] px-4 py-3 text-xs leading-relaxed ${
-                        m.role === 'user'
-                          ? 'bg-[var(--ink-primary)] text-white'
-                          : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]'
-                      }`}
+                <>
+                  {messages.map((m) => (
+                    <motion.div
+                      key={m.id}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
-                      {m.content}
+                      <div
+                        className={`max-w-[85%] whitespace-pre-line rounded-[6px] px-4 py-3 text-xs leading-relaxed ${
+                          m.role === 'user'
+                            ? 'bg-[var(--ink-primary)] text-white'
+                            : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]'
+                        }`}
+                      >
+                        {m.content}
+                      </div>
+                    </motion.div>
+                  ))}
+                  {sending && (
+                    <div className="flex justify-start">
+                      <div className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs text-[var(--ink-secondary)]">
+                        <span className="h-2 w-2 rounded-full bg-[#635BFF] animate-pulse" />
+                        Analyse en cours…
+                      </div>
                     </div>
-                  </div>
-                ))
+                  )}
+                </>
               )}
             </div>
 
@@ -366,27 +389,29 @@ export function AssistantClient({
                 e.preventDefault();
                 void handleSend();
               }}
-              className="flex items-center gap-2 border-t border-[var(--border-hairline)] pt-4"
+              className="border-t border-[var(--border-hairline)] pt-4"
             >
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Demandez une priorité, une reformulation ou un rappel B2B…"
-                disabled={sending}
-                className="flex-1 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
-              />
-              <button
-                type="submit"
-                disabled={sending || input.trim().length < 2}
-                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-opacity hover:bg-[var(--brand-accent-hover)] disabled:opacity-50"
-              >
-                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" strokeWidth={1.5} />}
-                Envoyer
-              </button>
+              <div className="flex items-center gap-2 rounded-[7px] bg-gradient-to-r from-[#635BFF]/30 via-[#93C5FD]/35 to-[#635BFF]/30 p-[1px]">
+                <input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Demandez une priorité, une reformulation ou un rappel B2B…"
+                  disabled={sending}
+                  className="flex-1 rounded-[6px] bg-white px-4 py-2.5 text-xs text-[var(--ink-primary)] outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={sending || input.trim().length < 2}
+                  className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-opacity hover:bg-[var(--brand-accent-hover)] disabled:opacity-50"
+                >
+                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" strokeWidth={1.5} />}
+                  Envoyer
+                </button>
+              </div>
             </form>
           </section>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

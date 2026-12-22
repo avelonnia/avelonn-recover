@@ -337,11 +337,8 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
     <div className="flex min-h-screen items-center justify-center bg-[#F8F8FB] p-4">
       <div className="w-full max-w-md rounded-[6px] border border-[#E6E6EE] bg-white p-8">
         <div className="flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <BrandLockup className="h-10 w-auto" />
-            <span className="rounded-[4px] border border-[#E6E6EE] bg-[#F8F8FB] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#555466]">
-              Recover
-            </span>
+          <Link href="/" className="inline-flex items-center">
+            <BrandLockup className="h-9 w-auto" />
           </Link>
           <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2.5 py-1 text-xs font-bold text-[#1F5E42]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />

@@ -635,12 +635,17 @@ export function SettingsClient({
           </div>
         </div>
 
-        {/* Calendar, Holidays & Legal Notices */}
-        <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6">
-          <div className="flex items-center gap-2">
-            <CalendarOff className="h-4 w-4 text-[var(--brand-accent)]" strokeWidth={1.5} />
-            <h2 className="text-base font-bold text-[var(--ink-primary)]">Calendrier, Signature &amp; Mentions</h2>
-          </div>
+        {/* Calendar, Holidays & Legal Notices (Progressive Disclosure) */}
+        <details className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CalendarOff className="h-4 w-4 text-[var(--brand-accent)]" strokeWidth={1.5} />
+              <h2 className="text-base font-bold text-[var(--ink-primary)]">Calendrier, Signature &amp; Mentions</h2>
+            </div>
+            <span className="text-xs font-semibold text-[var(--ink-secondary)]">Afficher / masquer</span>
+          </summary>
+
+          <div className="mt-4 space-y-4 border-t border-[var(--border-hairline)] pt-4">
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
@@ -744,17 +749,18 @@ export function SettingsClient({
               className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs text-[var(--ink-primary)]"
             />
           </div>
-
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-[5px] bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
-            >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" strokeWidth={1.5} />}
-              Enregistrer les réglages
-            </button>
           </div>
+        </details>
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-2 rounded-[5px] bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" strokeWidth={1.5} />}
+            Enregistrer les réglages
+          </button>
         </div>
       </form>
 

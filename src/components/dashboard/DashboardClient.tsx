@@ -23,11 +23,11 @@ import {
   UserCheck,
   FilePlus2,
   Check,
-  CalendarClock,
   SlidersHorizontal,
   Mail,
   Info,
   MessageSquare,
+  MoreHorizontal,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
@@ -191,7 +191,7 @@ function getFollowupStatusBadge(
 ): { label: string; dotClass: string; className: string } {
   if (hasProblem || rec.status === 'REPLIED' || rec.status === 'DISPUTED' || rec.contact?.email_bounced) {
     return {
-      label: 'Réponse reçue — À vérifier',
+      label: rec.status === 'DISPUTED' ? 'Litige · À vérifier' : 'À vérifier',
       dotClass: 'bg-[#C24136]',
       className: 'bg-[#FCEEEA] text-[#9B2C2C]',
     };
@@ -287,8 +287,8 @@ export function DashboardClient({
   });
 
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
-  const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
-  const [externalOpenKeys, setExternalOpenKeys] = useState<string[]>([]);
+  const [detailEntryKey, setDetailEntryKey] = useState<string | null>(null);
+  const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const [draftConnOverrides, setDraftConnOverrides] = useState<Record<string, string | null>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -564,9 +564,10 @@ export function DashboardClient({
     setSelectedKeys((prev) => (prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key]));
   };
 
-  const toggleExpandKey = (key: string) => {
-    setExpandedKeys((prev) => (prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key]));
-  };
+  const detailEntry = useMemo(
+    () => (detailEntryKey ? allEntries.find((e) => e.key === detailEntryKey) ?? null : null),
+    [detailEntryKey, allEntries]
+  );
 
   const demoNotify = (actionText: string) => {
     toast.success(`${actionText} (Action simulée en mode Démo — passez à Solo / Pro pour l’activer sur vos vrais clients.)`);
@@ -721,7 +722,7 @@ export function DashboardClient({
         receivable: rec,
       };
       setDraftLogs((prev) => [newDraft, ...prev]);
-      setExpandedKeys((prev) => [...prev, `draft:${newDraft.id}`]);
+      setDetailEntryKey(`draft:${newDraft.id}`);
       demoNotify(`1re relance préparée pour ${rec.doc_number}`);
       return;
     }
@@ -1014,7 +1015,32 @@ export function DashboardClient({
   }, [filteredAndSorted, collapsedSections]);
 
   useEffect(() => {
+    if (!openMenuKey) return;
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-todo-menu]')) return;
+      setOpenMenuKey(null);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    return () => window.removeEventListener('mousedown', onPointerDown);
+  }, [openMenuKey]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (openMenuKey) {
+          setOpenMenuKey(null);
+          return;
+        }
+        if (editingDraft) {
+          setEditingDraft(null);
+          return;
+        }
+        if (detailEntryKey) {
+          setDetailEntryKey(null);
+          return;
+        }
+      }
       if (editingDraft || contextContact) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
@@ -1049,11 +1075,9 @@ export function DashboardClient({
       if (!activeEntry) return;
 
       if (e.key === ' ') {
-        if (activeEntry.draft) {
-          e.preventDefault();
-          setFocusedKey(activeEntry.key);
-          toggleExpandKey(activeEntry.key);
-        }
+        e.preventDefault();
+        setFocusedKey(activeEntry.key);
+        setDetailEntryKey((prev) => (prev === activeEntry.key ? null : activeEntry.key));
         return;
       }
       if (key === 'r') {
@@ -1486,12 +1510,14 @@ export function DashboardClient({
                 return (
                   <section
                     key={sec.id}
-                    className={`overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] ${sec.borderClass}`}
+                    className={`rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] ${sec.borderClass}`}
                   >
                     <button
                       type="button"
                       onClick={() => toggleSection(sec.id)}
-                      className="flex w-full flex-wrap items-center justify-between gap-3 bg-[var(--bg-canvas)] px-5 py-3 text-left transition-colors hover:bg-[var(--bg-sidebar)]"
+                      className={`flex w-full flex-wrap items-center justify-between gap-3 bg-[var(--bg-canvas)] px-5 py-3 text-left transition-colors hover:bg-[var(--bg-sidebar)] ${
+                        isCollapsed ? 'rounded-[6px]' : 'rounded-t-[6px]'
+                      }`}
                     >
                       <div className="flex items-center gap-2.5">
                         <span className={`h-1.5 w-1.5 rounded-full ${sec.dotClass}`} />
@@ -1520,245 +1546,157 @@ export function DashboardClient({
 
                     {!isCollapsed && (
                       <div className="divide-y divide-[var(--border-hairline)]">
-                        {items.map((entry) => {
-                          const rec = entry.receivable;
-                          const draft = entry.draft;
-                          const problemLog = problemLogsByReceivable[rec.id];
-                          const docBadge = getDocumentStatusBadge(rec, todayISO);
-                          const followupBadge = getFollowupStatusBadge(
-                            rec,
-                            entry.sentCount,
-                            entry.maxAttempts,
-                            Boolean(draft),
-                            Boolean(problemLog)
-                          );
-                          const isChecked = selectedKeys.includes(entry.key);
-                          const isExpanded = expandedKeys.includes(entry.key);
-                          const isExternalOpen = externalOpenKeys.includes(entry.key);
-                          const isBusy = busyKey === entry.key || busyKey === `rec:${rec.id}`;
-                          const isInvoice = rec.doc_type === 'INVOICE';
-                          const contactName = rec.contact?.display_name || 'Contact sans nom';
-                          const preferredName = rec.contact?.preferred_name || rec.contact?.first_name;
-                          const matchedPlaybook =
-                            (rec.playbook_id ? playbookMap.get(rec.playbook_id) : undefined) ??
-                            playbookByType.get(DOC_TYPE_TO_PLAYBOOK[rec.doc_type]);
-                          const effectiveDraftConnId = draft
-                            ? draftConnOverrides[draft.id] !== undefined
-                              ? draftConnOverrides[draft.id]
-                              : draft.email_connection_id ?? matchedPlaybook?.email_connection_id ?? null
-                            : null;
-                          const draftSenderInfo = resolveEffectiveSenderInfo({
-                            workspace,
-                            connections: emailConnections,
-                            selectedConnectionId: effectiveDraftConnId,
-                          });
+                        <AnimatePresence initial={false}>
+                          {items.map((entry) => {
+                            const rec = entry.receivable;
+                            const draft = entry.draft;
+                            const problemLog = problemLogsByReceivable[rec.id];
+                            const followupBadge = getFollowupStatusBadge(
+                              rec,
+                              entry.sentCount,
+                              entry.maxAttempts,
+                              Boolean(draft),
+                              Boolean(problemLog)
+                            );
+                            const isChecked = selectedKeys.includes(entry.key);
+                            const isBusy = busyKey === entry.key || busyKey === `rec:${rec.id}`;
+                            const isInvoice = rec.doc_type === 'INVOICE';
+                            const contactName = rec.contact?.display_name || 'Contact sans nom';
+                            const preferredName = rec.contact?.preferred_name || rec.contact?.first_name;
+                            const matchedPlaybook =
+                              (rec.playbook_id ? playbookMap.get(rec.playbook_id) : undefined) ??
+                              playbookByType.get(DOC_TYPE_TO_PLAYBOOK[rec.doc_type]);
+                            const effectiveDraftConnId = draft
+                              ? draftConnOverrides[draft.id] !== undefined
+                                ? draftConnOverrides[draft.id]
+                                : draft.email_connection_id ?? matchedPlaybook?.email_connection_id ?? null
+                              : null;
+                            const draftSenderInfo = resolveEffectiveSenderInfo({
+                              workspace,
+                              connections: emailConnections,
+                              selectedConnectionId: effectiveDraftConnId,
+                            });
 
-                          const isFocusedRow = focusedKey === entry.key;
+                            const isFocusedRow = focusedKey === entry.key;
+                            const isMenuOpen = openMenuKey === entry.key;
+                            const hasEmailAlert = Boolean(rec.contact?.email_bounced || problemLog);
 
-                          return (
-                            <div
-                              key={entry.key}
-                              className={`p-4 transition-colors sm:px-5 ${
-                                isChecked
-                                  ? 'bg-[var(--brand-accent-soft)]/70'
-                                  : isFocusedRow
-                                  ? 'bg-[var(--brand-accent-soft)]/40'
-                                  : 'bg-[#FFFFFF]'
-                              }`}
-                            >
-                              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                                {/* Left: checkbox + summary */}
-                                <div className="flex items-start gap-3">
-                                  <input
-                                    type="checkbox"
-                                    checked={isChecked}
-                                    onChange={() => toggleSelectKey(entry.key)}
-                                    aria-label={`Sélectionner ${rec.doc_number}`}
-                                    className="mt-1 h-4 w-4 rounded-[3px] border-[var(--border-hairline)] accent-[var(--brand-accent)]"
-                                  />
+                            return (
+                              <motion.div
+                                key={entry.key}
+                                layout="position"
+                                initial={{ opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ duration: 0.18, ease: 'easeOut' }}
+                                className={`px-4 py-3.5 transition-colors sm:px-5 ${
+                                  isChecked
+                                    ? 'bg-[var(--brand-accent-soft)]/70'
+                                    : isFocusedRow
+                                    ? 'bg-[var(--brand-accent-soft)]/35'
+                                    : 'bg-[#FFFFFF] hover:bg-[var(--bg-canvas)]/60'
+                                }`}
+                              >
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                  {/* Left: Checkbox + Client/Ref + 1 Status Pill (+ critical alert if any) */}
+                                  <div className="flex min-w-0 items-center gap-3">
+                                    <input
+                                      type="checkbox"
+                                      checked={isChecked}
+                                      onChange={() => toggleSelectKey(entry.key)}
+                                      aria-label={`Sélectionner ${rec.doc_number}`}
+                                      className="h-4 w-4 shrink-0 rounded-[3px] border-[var(--border-hairline)] accent-[var(--brand-accent)]"
+                                    />
 
-                                  <div className="min-w-0 space-y-1.5">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <span className={`h-1.5 w-1.5 rounded-full ${sec.dotClass}`} />
-                                      <HoverCard
-                                        trigger={
-                                          <button
-                                            type="button"
-                                            onClick={() => setFocusedKey(entry.key)}
-                                            className="inline-flex flex-wrap items-center gap-1.5 text-left hover:text-[var(--brand-accent)]"
-                                          >
-                                            <span className="tabular-nums text-sm font-bold text-[var(--ink-primary)]">
-                                              {formatDocTypeLabel(rec.doc_type, 'fr')} {rec.doc_number}
-                                            </span>
-                                            <span className="text-sm font-medium text-[var(--ink-secondary)]">
-                                              · {contactName}
-                                            </span>
-                                          </button>
-                                        }
-                                      >
-                                        <div className="space-y-2 text-xs">
-                                          <div className="flex items-start justify-between gap-2">
-                                            <div>
-                                              <div className="font-bold text-[var(--ink-primary)]">{contactName}</div>
-                                              <div className="tabular-nums text-[11px] text-[var(--ink-muted)]">
-                                                {rec.doc_number} · Échéance {formatDateISO(rec.due_date, 'fr')}
-                                              </div>
-                                            </div>
-                                            <span className="tabular-nums font-bold text-[var(--ink-primary)]">
-                                              {formatMoney(rec.balance_due_cents, rec.currency, 'fr')}
-                                            </span>
-                                          </div>
-                                          <div className="flex flex-wrap items-center gap-1.5">
-                                            <span
-                                              className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[11px] font-semibold ${followupBadge.className}`}
+                                    <span className={`h-2 w-2 shrink-0 rounded-full ${sec.dotClass}`} />
+
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                        <HoverCard
+                                          trigger={
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setFocusedKey(entry.key);
+                                                setDetailEntryKey(entry.key);
+                                              }}
+                                              className="inline-flex min-w-0 flex-wrap items-center gap-1.5 text-left transition-colors hover:text-[var(--brand-accent)]"
                                             >
-                                              <span className={`h-1.5 w-1.5 rounded-full ${followupBadge.dotClass}`} />
-                                              {followupBadge.label}
-                                            </span>
-                                            <span className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] text-[var(--ink-secondary)]">
-                                              {getToneLabel(rec.contact?.relation_tone)}
-                                            </span>
-                                          </div>
-                                          {(rec.contact?.relationship_context || rec.context_note) && (
-                                            <p className="border-t border-[var(--border-hairline)] pt-2 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
-                                              {rec.contact?.relationship_context || rec.context_note}
-                                            </p>
-                                          )}
-                                        </div>
-                                      </HoverCard>
-                                      {preferredName && (
-                                        <span className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
-                                          {preferredName} · {getToneLabel(rec.contact?.relation_tone)}
-                                        </span>
-                                      )}
-                                    </div>
-
-                                    {/* Distinct Document Badge + Follow-up Badge + Cycle */}
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                      <span
-                                        className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[11px] font-semibold ${docBadge.className}`}
-                                      >
-                                        <span className={`h-1.5 w-1.5 rounded-full ${docBadge.dotClass}`} />
-                                        {docBadge.label}
-                                      </span>
-                                      <span
-                                        className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[11px] font-semibold ${followupBadge.className}`}
-                                      >
-                                        <span className={`h-1.5 w-1.5 rounded-full ${followupBadge.dotClass}`} />
-                                        {followupBadge.label}
-                                      </span>
-                                      {draft?.cycle_key && (
-                                        <span className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
-                                          {formatCycleBadge(draft.cycle_key)}
-                                        </span>
-                                      )}
-                                      {(rec.contact?.tags ?? []).map((t) => (
-                                        <span
-                                          key={t}
-                                          className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-muted)]"
-                                        >
-                                          {t}
-                                        </span>
-                                      ))}
-                                    </div>
-
-                                    {/* Dates row */}
-                                    <div className="flex flex-wrap items-center gap-3 tabular-nums text-[11px] text-[var(--ink-muted)]">
-                                      <span>Échéance : {formatDateISO(rec.due_date, 'fr')}</span>
-                                      {entry.lastSentAt && (
-                                        <span>Dernière : {formatDateISO(entry.lastSentAt.slice(0, 10), 'fr')}</span>
-                                      )}
-                                      {rec.next_action_at && !rec.reminders_paused && (
-                                        <span>Suivante : {formatDateISO(rec.next_action_at, 'fr')}</span>
-                                      )}
-                                    </div>
-
-                                    {/* Relationship context or Problem alert */}
-                                    {(problemLog || rec.contact?.email_bounced) && (
-                                      <div className="flex items-center gap-1.5 text-xs font-medium text-[#9B2C2C]">
-                                        <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#C24136]" strokeWidth={1.5} />
-                                        {problemLog?.error_message ||
-                                          'Adresse email en rebond ou réponse reçue — vérifiez avant relance.'}
-                                      </div>
-                                    )}
-
-                                    {(rec.contact?.relationship_context || rec.context_note) && (
-                                      <p className="text-xs text-[var(--ink-secondary)]">
-                                        {rec.contact?.relationship_context || rec.context_note}
-                                      </p>
-                                    )}
-
-                                    {/* Expandable draft email preview */}
-                                    {draft && (
-                                      <div className="mt-2 space-y-2.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-                                        <SendTransparencyBanner
-                                          workspace={workspace}
-                                          connections={emailConnections}
-                                          selectedConnectionId={effectiveDraftConnId}
-                                          onChangeConnectionId={(cid) =>
-                                            setDraftConnOverrides((prev) => ({ ...prev, [draft.id]: cid }))
+                                              <span className="truncate text-[14px] font-semibold tracking-tight text-[var(--ink-primary)]">
+                                                {contactName}
+                                              </span>
+                                              <span className="text-[var(--ink-muted)]">·</span>
+                                              <span className="font-mono text-[13px] font-medium tabular-nums text-[var(--ink-secondary)]">
+                                                {rec.doc_number}
+                                              </span>
+                                            </button>
                                           }
-                                          toEmail={draft.recipient_email}
-                                          isDemoMode={demoActive}
-                                          compact
-                                        />
-                                        <div className="flex items-center justify-between gap-2">
-                                          <div className="text-xs font-semibold text-[var(--ink-primary)]">
-                                            Objet : {draft.subject_rendered}
-                                          </div>
-                                          <button
-                                            type="button"
-                                            onClick={() => toggleExpandKey(entry.key)}
-                                            className="shrink-0 text-[11px] font-semibold text-[var(--brand-accent)] hover:underline"
-                                          >
-                                            {isExpanded ? 'Réduire' : 'Voir le message'}
-                                          </button>
-                                        </div>
-                                        <p
-                                          className={`whitespace-pre-line text-xs text-[var(--ink-secondary)] ${
-                                            isExpanded ? '' : 'line-clamp-2'
-                                          }`}
                                         >
-                                          {draft.body_rendered}
-                                        </p>
-                                        {(isExpanded || isExternalOpen) && (
-                                          <ExternalSendControls
-                                            toEmail={draft.recipient_email}
-                                            subject={draft.subject_rendered}
-                                            body={draft.body_rendered ?? ''}
-                                            onMarkExternalSent={() => void handleMarkExternalSent(draft.id)}
-                                            busy={batchBusy}
-                                            isDemoMode={demoActive}
-                                          />
-                                        )}
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {/* Right: Amount + Action buttons */}
-                                <div className="flex flex-col items-start gap-2.5 lg:items-end">
-                                  <div className="tabular-nums text-lg font-bold text-[var(--ink-primary)]">
-                                    {formatMoney(rec.balance_due_cents, rec.currency, 'fr')}
-                                  </div>
-
-                                  <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
-                                    {/* Contextual Primary Action */}
-                                    {entry.section === 'APPROVE' && draft ? (
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        <SmartTooltip
-                                          content={
-                                            <div className="space-y-0.5">
+                                          <div className="space-y-2 text-xs">
+                                            <div className="flex items-start justify-between gap-2">
                                               <div>
-                                                De : {draftSenderInfo.senderEmail} → À : {draft.recipient_email}
-                                              </div>
-                                              {draftSenderInfo.pill.isPlatform && (
-                                                <div className="text-[11px] text-[#FCD34D]">
-                                                  Boîte pro non liée — envoi via Avelonn
+                                                <div className="font-bold text-[var(--ink-primary)]">{contactName}</div>
+                                                <div className="tabular-nums text-[11px] text-[var(--ink-muted)]">
+                                                  {formatDocTypeLabel(rec.doc_type, 'fr')} {rec.doc_number} · Échéance{' '}
+                                                  {formatDateISO(rec.due_date, 'fr')}
                                                 </div>
+                                              </div>
+                                              <span className="tabular-nums font-bold text-[var(--ink-primary)]">
+                                                {formatMoney(rec.balance_due_cents, rec.currency, 'fr')}
+                                              </span>
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                              {preferredName && (
+                                                <span className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] text-[var(--ink-secondary)]">
+                                                  {preferredName} · {getToneLabel(rec.contact?.relation_tone)}
+                                                </span>
                                               )}
                                             </div>
-                                          }
+                                            {(rec.contact?.relationship_context || rec.context_note) && (
+                                              <p className="border-t border-[var(--border-hairline)] pt-2 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+                                                {rec.contact?.relationship_context || rec.context_note}
+                                              </p>
+                                            )}
+                                          </div>
+                                        </HoverCard>
+
+                                        {/* Single unified status badge */}
+                                        <span
+                                          className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[12px] font-semibold ${followupBadge.className}`}
+                                        >
+                                          <span className={`h-1.5 w-1.5 rounded-full ${followupBadge.dotClass}`} />
+                                          {followupBadge.label}
+                                        </span>
+
+                                        {/* Short critical alert only when bounced/error */}
+                                        {hasEmailAlert && (
+                                          <span className="inline-flex items-center gap-1 rounded-[5px] bg-[#FCEEEA] px-2 py-0.5 text-[12px] font-semibold text-[#9B2C2C]">
+                                            <AlertCircle className="h-3 w-3 shrink-0" strokeWidth={1.7} />
+                                            {rec.contact?.email_bounced ? 'Email invalide' : 'À contrôler'}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* Right: Bold Amount € + 1 Primary Button + ⋯ Menu */}
+                                  <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setFocusedKey(entry.key);
+                                        setDetailEntryKey(entry.key);
+                                      }}
+                                      className="tabular-nums text-[15px] font-bold tracking-tight text-[var(--ink-primary)] hover:text-[var(--brand-accent)]"
+                                    >
+                                      {formatMoney(rec.balance_due_cents, rec.currency, 'fr')}
+                                    </button>
+
+                                    <div className="flex items-center gap-1.5">
+                                      {/* Single Contextual Primary Action */}
+                                      {entry.section === 'APPROVE' && draft ? (
+                                        <SmartTooltip
+                                          content={`De : ${draftSenderInfo.senderEmail} → À : ${draft.recipient_email}`}
                                         >
                                           <button
                                             type="button"
@@ -1766,219 +1704,226 @@ export function DashboardClient({
                                             onClick={() => void handleApproveDrafts([draft.id])}
                                             className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
                                           >
-                                            <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                            <Send className="h-3.5 w-3.5" strokeWidth={1.6} />
                                             Approuver
                                           </button>
                                         </SmartTooltip>
-                                        {(!draftSenderInfo.connection ||
-                                          draftSenderInfo.connection.channel_type === 'PLATFORM') && (
-                                          <Link
-                                            href="/settings#boites-mail"
-                                            className="text-[11px] font-semibold text-[var(--brand-accent)] hover:underline"
-                                          >
-                                            Lier boîte
-                                          </Link>
-                                        )}
-                                      </div>
-                                    ) : entry.section === 'UNREMINDED' ? (
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        onClick={() => void handlePrepareFirstDraft(rec)}
-                                        className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
-                                      >
-                                        {isBusy ? (
-                                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                        ) : (
-                                          <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                        )}
-                                        Préparer
-                                      </button>
-                                    ) : entry.section === 'REVIEW' ? (
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        onClick={() =>
-                                          void handleReceivableAction(
-                                            rec,
-                                            { action: 'RESOLVE', newStatus: isInvoice ? 'OVERDUE' : 'PENDING' },
-                                            'Dossier vérifié et remis en suivi normal.'
-                                          )
-                                        }
-                                        className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
-                                      >
-                                        <UserCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                        Vérifier
-                                      </button>
-                                    ) : entry.section === 'ESCALATION' ? (
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        onClick={() =>
-                                          void handleReceivableAction(
-                                            rec,
-                                            { action: 'CALL_DONE' },
-                                            'Appel téléphonique enregistré.'
-                                          )
-                                        }
-                                        className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
-                                      >
-                                        <PhoneCall className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                        Appel fait
-                                      </button>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        onClick={() => void handlePrepareFirstDraft(rec)}
-                                        className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
-                                      >
-                                        <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                        Relancer
-                                      </button>
-                                    )}
-
-                                    <SmartTooltip content={isInvoice ? 'Marquer payée' : 'Marquer accepté'} shortcut="P">
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        aria-label={isInvoice ? 'Marquer payée' : 'Marquer accepté'}
-                                        onClick={() =>
-                                          void handleReceivableAction(
-                                            rec,
-                                            { action: 'RESOLVE', newStatus: isInvoice ? 'PAID' : 'WON' },
-                                            isInvoice
-                                              ? `${rec.doc_number} marquée payée — relances stoppées`
-                                              : `${rec.doc_number} marqué accepté`,
-                                            true
-                                          )
-                                        }
-                                        className="inline-flex items-center gap-1 rounded-[5px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-2.5 py-1.5 text-xs font-semibold text-[#1F5E42] hover:bg-[#ECF6F1]/75"
-                                      >
-                                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                        {isInvoice ? 'Payée' : 'Accepté'}
-                                      </button>
-                                    </SmartTooltip>
-
-                                    {draft && (
-                                      <>
-                                        <SmartTooltip content="Envoyer depuis votre messagerie externe">
-                                          <button
-                                            type="button"
-                                            aria-label="Messagerie externe"
-                                            onClick={() =>
-                                              setExternalOpenKeys((prev) =>
-                                                prev.includes(entry.key)
-                                                  ? prev.filter((k) => k !== entry.key)
-                                                  : [...prev, entry.key]
-                                              )
-                                            }
-                                            className={`inline-flex items-center justify-center rounded-[5px] border p-1.5 transition-colors ${
-                                              isExternalOpen
-                                                ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]'
-                                                : 'border-[var(--border-hairline)] bg-[#FFFFFF] text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]'
-                                            }`}
-                                          >
-                                            <Mail className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                          </button>
-                                        </SmartTooltip>
-                                        <SmartTooltip content="Modifier avant envoi" shortcut="E">
-                                          <button
-                                            type="button"
-                                            aria-label="Modifier avant envoi"
-                                            onClick={() => {
-                                              setEditingDraft(draft);
-                                              setEditSubject(draft.subject_rendered);
-                                              setEditBody(draft.body_rendered ?? '');
-                                              setEditConnId(effectiveDraftConnId ?? null);
-                                            }}
-                                            className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
-                                          >
-                                            <Edit3 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                          </button>
-                                        </SmartTooltip>
-                                      </>
-                                    )}
-
-                                    {rec.contact && (
-                                      <SmartTooltip content="Contexte & familiarité client">
+                                      ) : entry.section === 'UNREMINDED' ? (
                                         <button
                                           type="button"
-                                          aria-label="Contexte client"
-                                          onClick={() => setContextContact(rec.contact)}
-                                          className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
+                                          disabled={isBusy}
+                                          onClick={() => void handlePrepareFirstDraft(rec)}
+                                          className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
                                         >
-                                          <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                          {isBusy ? (
+                                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                          ) : (
+                                            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.6} />
+                                          )}
+                                          Préparer
                                         </button>
-                                      </SmartTooltip>
-                                    )}
-
-                                    <SmartTooltip content="Reporter de 3 jours">
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        aria-label="Reporter de 3 jours"
-                                        onClick={() =>
-                                          void handleReceivableAction(
-                                            rec,
-                                            { action: 'SNOOZE', days: 3 },
-                                            `${rec.doc_number} reporté de 3 jours`,
-                                            true
-                                          )
-                                        }
-                                        className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
-                                      >
-                                        <CalendarClock className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                      </button>
-                                    </SmartTooltip>
-
-                                    <SmartTooltip content="Reporter de 7 jours" shortcut="R">
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        aria-label="Reporter de 7 jours"
-                                        onClick={() =>
-                                          void handleReceivableAction(
-                                            rec,
-                                            { action: 'SNOOZE', days: 7 },
-                                            `${rec.doc_number} reporté de 7 jours`,
-                                            true
-                                          )
-                                        }
-                                        className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
-                                      >
-                                        <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                      </button>
-                                    </SmartTooltip>
-
-                                    <SmartTooltip content="Ignorer cette relance">
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        aria-label="Ignorer cette relance"
-                                        onClick={() => {
-                                          if (draft) {
-                                            void handleDiscardDraft(draft.id);
-                                          } else {
+                                      ) : entry.section === 'REVIEW' ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setFocusedKey(entry.key);
+                                            setDetailEntryKey(entry.key);
+                                          }}
+                                          className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
+                                        >
+                                          <UserCheck className="h-3.5 w-3.5" strokeWidth={1.6} />
+                                          Vérifier
+                                        </button>
+                                      ) : entry.section === 'ESCALATION' ? (
+                                        <button
+                                          type="button"
+                                          disabled={isBusy}
+                                          onClick={() =>
                                             void handleReceivableAction(
                                               rec,
-                                              { action: 'RESOLVE', newStatus: 'ARCHIVED' },
-                                              `${rec.doc_number} ignoré`,
-                                              true
-                                            );
+                                              { action: 'CALL_DONE' },
+                                              'Appel téléphonique enregistré.'
+                                            )
                                           }
-                                        }}
-                                        className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
-                                      >
-                                        <EyeOff className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                      </button>
-                                    </SmartTooltip>
+                                          className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
+                                        >
+                                          <PhoneCall className="h-3.5 w-3.5" strokeWidth={1.6} />
+                                          Appel fait
+                                        </button>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          disabled={isBusy}
+                                          onClick={() => void handlePrepareFirstDraft(rec)}
+                                          className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+                                        >
+                                          <Send className="h-3.5 w-3.5" strokeWidth={1.6} />
+                                          Relancer
+                                        </button>
+                                      )}
+
+                                      {/* Progressive Disclosure ⋯ Menu */}
+                                      <div className="relative" data-todo-menu="true">
+                                        <button
+                                          type="button"
+                                          aria-label={`Actions pour ${rec.doc_number}`}
+                                          aria-expanded={isMenuOpen}
+                                          onClick={() =>
+                                            setOpenMenuKey((prev) => (prev === entry.key ? null : entry.key))
+                                          }
+                                          className={`inline-flex items-center justify-center rounded-[5px] border p-1.5 transition-colors ${
+                                            isMenuOpen
+                                              ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]'
+                                              : 'border-[var(--border-hairline)] bg-[#FFFFFF] text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]'
+                                          }`}
+                                        >
+                                          <MoreHorizontal className="h-4 w-4" strokeWidth={1.6} />
+                                        </button>
+
+                                        <AnimatePresence>
+                                          {isMenuOpen && (
+                                            <motion.div
+                                              initial={{ opacity: 0, scale: 0.97, y: -4 }}
+                                              animate={{ opacity: 1, scale: 1, y: 0 }}
+                                              exit={{ opacity: 0, scale: 0.97, y: -4 }}
+                                              transition={{ duration: 0.14, ease: 'easeOut' }}
+                                              className="absolute right-0 z-30 mt-1.5 w-56 origin-top-right rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 shadow-lg"
+                                            >
+                                              <button
+                                                type="button"
+                                                disabled={isBusy}
+                                                onClick={() => {
+                                                  setOpenMenuKey(null);
+                                                  void handleReceivableAction(
+                                                    rec,
+                                                    { action: 'RESOLVE', newStatus: isInvoice ? 'PAID' : 'WON' },
+                                                    isInvoice
+                                                      ? `${rec.doc_number} marquée payée — relances stoppées`
+                                                      : `${rec.doc_number} marqué accepté`,
+                                                    true
+                                                  );
+                                                }}
+                                                className="flex w-full items-center gap-2 rounded-[5px] px-2.5 py-2 text-left text-xs font-semibold text-[#1F5E42] hover:bg-[#ECF6F1]"
+                                              >
+                                                <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+                                                {isInvoice ? 'Marquer payée' : 'Marquer accepté'}
+                                              </button>
+
+                                              {draft && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setOpenMenuKey(null);
+                                                    setEditingDraft(draft);
+                                                    setEditSubject(draft.subject_rendered);
+                                                    setEditBody(draft.body_rendered ?? '');
+                                                    setEditConnId(effectiveDraftConnId ?? null);
+                                                  }}
+                                                  className="flex w-full items-center gap-2 rounded-[5px] px-2.5 py-2 text-left text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+                                                >
+                                                  <Edit3 className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.6} />
+                                                  Modifier l’email
+                                                </button>
+                                              )}
+
+                                              {entry.section === 'REVIEW' && (
+                                                <button
+                                                  type="button"
+                                                  disabled={isBusy}
+                                                  onClick={() => {
+                                                    setOpenMenuKey(null);
+                                                    void handleReceivableAction(
+                                                      rec,
+                                                      { action: 'RESOLVE', newStatus: isInvoice ? 'OVERDUE' : 'PENDING' },
+                                                      'Dossier vérifié et remis en suivi normal.'
+                                                    );
+                                                  }}
+                                                  className="flex w-full items-center gap-2 rounded-[5px] px-2.5 py-2 text-left text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+                                                >
+                                                  <UserCheck className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.6} />
+                                                  Reprendre le suivi normal
+                                                </button>
+                                              )}
+
+                                              <button
+                                                type="button"
+                                                disabled={isBusy}
+                                                onClick={() => {
+                                                  setOpenMenuKey(null);
+                                                  void handleReceivableAction(
+                                                    rec,
+                                                    { action: 'SNOOZE', days: 7 },
+                                                    `${rec.doc_number} reporté de 7 jours`,
+                                                    true
+                                                  );
+                                                }}
+                                                className="flex w-full items-center gap-2 rounded-[5px] px-2.5 py-2 text-left text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+                                              >
+                                                <Clock className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.6} />
+                                                Reporter (+7&nbsp;j)
+                                              </button>
+
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setOpenMenuKey(null);
+                                                  setFocusedKey(entry.key);
+                                                  setDetailEntryKey(entry.key);
+                                                }}
+                                                className="flex w-full items-center gap-2 rounded-[5px] px-2.5 py-2 text-left text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+                                              >
+                                                <Mail className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.6} />
+                                                Voir la fiche détaillée
+                                              </button>
+
+                                              {rec.contact && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setOpenMenuKey(null);
+                                                    setContextContact(rec.contact);
+                                                  }}
+                                                  className="flex w-full items-center gap-2 rounded-[5px] px-2.5 py-2 text-left text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+                                                >
+                                                  <MessageSquare className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.6} />
+                                                  Contexte &amp; notes client
+                                                </button>
+                                              )}
+
+                                              <div className="my-1 border-t border-[var(--border-hairline)]" />
+
+                                              <button
+                                                type="button"
+                                                disabled={isBusy}
+                                                onClick={() => {
+                                                  setOpenMenuKey(null);
+                                                  if (draft) {
+                                                    void handleDiscardDraft(draft.id);
+                                                  } else {
+                                                    void handleReceivableAction(
+                                                      rec,
+                                                      { action: 'RESOLVE', newStatus: 'ARCHIVED' },
+                                                      `${rec.doc_number} ignoré`,
+                                                      true
+                                                    );
+                                                  }
+                                                }}
+                                                className="flex w-full items-center gap-2 rounded-[5px] px-2.5 py-2 text-left text-xs font-medium text-[#9B2C2C] hover:bg-[#FCEEEA]"
+                                              >
+                                                <EyeOff className="h-3.5 w-3.5" strokeWidth={1.6} />
+                                                Ignorer
+                                              </button>
+                                            </motion.div>
+                                          )}
+                                        </AnimatePresence>
+                                      </div>
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            </div>
-                          );
-                        })}
+                              </motion.div>
+                            );
+                          })}
+                        </AnimatePresence>
                       </div>
                     )}
                   </section>
@@ -2052,6 +1997,338 @@ export function DashboardClient({
         onClose={() => setContextContact(null)}
         onSaved={handleContactSaved}
       />
+
+      {/* Progressive Disclosure Slide-over Detail Drawer (220ms ease-out) */}
+      <AnimatePresence>
+        {detailEntry && (() => {
+          const rec = detailEntry.receivable;
+          const draft = detailEntry.draft;
+          const problemLog = problemLogsByReceivable[rec.id];
+          const docBadge = getDocumentStatusBadge(rec, todayISO);
+          const followupBadge = getFollowupStatusBadge(
+            rec,
+            detailEntry.sentCount,
+            detailEntry.maxAttempts,
+            Boolean(draft),
+            Boolean(problemLog)
+          );
+          const isInvoice = rec.doc_type === 'INVOICE';
+          const contactName = rec.contact?.display_name || 'Contact sans nom';
+          const preferredName = rec.contact?.preferred_name || rec.contact?.first_name;
+          const matchedPlaybook =
+            (rec.playbook_id ? playbookMap.get(rec.playbook_id) : undefined) ??
+            playbookByType.get(DOC_TYPE_TO_PLAYBOOK[rec.doc_type]);
+          const effectiveDraftConnId = draft
+            ? draftConnOverrides[draft.id] !== undefined
+              ? draftConnOverrides[draft.id]
+              : draft.email_connection_id ?? matchedPlaybook?.email_connection_id ?? null
+            : null;
+          const isBusy = busyKey === detailEntry.key || busyKey === `rec:${rec.id}`;
+
+          return (
+            <div className="fixed inset-0 z-50 flex justify-end">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                className="fixed inset-0 bg-[#111018]/35"
+                onClick={() => setDetailEntryKey(null)}
+              />
+              <motion.div
+                initial={{ x: 36, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={{ x: 36, opacity: 0 }}
+                transition={{ duration: 0.22, ease: 'easeOut' }}
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Détail ${rec.doc_number}`}
+                className="relative z-10 flex h-full w-full max-w-xl flex-col justify-between border-l border-[var(--border-hairline)] bg-[#FFFFFF] p-6"
+              >
+                <div className="space-y-5 overflow-y-auto pr-1">
+                  {/* Drawer Header */}
+                  <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                          {formatDocTypeLabel(rec.doc_type, 'fr')}
+                        </span>
+                        <span className="font-mono text-xs font-bold text-[var(--ink-primary)]">
+                          {rec.doc_number}
+                        </span>
+                      </div>
+                      <h2 className="mt-1 text-xl font-bold tracking-tight text-[var(--ink-primary)]">
+                        {contactName}
+                      </h2>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-[5px] px-2.5 py-0.5 text-xs font-semibold ${docBadge.className}`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${docBadge.dotClass}`} />
+                          {docBadge.label}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-[5px] px-2.5 py-0.5 text-xs font-semibold ${followupBadge.className}`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${followupBadge.dotClass}`} />
+                          {followupBadge.label}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-3">
+                      <div className="text-right">
+                        <div className="text-[11px] font-medium text-[var(--ink-muted)]">Solde dû</div>
+                        <div className="tabular-nums text-xl font-bold tracking-tight text-[var(--ink-primary)]">
+                          {formatMoney(rec.balance_due_cents, rec.currency, 'fr')}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setDetailEntryKey(null)}
+                        aria-label="Fermer la fiche"
+                        className="rounded-[5px] p-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]"
+                      >
+                        <X className="h-5 w-5" strokeWidth={1.5} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Critical bounce / reply notice */}
+                  {(problemLog || rec.contact?.email_bounced) && (
+                    <div className="flex items-start gap-2.5 rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] p-3.5 text-xs font-medium text-[#9B2C2C]">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#C24136]" strokeWidth={1.6} />
+                      <div>
+                        <div className="font-bold">Attention requise avant toute relance</div>
+                        <p className="mt-0.5">
+                          {problemLog?.error_message ||
+                            'Adresse email en rebond ou réponse reçue — vérifiez le dossier.'}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Dates & Metadata */}
+                  <div className="grid grid-cols-2 gap-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 text-xs sm:grid-cols-3">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[var(--ink-muted)]">Échéance</div>
+                      <div className="mt-0.5 tabular-nums font-semibold text-[var(--ink-primary)]">
+                        {formatDateISO(rec.due_date, 'fr')}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-semibold text-[var(--ink-muted)]">Dernière relance</div>
+                      <div className="mt-0.5 tabular-nums font-semibold text-[var(--ink-primary)]">
+                        {detailEntry.lastSentAt
+                          ? formatDateISO(detailEntry.lastSentAt.slice(0, 10), 'fr')
+                          : 'Aucune'}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-semibold text-[var(--ink-muted)]">Prochaine action</div>
+                      <div className="mt-0.5 tabular-nums font-semibold text-[var(--ink-primary)]">
+                        {rec.next_action_at && !rec.reminders_paused
+                          ? formatDateISO(rec.next_action_at, 'fr')
+                          : 'En pause'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Familiarity, Tone, Tags & Context */}
+                  <div className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--ink-primary)]">
+                        Contexte &amp; familiarité
+                      </span>
+                      {rec.contact && (
+                        <button
+                          type="button"
+                          onClick={() => setContextContact(rec.contact)}
+                          className="text-xs font-semibold text-[var(--brand-accent)] hover:underline"
+                        >
+                          Modifier le contexte
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      {preferredName && (
+                        <span className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 font-medium text-[var(--ink-primary)]">
+                          Prénom : {preferredName}
+                        </span>
+                      )}
+                      <span className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 font-medium text-[var(--ink-secondary)]">
+                        {getToneLabel(rec.contact?.relation_tone)}
+                      </span>
+                      {draft?.cycle_key && (
+                        <span className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 font-medium text-[var(--ink-secondary)]">
+                          {formatCycleBadge(draft.cycle_key)}
+                        </span>
+                      )}
+                      {(rec.contact?.tags ?? []).map((t) => (
+                        <span
+                          key={t}
+                          className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-secondary)]"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                    {(rec.contact?.relationship_context || rec.context_note) && (
+                      <p className="rounded-[5px] bg-[var(--bg-canvas)] p-3 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                        {rec.contact?.relationship_context || rec.context_note}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Draft Email Preview & External Sending */}
+                  {draft && (
+                    <div className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                      <SendTransparencyBanner
+                        workspace={workspace}
+                        connections={emailConnections}
+                        selectedConnectionId={effectiveDraftConnId}
+                        onChangeConnectionId={(cid) =>
+                          setDraftConnOverrides((prev) => ({ ...prev, [draft.id]: cid }))
+                        }
+                        toEmail={draft.recipient_email}
+                        isDemoMode={demoActive}
+                        compact
+                      />
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-xs font-bold text-[var(--ink-primary)]">
+                          Objet : {draft.subject_rendered}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingDraft(draft);
+                            setEditSubject(draft.subject_rendered);
+                            setEditBody(draft.body_rendered ?? '');
+                            setEditConnId(effectiveDraftConnId ?? null);
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-accent)] hover:underline"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          Modifier
+                        </button>
+                      </div>
+                      <p className="whitespace-pre-line rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-3 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                        {draft.body_rendered}
+                      </p>
+                      <ExternalSendControls
+                        toEmail={draft.recipient_email}
+                        subject={draft.subject_rendered}
+                        body={draft.body_rendered ?? ''}
+                        onMarkExternalSent={() => {
+                          void handleMarkExternalSent(draft.id);
+                          setDetailEntryKey(null);
+                        }}
+                        busy={batchBusy}
+                        isDemoMode={demoActive}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Drawer Footer Quick Actions */}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => {
+                        void handleReceivableAction(
+                          rec,
+                          { action: 'RESOLVE', newStatus: isInvoice ? 'PAID' : 'WON' },
+                          isInvoice
+                            ? `${rec.doc_number} marquée payée — relances stoppées`
+                            : `${rec.doc_number} marqué accepté`,
+                          true
+                        );
+                        setDetailEntryKey(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#1F7A54] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1F5E42]"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+                      {isInvoice ? 'Marquer payée' : 'Marquer accepté'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => {
+                        void handleReceivableAction(
+                          rec,
+                          { action: 'SNOOZE', days: 7 },
+                          `${rec.doc_number} reporté de 7 jours`,
+                          true
+                        );
+                        setDetailEntryKey(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]"
+                    >
+                      <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      Reporter +7&nbsp;j
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => {
+                        if (draft) {
+                          void handleDiscardDraft(draft.id);
+                        } else {
+                          void handleReceivableAction(
+                            rec,
+                            { action: 'RESOLVE', newStatus: 'ARCHIVED' },
+                            `${rec.doc_number} ignoré`,
+                            true
+                          );
+                        }
+                        setDetailEntryKey(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#9B2C2C] hover:bg-[#FCEEEA]"
+                    >
+                      <EyeOff className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      Ignorer
+                    </button>
+                  </div>
+
+                  {detailEntry.section === 'APPROVE' && draft ? (
+                    <button
+                      type="button"
+                      disabled={batchBusy}
+                      onClick={() => {
+                        void handleApproveDrafts([draft.id]);
+                        setDetailEntryKey(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] hover:bg-[var(--brand-accent-hover)]"
+                    >
+                      <Send className="h-3.5 w-3.5" strokeWidth={1.6} />
+                      Approuver &amp; envoyer
+                    </button>
+                  ) : detailEntry.section === 'REVIEW' ? (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => {
+                        void handleReceivableAction(
+                          rec,
+                          { action: 'RESOLVE', newStatus: isInvoice ? 'OVERDUE' : 'PENDING' },
+                          'Dossier vérifié et remis en suivi normal.'
+                        );
+                        setDetailEntryKey(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] hover:bg-[var(--brand-accent-hover)]"
+                    >
+                      <UserCheck className="h-3.5 w-3.5" strokeWidth={1.6} />
+                      Valider la vérification
+                    </button>
+                  ) : null}
+                </div>
+              </motion.div>
+            </div>
+          );
+        })()}
+      </AnimatePresence>
 
       {/* Draft Edit Drawer */}
       <AnimatePresence>

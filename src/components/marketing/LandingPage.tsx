@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
   BarChart3,
@@ -22,15 +22,25 @@ import {
 } from 'lucide-react';
 import { formatMoney, formatPercent } from '@/lib/billing/money';
 import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/lib/plans';
-import { fadeUp, staggerContainer, buttonTapProps } from '@/lib/motion/presets';
+import { buttonTapProps } from '@/lib/motion/presets';
+import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
 import { DemoLeadModal } from '@/components/marketing/DemoLeadForm';
 import { BrandLockup } from '@/components/ui/BrandLogo';
 
 export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean }) {
+  const prefersReducedMotion = useReducedMotion();
+  const mockupWrapperRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: mockupWrapperRef,
+    offset: ['start end', 'center center'],
+  });
+  const mockupY = useTransform(scrollYProgress, [0, 1], prefersReducedMotion ? [0, 0] : [18, 0]);
+  const mockupScale = useTransform(scrollYProgress, [0, 1], prefersReducedMotion ? [1, 1] : [0.985, 1]);
+
   const [locale, setLocale] = useState<'fr' | 'en'>('fr');
   const [interval, setInterval] = useState<'month' | 'year'>('month');
   const [demoModalOpen, setDemoModalOpen] = useState(false);
-  const [previewAccent, setPreviewAccent] = useState('#6E52F5');
+  const [previewAccent, setPreviewAccent] = useState('#635BFF');
   const [overdueCount, setOverdueCount] = useState(4);
   const [avgInvoiceEur, setAvgInvoiceEur] = useState(1850);
   const [dormantQuotes, setDormantQuotes] = useState(6);
@@ -56,9 +66,8 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
       login: 'Connexion',
       ctaStart: 'Démarrer l’essai gratuit',
       badge: 'Co-pilote de recouvrement & relances B2B',
-      heroTitle: 'La plateforme de relances et facturation pour votre entreprise',
-      heroSub:
-        'Importez vos PDF depuis Tiime, Pennylane, Freebe, Indy ou QuickBooks, ou créez vos devis & factures avec QR SEPA. L’IA Vision prépare des relances humaines que vous validez en 1 clic.',
+      heroTitle: 'Ne laissez plus dormir votre chiffre d’affaires.',
+      heroSub: 'Vos devis et factures relancés au bon moment, validés en un clic.',
       heroPrimary: 'Démarrer l’essai gratuit',
       heroDemo: 'Tester la démo',
       calcTitle: 'Combien dort dans vos factures échues et devis sans réponse\u00A0?',
@@ -137,9 +146,8 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
       login: 'Log in',
       ctaStart: 'Start free trial',
       badge: 'B2B collections & follow-up Co-pilot',
-      heroTitle: 'Powerful invoicing and follow-up platform for your business',
-      heroSub:
-        'Import PDFs from Tiime, Pennylane, Freebe, Indy or QuickBooks, or issue branded quotes & invoices with SEPA QR. AI Vision prepares human follow-ups you approve in 1 click.',
+      heroTitle: 'Stop letting your revenue sit idle.',
+      heroSub: 'Your quotes and invoices chased at the right moment, approved in one click.',
       heroPrimary: 'Start free trial',
       heroDemo: 'Try interactive demo',
       calcTitle: 'How much cash is sleeping in overdue invoices & silent quotes?',
@@ -212,35 +220,54 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
     },
   }[locale];
 
-  const swatchColors = ['#6E52F5', '#1E4D7B', '#167953', '#C24136', '#B45309'];
+  const swatchColors = ['#635BFF', '#1E4D7B', '#167953', '#C24136', '#B45309'];
+  const marqueeLogos = ['Tiime', 'Pennylane', 'Freebe', 'Indy', 'QuickBooks', 'Stripe'];
+  const heroStagger = {
+    hidden: {},
+    visible: {
+      transition: { staggerChildren: prefersReducedMotion ? 0 : 0.08 },
+    },
+  };
+  const heroItem = {
+    hidden: prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] as const },
+    },
+  };
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#FFFFFF] text-[#111018]">
       {/* Dark Obsidian Top Hero + Architectural Vertical Grid */}
       <section className="landing-obsidian-grid relative overflow-hidden pb-36 pt-5 sm:pb-48">
-        {/* Ambient radial violet glow */}
-        <div
+        {/* Breathing Indigo/Obsidian Radial Halo */}
+        <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[760px] -translate-x-1/2 rounded-full opacity-35 blur-[110px]"
+          animate={
+            prefersReducedMotion
+              ? undefined
+              : { scale: [1, 1.07, 1], opacity: [0.42, 0.62, 0.42] }
+          }
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute -top-24 left-1/2 h-[440px] w-[780px] -translate-x-1/2 rounded-full blur-[110px]"
           style={{
-            background: 'radial-gradient(circle, rgba(124,92,255,0.72) 0%, rgba(17,16,24,0) 72%)',
+            background:
+              'radial-gradient(circle, rgba(99,91,255,0.58) 0%, rgba(30,27,75,0.65) 45%, rgba(17,16,24,0) 76%)',
           }}
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute bottom-10 left-1/2 h-[260px] w-[620px] -translate-x-1/2 rounded-full opacity-25 blur-[95px]"
           style={{
-            background: 'radial-gradient(circle, rgba(110,82,245,0.65) 0%, rgba(17,16,24,0) 72%)',
+            background: 'radial-gradient(circle, rgba(99,91,255,0.65) 0%, rgba(17,16,24,0) 72%)',
           }}
         />
 
         {/* Top Navbar */}
         <header className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-2 sm:px-8">
-          <Link href="/" className="flex items-center gap-2.5">
-            <BrandLockup className="h-9 w-auto brightness-0 invert" />
-            <span className="rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/80">
-              Recover
-            </span>
+          <Link href="/" className="flex items-center">
+            <BrandLockup variant="dark" className="h-9 w-auto" />
           </Link>
 
           <nav className="hidden items-center gap-7 text-sm font-medium text-white/75 md:flex">
@@ -284,38 +311,42 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
 
         {/* Centered Hero Headline */}
         <motion.div
-          variants={staggerContainer}
+          variants={heroStagger}
           initial="hidden"
           animate="visible"
           className="relative z-10 mx-auto mt-12 max-w-4xl px-5 text-center sm:mt-16 sm:px-8"
         >
           <motion.span
-            variants={fadeUp}
+            variants={heroItem}
             className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1 text-xs font-medium text-[#C8BEFF]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[#9B87FF]" strokeWidth={1.6} />
             {t.badge}
           </motion.span>
           <motion.h1
-            variants={fadeUp}
+            variants={heroItem}
             className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-5xl sm:leading-[1.12] lg:text-[54px]"
           >
             {t.heroTitle}
           </motion.h1>
           <motion.p
-            variants={fadeUp}
-            className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-[#A8A6BC] sm:text-base"
+            variants={heroItem}
+            className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#B8B6CA] sm:text-base"
           >
             {t.heroSub}
           </motion.p>
-          <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+          <motion.div variants={heroItem} className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <motion.div {...buttonTapProps}>
               <Link
                 href="/signup"
-                className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#7E63FF] to-[#6142F4] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(110,82,245,0.45)] transition-all hover:brightness-110"
+                className="group relative inline-flex items-center gap-2 overflow-hidden rounded-lg bg-gradient-to-b from-[#7870FF] to-[#635BFF] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(99,91,255,0.42)] transition-all hover:brightness-110"
               >
-                {t.heroPrimary}
-                <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-[420%]"
+                />
+                <span className="relative">{t.heroPrimary}</span>
+                <ArrowRight className="relative h-4 w-4" strokeWidth={1.8} />
               </Link>
             </motion.div>
             <button
@@ -330,21 +361,25 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         </motion.div>
       </section>
 
-      {/* Main Bright Architectural Grid Canvas */}
+      {/* Main Bright Architectural Grid Canvas (White-dominant) */}
       <div className="landing-light-grid relative pb-20">
         {/* Floating Browser Dashboard Mockup straddling Dark Hero -> Light Body */}
-        <div className="relative z-20 mx-auto -mt-28 max-w-6xl px-4 sm:-mt-36 sm:px-8">
+        <motion.div
+          ref={mockupWrapperRef}
+          style={{ y: mockupY, scale: mockupScale }}
+          className="relative z-20 mx-auto -mt-28 max-w-6xl px-4 sm:-mt-36 sm:px-8"
+        >
           <div className="relative">
             {/* Left Floating KPI Card */}
             <div className="hidden lg:block absolute -left-4 top-20 z-30 w-44 rounded-xl border border-[#E6E6EE] bg-white p-3.5 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[#7C7B8E]">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-[#6E7891]">
                 <span>{locale === 'fr' ? 'Récupéré ce mois' : 'Recovered this month'}</span>
                 <span className="h-2 w-2 shrink-0 rounded-full bg-[#1F7A54]" />
               </div>
               <div className="mt-2 font-mono text-xl font-bold tabular-nums text-[#111018]">
-                25&nbsp;480,00&nbsp;€
+                <AnimatedCounter value={2548000} format={(v) => formatMoney(v, 'EUR', locale)} />
               </div>
-              <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-[#F2EEFF] px-2 py-0.5 text-[10px] font-semibold text-[#6E52F5]">
+              <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-[#EEF0FF] px-2 py-0.5 text-[10px] font-semibold text-[#635BFF]">
                 92&nbsp;% · Co-pilote
               </div>
             </div>
@@ -353,29 +388,32 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             <div className="hidden lg:block absolute -right-4 top-12 z-30 w-48 rounded-xl border border-[#E6E6EE] bg-white p-3.5 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
               <div className="flex items-center justify-between text-[11px] font-semibold text-[#111018]">
                 <span>{locale === 'fr' ? 'Encaissements' : 'Collections'}</span>
-                <span className="rounded-md bg-[#F2EEFF] px-1.5 py-0.5 text-[10px] font-semibold text-[#6E52F5]">
+                <span className="rounded-md bg-[#EEF0FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#635BFF]">
                   2026
                 </span>
               </div>
               <div className="mt-3 flex h-20 items-end gap-2">
                 {[38, 92, 54, 68, 44, 76].map((pct, idx) => (
                   <div key={idx} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                    <div
+                    <motion.div
+                      initial={prefersReducedMotion ? { height: `${pct}%` } : { height: '0%' }}
+                      whileInView={{ height: `${pct}%` }}
+                      viewport={{ once: true, amount: 0.4 }}
+                      transition={{ duration: 0.55, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
                       className="w-full rounded-t-[4px]"
                       style={{
-                        height: `${pct}%`,
                         background:
                           idx === 1
-                            ? 'linear-gradient(180deg, #7C5CFF 0%, #5B3EE0 100%)'
+                            ? 'linear-gradient(180deg, #7870FF 0%, #635BFF 100%)'
                             : '#EAE8F4',
                       }}
                     />
                   </div>
                 ))}
               </div>
-              <div className="mt-2.5 flex items-center justify-between text-[10px] text-[#7C7B8E]">
+              <div className="mt-2.5 flex items-center justify-between text-[10px] text-[#6E7891]">
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#6E52F5]" /> Payées
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#635BFF]" /> Payées
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" /> Relances
@@ -391,10 +429,10 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                   <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2EC]" />
                   <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2EC]" />
                 </div>
-                <div className="rounded-md border border-[#E6E6EE] bg-white px-4 py-1 text-[11px] font-medium text-[#7C7B8E]">
-                  app.avelonnrecover.com/dashboard
+                <div className="rounded-md border border-[#E6E6EE] bg-white px-4 py-1 text-[11px] font-medium text-[#6E7891]">
+                  avelonn-recover.vercel.app/dashboard
                 </div>
-                <span className="text-[11px] font-semibold text-[#6E52F5]">Co-pilote ON</span>
+                <span className="text-[11px] font-semibold text-[#635BFF]">Co-pilote ON</span>
               </div>
 
               <div className="grid md:grid-cols-[180px_1fr]">
@@ -496,6 +534,21 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 </div>
               </div>
             </div>
+          </div>
+        </motion.div>
+
+        {/* Subtle Compatibility Marquee Strip (pauses on hover) */}
+        <div className="group mx-auto mt-10 max-w-5xl overflow-hidden border-y border-[#E6E6EE] bg-white/80 py-3">
+          <div className="flex w-max items-center gap-10 animate-marquee-slow">
+            {[...marqueeLogos, ...marqueeLogos, ...marqueeLogos].map((brand, idx) => (
+              <span
+                key={`${brand}-${idx}`}
+                className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[#555466]"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#635BFF]" />
+                {brand}
+              </span>
+            ))}
           </div>
         </div>
 
@@ -1057,11 +1110,8 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="grid gap-10 border-b border-white/10 pb-12 md:grid-cols-12">
             <div className="space-y-4 md:col-span-5">
-              <div className="flex items-center gap-2.5">
-                <BrandLockup className="h-9 w-auto brightness-0 invert" />
-                <span className="rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/80">
-                  Recover
-                </span>
+              <div className="flex items-center">
+                <BrandLockup variant="dark" className="h-9 w-auto" />
               </div>
               <p className="max-w-sm text-xs leading-relaxed text-[#A8A6BC]">{t.footerTagline}</p>
               <div className="flex items-center gap-2.5 pt-1">

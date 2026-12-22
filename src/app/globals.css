@@ -8,13 +8,13 @@
 
   --ink-primary: #111018;
   --ink-secondary: #555466;
-  --ink-muted: #7C7B8E;
-  --accent-steel: #6E52F5;
+  --ink-muted: #6E7891;
+  --accent-steel: #635BFF;
 
-  --brand-accent: #6E52F5;
-  --brand-accent-hover: #5B3EE0;
-  --brand-accent-soft: #F2EEFF;
-  --brand-accent-border: rgba(110, 82, 245, 0.28);
+  --brand-accent: #635BFF;
+  --brand-accent-hover: #5249EA;
+  --brand-accent-soft: #EEF0FF;
+  --brand-accent-border: rgba(99, 91, 255, 0.28);
   --brand-accent-ink: #FFFFFF;
   --brand-secondary: #111018;
   --brand-secondary-hover: #252336;
@@ -23,9 +23,9 @@
 
 @theme {
   --color-avelonn-ink: #111018;
-  --color-accent-steel: #6E52F5;
-  --color-accent-steel-deep: #5B3EE0;
-  --color-accent-steel-bg: #F2EEFF;
+  --color-accent-steel: #635BFF;
+  --color-accent-steel-deep: #5249EA;
+  --color-accent-steel-bg: #EEF0FF;
   --color-avelonn-amber: #D97706;
   --color-avelonn-amber-soft: #FDF6E9;
 
@@ -36,7 +36,7 @@
   --color-border-subtle: #E6E6EE;
   --color-text-primary: #111018;
   --color-text-secondary: #555466;
-  --color-text-muted: #7C7B8E;
+  --color-text-muted: #6E7891;
 
   --color-status-paid: #1F5E42;
   --color-status-paid-bg: #ECF6F1;
@@ -46,9 +46,9 @@
   --color-status-overdue-bg: #FCEEEA;
   --color-status-overdue-dot: #C24136;
 
-  --color-status-info: #6E52F5;
-  --color-status-info-bg: #F2EEFF;
-  --color-status-info-dot: #6E52F5;
+  --color-status-info: #635BFF;
+  --color-status-info-bg: #EEF0FF;
+  --color-status-info-dot: #635BFF;
 
   --color-status-warn: #8A5300;
   --color-status-warn-bg: #FDF6E9;
@@ -107,11 +107,23 @@ body {
   animation: pulseSlow 2.8s ease-in-out infinite;
 }
 
+@keyframes marqueeSlow {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+.animate-marquee-slow {
+  animation: marqueeSlow 36s linear infinite;
+}
+.group:hover .animate-marquee-slow {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-scanline,
   .animate-pulse,
   .animate-bounce,
-  .animate-pulse-slow {
+  .animate-pulse-slow,
+  .animate-marquee-slow {
     animation: none !important;
   }
 }

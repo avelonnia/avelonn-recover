@@ -66,7 +66,7 @@ export function SmartTooltip({
         return;
       }
       const recentlyClosed = Date.now() - lastTooltipClosedAt < 450;
-      const delay = recentlyClosed ? 120 : 380;
+      const delay = recentlyClosed ? 120 : 350;
       openTimerRef.current = window.setTimeout(() => {
         setOpen(true);
       }, delay);

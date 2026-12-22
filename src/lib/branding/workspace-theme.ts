@@ -15,7 +15,7 @@ export interface BrandThemePreset {
   surfaceStyle: BrandSurfaceStyle;
 }
 
-export const DEFAULT_BRAND_PRIMARY = '#6E52F5';
+export const DEFAULT_BRAND_PRIMARY = '#635BFF';
 export const DEFAULT_BRAND_SECONDARY = '#111018';
 export const DEFAULT_BRAND_SURFACE_STYLE: BrandSurfaceStyle = 'ARCHITECTURAL';
 
@@ -25,9 +25,9 @@ export const BRAND_THEME_EVENT = 'avelonn:brand-theme';
 export const BRAND_PRESETS: BrandThemePreset[] = [
   {
     id: 'avelonn-violet',
-    label: 'Violet Studio',
+    label: 'Indigo Studio',
     description: 'Signature lumineuse & contraste net',
-    primaryColor: '#6E52F5',
+    primaryColor: '#635BFF',
     secondaryColor: '#111018',
     surfaceStyle: 'ARCHITECTURAL',
   },
