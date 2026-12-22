@@ -53,6 +53,20 @@ const settingsSchema = z.object({
     .nullable()
     .optional(),
   brand_surface_style: z.enum(['ARCHITECTURAL', 'PURE_WHITE', 'MINERAL']).nullable().optional(),
+  theme_mode: z.enum(['light', 'dark']).optional(),
+  document_branding: z
+    .object({
+      template: z.enum(['moderne', 'corporate', 'signature']).default('moderne'),
+      accent_color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default('#635BFF'),
+      corner_style: z.enum(['sharp', 'rounded']).default('rounded'),
+      box_style: z.enum(['bordered', 'tinted']).default('bordered'),
+      logo_path: z.string().nullable().optional(),
+      logo_size: z.enum(['sm', 'md', 'lg']).default('md'),
+      logo_align: z.enum(['left', 'center', 'right']).default('left'),
+      signature_path: z.string().nullable().optional(),
+      footer_text: z.string().max(300).nullable().optional(),
+    })
+    .optional(),
 });
 
 export async function PATCH(request: Request) {

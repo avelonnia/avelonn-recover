@@ -969,7 +969,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 >
                   {locale === 'fr' ? 'Annuel' : 'Annual'}
                   <span className="rounded bg-[#ECF6F1] px-2 py-0.5 text-xs font-bold text-[#1F5E42]">
-                    -20&nbsp;%
+                    2&nbsp;mois offerts
                   </span>
                 </button>
               </div>

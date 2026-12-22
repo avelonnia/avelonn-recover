@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     'Récupérez vos impayés, devis dormants et opportunités oubliées par PDF IA Vision, transfert BCC ou CSV.',
   icons: {
     icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
       { url: '/icon.png', type: 'image/png', sizes: '512x512' },
       { url: '/favicon.ico', sizes: 'any' },
     ],

@@ -113,7 +113,7 @@ export function PricingClient({ annualEnabled, hasUsedTrial = false }: PricingCl
               >
                 Annuel
                 <span className="rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-xs font-bold text-[#1F5E42]">
-                  -20&nbsp;%
+                  2&nbsp;mois offerts
                 </span>
               </button>
             </div>

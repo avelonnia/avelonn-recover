@@ -26,6 +26,21 @@ export async function POST(request: Request) {
 
   const admin = createSupabaseAdmin();
 
+  const { data: existingEvent } = await admin
+    .from('stripe_events')
+    .select('event_id')
+    .eq('event_id', event.id)
+    .maybeSingle();
+
+  if (existingEvent) {
+    return NextResponse.json({ received: true, duplicate: true });
+  }
+
+  await admin.from('stripe_events').insert({
+    event_id: event.id,
+    type: event.type,
+  });
+
   const upsertSubscription = async (sub: Stripe.Subscription, fallbackWorkspaceId?: string) => {
     const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
     const priceId = sub.items.data[0]?.price?.id ?? null;
@@ -102,6 +117,15 @@ export async function POST(request: Request) {
             stripe_subscription_status: 'active',
           })
           .eq('id', workspaceId);
+      }
+      if (workspaceId) {
+        await Promise.all([
+          admin.from('receivables').delete().eq('workspace_id', workspaceId).eq('is_sample', true),
+          admin.from('contacts').delete().eq('workspace_id', workspaceId).eq('is_sample', true),
+          admin.from('quick_documents').delete().eq('workspace_id', workspaceId).eq('is_sample', true),
+          admin.from('meeting_notes').delete().eq('workspace_id', workspaceId).eq('is_sample', true),
+          admin.from('scheduled_calls').delete().eq('workspace_id', workspaceId).eq('is_sample', true),
+        ]);
       }
       break;
     }

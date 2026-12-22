@@ -300,23 +300,76 @@ export async function GET(
       workspace.late_penalty_rate_text || '3 fois le taux d’intérêt légal'
     }) ainsi qu’une indemnité forfaitaire de 40 EUR pour frais de recouvrement s’appliquent de plein droit.`;
 
-  const brandPrimary = normalizeHexColor(workspace.brand_primary_color, DEFAULT_BRAND_PRIMARY);
+  const docBranding = workspace.document_branding;
+  const brandPrimary = normalizeHexColor(
+    docBranding?.accent_color ?? workspace.brand_primary_color,
+    DEFAULT_BRAND_PRIMARY
+  );
   const brandSecondary = normalizeHexColor(workspace.brand_secondary_color, DEFAULT_BRAND_SECONDARY);
   const brandSoft = lightenHex(brandPrimary, 0.91);
+  const boxRadius = docBranding?.corner_style === 'sharp' ? 0 : 5;
+  const boxBg = docBranding?.box_style === 'tinted' ? brandSoft : '#FFFFFF';
+  const tpl = docBranding?.template ?? 'moderne';
+  const logoHeight =
+    docBranding?.logo_size === 'sm' ? 28 : docBranding?.logo_size === 'lg' ? 52 : 38;
+
+  let logoDataUri: string | null = null;
+  if (docBranding?.logo_path && docBranding.logo_path.startsWith(`${workspace.id}/`)) {
+    try {
+      const { createSupabaseAdmin } = await import('@/lib/supabase/admin');
+      const admin = createSupabaseAdmin();
+      const { data: blob } = await admin.storage
+        .from('workspace-assets')
+        .download(docBranding.logo_path);
+      if (blob) {
+        const buf = Buffer.from(await blob.arrayBuffer());
+        const mime = docBranding.logo_path.endsWith('.png')
+          ? 'image/png'
+          : docBranding.logo_path.endsWith('.webp')
+          ? 'image/webp'
+          : 'image/jpeg';
+        logoDataUri = `data:${mime};base64,${buf.toString('base64')}`;
+      }
+    } catch {
+      // Non-blocking if logo cannot be fetched
+    }
+  }
 
   const pdfElement = React.createElement(
     Document,
     null,
     React.createElement(
       Page,
-      { size: 'A4', style: styles.page },
+      {
+        size: 'A4',
+        style: {
+          ...styles.page,
+          borderWidth: tpl === 'corporate' ? 1 : 0,
+          borderColor: tpl === 'corporate' ? '#D1D5DB' : 'transparent',
+        },
+      },
       // Header
       React.createElement(
         View,
-        { style: { ...styles.headerRow, borderBottomColor: brandPrimary, borderBottomWidth: 1.5 } },
+        {
+          style: {
+            ...styles.headerRow,
+            borderBottomColor: brandPrimary,
+            borderBottomWidth: tpl === 'signature' ? 2 : 1.5,
+            backgroundColor: tpl === 'moderne' && boxBg !== '#FFFFFF' ? boxBg : undefined,
+            padding: tpl === 'moderne' && boxBg !== '#FFFFFF' ? 10 : undefined,
+            borderRadius: tpl === 'moderne' ? boxRadius : undefined,
+          },
+        },
         React.createElement(
           View,
           { style: styles.emitterBox },
+          logoDataUri
+            ? React.createElement(Image, {
+                src: logoDataUri,
+                style: { height: logoHeight, width: 'auto', objectFit: 'contain', marginBottom: 8 },
+              })
+            : null,
           React.createElement(
             Text,
             { style: { ...styles.brandTitle, color: brandSecondary } },

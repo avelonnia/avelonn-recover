@@ -1,5 +1,10 @@
+import { OWNER_UNLIMITED_LIMITS, isOwnerAdminEmail } from '@/lib/auth/owner';
+
 export type PlanTier = 'TRIAL' | 'SOLO' | 'PRO';
 export type BillingInterval = 'month' | 'year';
+
+export const TAX_DISPLAY_MODE: 'HT' | 'TTC' = 'HT';
+export const AVELONN_VAT_EXEMPT_293B = false;
 
 export interface PlanDefinition {
   tier: PlanTier;
@@ -14,6 +19,8 @@ export interface PlanDefinition {
   maxSentEmails: number | null;
   maxActiveDocs: number | null;
   dailySendCapTotal: number;
+  maxInboxes: number;
+  maxUsers: number;
   playbooksMax: number;
   autoModeEnabled: boolean;
   webhookEnabled: boolean;
@@ -38,7 +45,9 @@ export const PLAN_LIMITS: Record<PlanTier, PlanDefinition> = {
     visionExtractionsPerMonth: 8,
     maxSentEmails: 25,
     maxActiveDocs: 10,
-    dailySendCapTotal: 15,
+    dailySendCapTotal: 10,
+    maxInboxes: 1,
+    maxUsers: 1,
     playbooksMax: 5,
     autoModeEnabled: false,
     webhookEnabled: false,
@@ -52,34 +61,38 @@ export const PLAN_LIMITS: Record<PlanTier, PlanDefinition> = {
   SOLO: {
     tier: 'SOLO',
     name: 'Solo',
-    monthlyHtEur: 29,
-    annualMonthlyHtEur: 23,
-    annualTotalHtEur: 276,
-    maxExtractions: 100,
-    visionExtractionsPerMonth: 100,
+    monthlyHtEur: 39,
+    annualMonthlyHtEur: 32.5,
+    annualTotalHtEur: 390,
+    maxExtractions: 50,
+    visionExtractionsPerMonth: 50,
     maxSentEmails: null,
     maxActiveDocs: null,
-    dailySendCapTotal: 150,
+    dailySendCapTotal: 100,
+    maxInboxes: 1,
+    maxUsers: 1,
     playbooksMax: 5,
     autoModeEnabled: true,
     webhookEnabled: false,
     prioritySupport: false,
     aiChatEnabled: true,
     aiChatMonthlyLimit: 100,
-    customDomainIncluded: true,
+    customDomainIncluded: false,
     multiEntityReady: false,
   },
   PRO: {
     tier: 'PRO',
     name: 'Pro',
-    monthlyHtEur: 79,
-    annualMonthlyHtEur: 63,
-    annualTotalHtEur: 756,
-    maxExtractions: 1000,
-    visionExtractionsPerMonth: 1000,
+    monthlyHtEur: 93,
+    annualMonthlyHtEur: 77.5,
+    annualTotalHtEur: 930,
+    maxExtractions: 300,
+    visionExtractionsPerMonth: 300,
     maxSentEmails: null,
     maxActiveDocs: null,
     dailySendCapTotal: 500,
+    maxInboxes: 5,
+    maxUsers: 5,
     playbooksMax: 5,
     autoModeEnabled: true,
     webhookEnabled: true,
@@ -90,8 +103,6 @@ export const PLAN_LIMITS: Record<PlanTier, PlanDefinition> = {
     multiEntityReady: true,
   },
 };
-
-import { OWNER_UNLIMITED_LIMITS, isOwnerAdminEmail } from '@/lib/auth/owner';
 
 export const TRIAL_DURATION_DAYS = PLAN_LIMITS.TRIAL.durationDays ?? 7;
 

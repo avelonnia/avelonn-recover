@@ -22,6 +22,8 @@ export const OWNER_UNLIMITED_LIMITS: PlanDefinition = {
   maxSentEmails: null,
   maxActiveDocs: null,
   dailySendCapTotal: 999_999,
+  maxInboxes: 99,
+  maxUsers: 99,
   playbooksMax: 5,
   autoModeEnabled: true,
   webhookEnabled: true,

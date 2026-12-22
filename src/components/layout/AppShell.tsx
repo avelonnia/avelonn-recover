@@ -20,6 +20,7 @@ import {
   NotebookPen,
   Bot,
   BookOpen,
+  Calendar,
   Lock,
   FlaskConical,
   ArrowRight,
@@ -40,6 +41,7 @@ import {
 } from '@/lib/branding/workspace-theme';
 import { CommandPalette } from '@/components/layout/CommandPalette';
 import { GlobalPdfDropzone } from '@/components/layout/GlobalPdfDropzone';
+import { NotificationsBell } from '@/components/layout/NotificationsBell';
 import { BrandMark } from '@/components/ui/BrandLogo';
 import type { WorkspaceRow } from '@/lib/types';
 
@@ -145,6 +147,12 @@ export function AppShell({
       badge: null as string | null,
     },
     {
+      href: '/agenda',
+      label: 'Agenda',
+      icon: Calendar,
+      badge: null as string | null,
+    },
+    {
       href: '/assistant',
       label: locale === 'fr' ? 'Assistant IA' : 'AI Assistant',
       icon: Bot,
@@ -199,23 +207,26 @@ export function AppShell({
           </div>
         </Link>
 
-        {/* Discreet Command Palette Trigger */}
-        <button
-          type="button"
-          onClick={() => {
-            setMobileOpen(false);
-            setPaletteOpen(true);
-          }}
-          className="mb-3 flex w-full items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ink-muted)] transition-colors hover:border-[var(--brand-accent-border)] hover:text-[var(--ink-primary)]"
-        >
-          <span className="inline-flex items-center gap-2">
-            <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
-            <span>Rechercher…</span>
-          </span>
-          <kbd className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-xs text-[var(--ink-secondary)]">
-            ⌘K
-          </kbd>
-        </button>
+        {/* Discreet Command Palette Trigger + Notifications Bell */}
+        <div className="mb-3 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              setPaletteOpen(true);
+            }}
+            className="flex flex-1 items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ink-muted)] transition-colors hover:border-[var(--brand-accent-border)] hover:text-[var(--ink-primary)]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Rechercher…</span>
+            </span>
+            <kbd className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-xs text-[var(--ink-secondary)]">
+              ⌘K
+            </kbd>
+          </button>
+          <NotificationsBell isDemoMode={demoActive} />
+        </div>
 
         {/* Auto-followups live status */}
         <div className="mb-4 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2">

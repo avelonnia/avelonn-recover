@@ -18,10 +18,15 @@ describe('plans.ts', () => {
     expect(PLAN_LIMITS.TRIAL.maxActiveDocs).toBe(10);
     expect(PLAN_LIMITS.TRIAL.playbooksMax).toBe(5);
 
-    expect(PLAN_LIMITS.SOLO.monthlyHtEur).toBe(29);
+    expect(PLAN_LIMITS.SOLO.monthlyHtEur).toBe(39);
+    expect(PLAN_LIMITS.SOLO.annualTotalHtEur).toBe(390);
+    expect(PLAN_LIMITS.SOLO.dailySendCapTotal).toBe(100);
+    expect(PLAN_LIMITS.SOLO.maxExtractions).toBe(50);
     expect(PLAN_LIMITS.SOLO.webhookEnabled).toBe(false);
-    expect(PLAN_LIMITS.PRO.monthlyHtEur).toBe(79);
+    expect(PLAN_LIMITS.PRO.monthlyHtEur).toBe(93);
+    expect(PLAN_LIMITS.PRO.annualTotalHtEur).toBe(930);
     expect(PLAN_LIMITS.PRO.dailySendCapTotal).toBe(500);
+    expect(PLAN_LIMITS.PRO.maxExtractions).toBe(300);
     expect(PLAN_LIMITS.PRO.webhookEnabled).toBe(true);
     expect(getPlanLimits('PRO').dailySendCapTotal).toBe(500);
   });

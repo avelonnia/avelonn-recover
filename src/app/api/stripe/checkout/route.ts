@@ -57,12 +57,19 @@ export async function POST(request: Request) {
   try {
     // Immediate SaaS subscription billing: never add trial_period_days on top of free trial
     const session = await stripe.checkout.sessions.create({
+      ui_mode: 'hosted_page',
       mode: 'subscription',
-      success_url: `${appUrl}/settings?billing=success&plan=${plan}`,
-      cancel_url: `${appUrl}/checkout?plan=${plan}&canceled=1`,
-      allow_promotion_codes: true,
+      success_url: `${appUrl}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${appUrl}/pricing`,
       billing_address_collection: 'auto',
+      phone_number_collection: { enabled: false },
       automatic_tax: { enabled: false },
+      allow_promotion_codes: false,
+      payment_method_collection: 'always',
+      submit_type: 'auto',
+      consent_collection: { promotions: 'auto' },
+      integration_identifier: 'hosted_web_0001',
+      origin_context: 'web',
       client_reference_id: workspace.id,
       customer: workspace.stripe_customer_id || undefined,
       customer_email: workspace.stripe_customer_id
@@ -89,7 +96,7 @@ export async function POST(request: Request) {
                 recurring: { interval },
                 product_data: {
                   name: `Avelonn Recover ${planDef.name} (${
-                    interval === 'year' ? 'Annuel -20 %' : 'Mensuel'
+                    interval === 'year' ? 'Annuel · 2 mois offerts' : 'Mensuel'
                   })`,
                 },
               },

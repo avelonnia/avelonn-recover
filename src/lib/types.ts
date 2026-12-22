@@ -80,8 +80,92 @@ export interface WorkspaceRow {
   brand_primary_color?: string | null;
   brand_secondary_color?: string | null;
   brand_surface_style?: string | null;
+  theme_mode?: 'light' | 'dark' | null;
+  onboarding_completed?: boolean;
+  onboarding_step?: number;
+  document_branding?: DocumentBranding | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface DocumentBranding {
+  template: 'moderne' | 'corporate' | 'signature';
+  accent_color: string;
+  corner_style: 'sharp' | 'rounded';
+  box_style: 'bordered' | 'tinted';
+  logo_path: string | null;
+  logo_size: 'sm' | 'md' | 'lg';
+  logo_align: 'left' | 'center' | 'right';
+  signature_path: string | null;
+  footer_text: string | null;
+}
+
+export interface NotificationRow {
+  id: string;
+  workspace_id: string;
+  type:
+    | 'client_reply'
+    | 'email_bounce'
+    | 'followup_due'
+    | 'call_reminder'
+    | 'booking_created'
+    | 'note_reminder'
+    | 'trial_status';
+  title: string;
+  body: string | null;
+  href: string | null;
+  dedupe_key: string | null;
+  read_at: string | null;
+  scheduled_for: string;
+  created_at: string;
+}
+
+export interface ScheduledCallRow {
+  id: string;
+  workspace_id: string;
+  contact_id: string | null;
+  receivable_id: string | null;
+  note_id: string | null;
+  phone: string | null;
+  subject: string;
+  starts_at: string;
+  ends_at: string;
+  duration_min: number;
+  reminder_offset_min: number;
+  status: 'scheduled' | 'completed' | 'no_answer' | 'cancelled';
+  outcome: string | null;
+  created_at: string;
+}
+
+export interface BookingSettingsRow {
+  id: string;
+  workspace_id: string;
+  enabled: boolean;
+  mode: 'native' | 'external';
+  slug: string | null;
+  external_url: string | null;
+  timezone: string;
+  weekly_hours: Record<string, Array<{ start: string; end: string }>>;
+  slot_durations: number[];
+  default_duration_min: number;
+  min_notice_hours: number;
+  buffer_min: number;
+  max_per_day: number;
+  blocked_dates: string[];
+  confirmation_message: string | null;
+}
+
+export interface BookingRow {
+  id: string;
+  workspace_id: string;
+  guest_name: string;
+  guest_email: string;
+  guest_phone: string | null;
+  reason: string | null;
+  starts_at: string;
+  ends_at: string;
+  status: 'confirmed' | 'cancelled' | 'completed';
+  created_at: string;
 }
 
 export type EmailChannelType =
