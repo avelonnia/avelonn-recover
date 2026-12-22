@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { ArrowLeft } from 'lucide-react';
 import { DemoLeadForm } from '@/components/marketing/DemoLeadForm';
+import { BrandMark } from '@/components/ui/BrandLogo';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,9 +27,7 @@ export default async function DemoPage({
           Retour à l’accueil
         </Link>
         <div className="inline-flex items-center gap-2 text-sm font-bold">
-          <div className="flex h-6 w-6 items-center justify-center rounded-[5px] bg-[#0B1320] text-[10px] font-bold text-white">
-            AR
-          </div>
+          <BrandMark size={24} />
           Avelonn Recover
         </div>
       </div>

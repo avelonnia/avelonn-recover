@@ -9,6 +9,7 @@ import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client'
 import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/config/plans';
 import { DemoLeadModal } from '@/components/marketing/DemoLeadForm';
 import { OtpInput } from '@/components/auth/OtpInput';
+import { BrandLockup } from '@/components/ui/BrandLogo';
 
 interface AuthClientProps {
   mode: 'login' | 'signup';
@@ -336,11 +337,11 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
     <div className="flex min-h-screen items-center justify-center bg-[#F7F6F2] p-4">
       <div className="w-full max-w-md rounded-[6px] border border-[#E4E2DC] bg-white p-8">
         <div className="flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-[5px] bg-[#0B1320] text-xs font-bold tracking-tight text-white">
-              AR
-            </div>
-            <span className="text-base font-bold text-[#0B1320]">Avelonn Recover</span>
+          <Link href="/" className="inline-flex items-center gap-2">
+            <BrandLockup className="h-10 w-auto" />
+            <span className="rounded-[4px] border border-[#E4E2DC] bg-[#F7F6F2] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#526071]">
+              Recover
+            </span>
           </Link>
           <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2.5 py-1 text-xs font-bold text-[#1F5E42]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />

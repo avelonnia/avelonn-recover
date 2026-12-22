@@ -18,6 +18,7 @@ import { formatMoney, formatPercent } from '@/lib/billing/money';
 import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/lib/plans';
 import { fadeUp, staggerContainer, buttonTapProps } from '@/lib/motion/presets';
 import { DemoLeadModal } from '@/components/marketing/DemoLeadForm';
+import { BrandLockup, BrandMark } from '@/components/ui/BrandLogo';
 
 export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean }) {
   const [locale, setLocale] = useState<'fr' | 'en'>('fr');
@@ -221,11 +222,11 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
       <div className="mx-auto max-w-6xl overflow-hidden rounded-[6px] border border-[#E4E2DC] bg-white">
         {/* Top Navbar */}
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E2DC] px-6 py-4 sm:px-10">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-[5px] bg-[#0B1320] text-xs font-bold tracking-tight text-white">
-              AR
-            </div>
-            <span className="text-base font-bold tracking-tight text-[#0B1320]">Avelonn Recover</span>
+          <Link href="/" className="flex items-center gap-2">
+            <BrandLockup className="h-10 w-auto" />
+            <span className="rounded-[4px] border border-[#E4E2DC] bg-[#F7F6F2] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#526071]">
+              Recover
+            </span>
           </Link>
 
           <nav className="hidden items-center gap-7 text-sm font-medium text-[#526071] md:flex">
@@ -609,6 +610,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         {/* Footer */}
         <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E4E2DC] px-6 py-6 text-xs text-[#526071] sm:px-10">
           <div className="flex items-center gap-2">
+            <BrandMark size={20} />
             <ShieldCheck className="h-4 w-4 text-[#1F7A54]" strokeWidth={1.5} />
             <span>{t.footerNote}</span>
           </div>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/lib/plans';
+import { BrandMark } from '@/components/ui/BrandLogo';
 
 interface PricingClientProps {
   annualEnabled: boolean;
@@ -78,9 +79,7 @@ export function PricingClient({ annualEnabled, hasUsedTrial = false }: PricingCl
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} /> Retour
           </Link>
           <div className="flex items-center gap-2 font-bold text-[#0B1320]">
-            <div className="flex h-7 w-7 items-center justify-center rounded-[5px] bg-[#0B1320] text-[11px] font-bold tracking-tight text-white">
-              AR
-            </div>
+            <BrandMark size={28} />
             Avelonn Recover
           </div>
         </div>

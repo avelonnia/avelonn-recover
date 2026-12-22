@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Mail, Loader2 } from 'lucide-react';
 import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
+import { BrandLockup } from '@/components/ui/BrandLogo';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -39,11 +40,11 @@ export default function ForgotPasswordPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#F7F6F2] p-4">
       <div className="w-full max-w-md rounded-[6px] border border-[#E4E2DC] bg-white p-8">
-        <Link href="/" className="mb-6 inline-flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-[5px] bg-[#0B1320] text-xs font-bold tracking-tight text-white">
-            AR
-          </div>
-          <span className="text-base font-bold text-[#0B1320]">Avelonn Recover</span>
+        <Link href="/" className="mb-6 inline-flex items-center gap-2">
+          <BrandLockup className="h-10 w-auto" />
+          <span className="rounded-[4px] border border-[#E4E2DC] bg-[#F7F6F2] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#526071]">
+            Recover
+          </span>
         </Link>
 
         <h1 className="text-2xl font-bold text-[#0B1320]">Réinitialiser le mot de passe</h1>

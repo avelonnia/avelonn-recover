@@ -20,6 +20,14 @@ export const metadata: Metadata = {
   title: 'Avelonn Recover — Relances & recouvrement intelligent sans changer de logiciel',
   description:
     'Récupérez vos impayés, devis dormants et opportunités oubliées par PDF IA Vision, transfert BCC ou CSV.',
+  icons: {
+    icon: [
+      { url: '/icon.png', type: 'image/png', sizes: '512x512' },
+      { url: '/favicon.ico', sizes: 'any' },
+    ],
+    apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
+    shortcut: '/favicon.ico',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

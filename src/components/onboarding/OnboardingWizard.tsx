@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PLAYBOOK_LABELS } from '@/lib/i18n';
 import { VisionImportFlow } from '@/components/import/VisionImportFlow';
+import { BrandMark } from '@/components/ui/BrandLogo';
 import type { PlaybookType } from '@/lib/recover/default-templates';
 import type { AutomationMode, CountryCode, Locale } from '@/lib/types';
 
@@ -74,9 +75,7 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
       <div className="mx-auto max-w-3xl rounded-[6px] border border-[#E4E2DC] bg-white p-6 sm:p-10">
         <div className="flex items-center justify-between border-b border-[#E4E2DC] pb-5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-[5px] bg-[#0B1320] text-xs font-bold tracking-tight text-white">
-              AR
-            </div>
+            <BrandMark size={32} />
             <span className="font-bold text-[#0B1320]">Configuration Avelonn Recover</span>
           </div>
           <span className="rounded-[5px] border border-[#E4E2DC] bg-[#EDF3F8] px-3 py-1 font-mono text-xs font-semibold tabular-nums text-[#1E4D7B]">

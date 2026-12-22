@@ -33,6 +33,7 @@ import {
 } from '@/config/plans';
 import { CommandPalette } from '@/components/layout/CommandPalette';
 import { GlobalPdfDropzone } from '@/components/layout/GlobalPdfDropzone';
+import { BrandMark } from '@/components/ui/BrandLogo';
 import type { WorkspaceRow } from '@/lib/types';
 
 interface AppShellProps {
@@ -151,9 +152,7 @@ export function AppShell({
           onClick={() => setMobileOpen(false)}
           className="mb-3 flex items-center gap-2.5 px-1.5 py-1"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[#0B1320] text-xs font-extrabold tracking-tight text-[#FFFFFF]">
-            AR
-          </div>
+          <BrandMark size={32} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-sm font-bold tracking-tight text-[#0B1320]">
               <span>Avelonn Recover</span>
@@ -385,9 +384,7 @@ export function AppShell({
       {/* Mobile Header */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E4E2DC] bg-[#F1F0EC] px-4 py-3 md:hidden">
         <Link href="/dashboard" className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-[5px] bg-[#0B1320] text-[11px] font-extrabold text-[#FFFFFF]">
-            AR
-          </div>
+          <BrandMark size={28} />
           <span className="text-sm font-bold text-[#0B1320]">Avelonn Recover</span>
           {demoActive && (
             <span className="rounded-[4px] border border-[#D97706]/30 bg-[#FDF6E9] px-1.5 py-0.5 text-[10px] font-bold text-[#8A5300]">

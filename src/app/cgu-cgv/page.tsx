@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { ArrowLeft, Zap } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/lib/plans';
+import { BrandMark } from '@/components/ui/BrandLogo';
 
 export default function CguCgvPage() {
   return (
@@ -11,7 +12,7 @@ export default function CguCgvPage() {
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} /> Retour à l’accueil
           </Link>
           <div className="flex items-center gap-2 font-bold text-[#0B1320]">
-            <Zap className="h-4 w-4 text-[#1E4D7B]" strokeWidth={1.5} /> Avelonn Recover
+            <BrandMark size={24} /> Avelonn Recover
           </div>
         </div>
 

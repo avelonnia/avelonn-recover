@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PLAN_LIMITS } from '@/lib/plans';
+import { BrandMark } from '@/components/ui/BrandLogo';
 
 interface CheckoutClientProps {
   initialPlan: 'SOLO' | 'PRO';
@@ -122,9 +123,7 @@ export function CheckoutClient({
             {isLoggedIn || isDemo ? 'Retour au tableau de bord' : 'Retour à l’accueil'}
           </Link>
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-[5px] bg-[#0B1320] text-[11px] font-bold tracking-tight text-white">
-              AR
-            </div>
+            <BrandMark size={28} />
             <span className="text-sm font-bold text-[#0B1320]">Avelonn Recover</span>
           </div>
           <div className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-3 py-1 text-xs font-semibold text-[#1F5E42]">
