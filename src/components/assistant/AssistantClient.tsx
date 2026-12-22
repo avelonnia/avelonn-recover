@@ -150,7 +150,7 @@ export function AssistantClient({
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#635BFF]/25 bg-[var(--brand-accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-accent)]">
+          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--brand-accent)]/25 bg-[var(--brand-accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-accent-text)]">
             <Bot className="h-3.5 w-3.5" strokeWidth={1.5} />
             Assistant IA · Factures, relances &amp; conseils
           </span>
@@ -163,8 +163,8 @@ export function AssistantClient({
         </div>
 
         {!isLocked && (
-          <div className="rounded-[6px] border border-[var(--border-hairline)] bg-white px-4 py-2 text-right">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+          <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-right">
+            <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
               Quota mensuel ({planTier === 'PRO' ? 'Pro' : 'Solo'})
             </div>
             <div className="text-sm font-bold tabular-nums text-[var(--ink-primary)]">
@@ -185,9 +185,9 @@ export function AssistantClient({
       {isLocked ? (
         /* Locked Vitrine Showcase (0 EUR API cost in Demo & Trial) */
         <div className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-white p-6 lg:col-span-5">
-            <div className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#FDF6E9] px-2.5 py-1 text-xs font-bold text-[#8A5300]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+          <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 lg:col-span-5">
+            <div className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#261E0F] px-2.5 py-1 text-xs font-bold text-[#FBBF24]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
               <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
               Inclus dès Solo (100/mois) &amp; Pro (500/mois)
             </div>
@@ -201,7 +201,7 @@ export function AssistantClient({
             </p>
 
             <div className="space-y-2 pt-1">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">
+              <div className="text-xs font-bold uppercase tracking-wide text-[var(--ink-muted)]">
                 Questions d’exemple cliquables
               </div>
               {SAMPLE_PROMPTS.map((sample, idx) => (
@@ -211,8 +211,8 @@ export function AssistantClient({
                   onClick={() => setSelectedSampleIdx(idx)}
                   className={`flex w-full items-center justify-between rounded-[6px] border px-3.5 py-2.5 text-left text-xs font-semibold transition-colors ${
                     selectedSampleIdx === idx
-                      ? 'border-[var(--brand-accent)] border-l-2 bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]'
-                      : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]'
+                      ? 'border-[var(--brand-accent)] border-l-2 bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]'
                   }`}
                 >
                   <span>{sample.label}</span>
@@ -229,26 +229,26 @@ export function AssistantClient({
                 Débloquer avec Solo / Pro
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
               </Link>
-              <p className="mt-2 text-center text-[11px] text-[var(--ink-muted)]">
+              <p className="mt-2 text-center text-xs text-[var(--ink-muted)]">
                 Facturé dès aujourd’hui — sans engagement
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-[6px] border border-[var(--border-hairline)] bg-white p-6 lg:col-span-7">
+          <div className="flex flex-col justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 lg:col-span-7">
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-[var(--ink-primary)]">
-                  <Bot className="h-4 w-4 text-[var(--brand-accent)]" strokeWidth={1.5} />
+                  <Bot className="h-4 w-4 text-[var(--brand-accent-text)]" strokeWidth={1.5} />
                   Aperçu de l’Assistant IA
                 </div>
-                <span className="rounded-[5px] bg-[#F2F4F7] px-2.5 py-0.5 text-[11px] font-semibold text-[#475467]">
+                <span className="rounded-[5px] bg-[#1A1E2E] px-2.5 py-0.5 text-xs font-semibold text-[var(--ink-secondary)]">
                   Vitrine interactive
                 </span>
               </div>
 
               <div className="flex justify-end">
-                <div className="max-w-[85%] rounded-[6px] bg-[var(--ink-primary)] px-4 py-2.5 text-xs font-medium text-white">
+                <div className="max-w-[85%] rounded-[6px] bg-[var(--ink-primary)] px-4 py-2.5 text-xs font-medium text-[#090A14]">
                   {SAMPLE_PROMPTS[selectedSampleIdx].label}
                 </div>
               </div>
@@ -270,7 +270,7 @@ export function AssistantClient({
         /* Active Chat UI for Solo / Pro */
         <div className="grid gap-5 lg:grid-cols-12">
           {/* Threads Sidebar */}
-          <aside className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-white p-4 lg:col-span-4">
+          <aside className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 lg:col-span-4">
             <button
               type="button"
               onClick={handleNewThread}
@@ -291,8 +291,8 @@ export function AssistantClient({
                     key={t.id}
                     className={`flex items-center justify-between gap-2 rounded-[6px] px-3 py-2 text-xs transition-colors ${
                       activeThreadId === t.id
-                        ? 'border-l-2 border-[var(--brand-accent)] bg-[var(--brand-accent-soft)] font-semibold text-[var(--brand-accent)]'
-                        : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]'
+                        ? 'border-l-2 border-[var(--brand-accent)] bg-[var(--brand-accent-soft)] font-semibold text-[var(--brand-accent-text)]'
+                        : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]'
                     }`}
                   >
                     <button
@@ -308,7 +308,7 @@ export function AssistantClient({
                       onClick={() => void handleDeleteThread(t.id)}
                       aria-label="Supprimer la conversation"
                       title="Supprimer"
-                      className="rounded-[5px] p-1 text-[var(--ink-muted)] transition-colors hover:bg-[#FCEEEA] hover:text-[#9B2C2C]"
+                      className="rounded-[5px] p-1 text-[var(--ink-muted)] transition-colors hover:bg-[#2A1419] hover:text-[#F87171]"
                     >
                       <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                     </button>
@@ -319,11 +319,11 @@ export function AssistantClient({
           </aside>
 
           {/* Main Conversation Area */}
-          <section className="flex min-h-[520px] flex-col justify-between rounded-[6px] border border-[var(--border-hairline)] bg-white p-5 lg:col-span-8">
+          <section className="beam-border flex min-h-[520px] flex-col justify-between rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 lg:col-span-8">
             <div className="flex-1 space-y-4 overflow-y-auto pb-4">
               {messages.length === 0 ? (
                 <div className="space-y-4 py-8 text-center">
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]">
                     <Bot className="h-5 w-5" strokeWidth={1.5} />
                   </div>
                   <div>
@@ -344,7 +344,7 @@ export function AssistantClient({
                         transition={{ duration: 0.22, delay: prefersReducedMotion ? 0 : idx * 0.04 }}
                         disabled={sending}
                         onClick={() => void handleSend(s.label)}
-                        className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--brand-accent)] hover:text-[var(--brand-accent)]"
+                        className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--brand-accent)] hover:text-[var(--brand-accent-text)]"
                       >
                         {s.label}
                       </motion.button>
@@ -364,7 +364,7 @@ export function AssistantClient({
                       <div
                         className={`max-w-[85%] whitespace-pre-line rounded-[6px] px-4 py-3 text-xs leading-relaxed ${
                           m.role === 'user'
-                            ? 'bg-[var(--ink-primary)] text-white'
+                            ? 'bg-[var(--ink-primary)] text-[#090A14]'
                             : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]'
                         }`}
                       >
@@ -375,7 +375,7 @@ export function AssistantClient({
                   {sending && (
                     <div className="flex justify-start">
                       <div className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs text-[var(--ink-secondary)]">
-                        <span className="h-2 w-2 rounded-full bg-[#635BFF] animate-pulse" />
+                        <span className="h-2 w-2 rounded-full bg-[var(--brand-accent)] animate-pulse" />
                         Analyse en cours…
                       </div>
                     </div>
@@ -397,7 +397,7 @@ export function AssistantClient({
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Demandez une priorité, une reformulation ou un rappel B2B…"
                   disabled={sending}
-                  className="flex-1 rounded-[6px] bg-white px-4 py-2.5 text-xs text-[var(--ink-primary)] outline-none"
+                  className="flex-1 rounded-[6px] bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--ink-primary)] outline-none"
                 />
                 <button
                   type="submit"

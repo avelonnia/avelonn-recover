@@ -135,12 +135,12 @@ export function PlaybooksClient({
         <div
           className={`flex items-center gap-2 rounded-[6px] border px-4 py-2 text-xs font-semibold ${
             totalActiveCap > planLimit.dailySendCapTotal
-              ? 'border-[#D97706]/40 bg-[#FDF6E9] text-[#8A5300]'
-              : 'border-[var(--border-hairline)] bg-[#FFFFFF] text-[var(--ink-primary)]'
+              ? 'border-[#544019] bg-[#261E0F] text-[#FBBF24]'
+              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
           }`}
         >
           {totalActiveCap > planLimit.dailySendCapTotal && (
-            <AlertTriangle className="h-4 w-4 text-[#D97706]" strokeWidth={1.5} />
+            <AlertTriangle className="h-4 w-4 text-[#FBBF24]" strokeWidth={1.5} />
           )}
           <span>
             Cumul actif :{' '}
@@ -153,11 +153,11 @@ export function PlaybooksClient({
       </div>
 
       {/* Explicit 3-Mode Quick Help Banner */}
-      <div className="grid gap-3 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-4 md:grid-cols-3">
+      <div className="grid gap-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 md:grid-cols-3">
         {(['MANUAL', 'COPILOT', 'AUTO'] as AutomationMode[]).map((mode) => (
           <div key={mode} className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs">
             <div className="font-bold text-[var(--ink-primary)]">{AUTOMATION_MODE_DETAILS[mode].label}</div>
-            <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+            <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
               {AUTOMATION_MODE_DETAILS[mode].description}
             </p>
           </div>
@@ -191,7 +191,7 @@ export function PlaybooksClient({
           return (
             <div
               key={pb.id}
-              className="flex flex-col justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6"
+              className="flex flex-col justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6"
             >
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
@@ -210,12 +210,12 @@ export function PlaybooksClient({
                     />
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-xs font-semibold ${
-                        pb.is_enabled ? 'bg-[#ECF6F1] text-[#1F5E42]' : 'bg-[#F2F4F7] text-[#475467]'
+                        pb.is_enabled ? 'bg-[#10261F] text-[#34D399]' : 'bg-[#1A1E2E] text-[var(--ink-secondary)]'
                       }`}
                     >
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
-                          pb.is_enabled ? 'bg-[#1F7A54]' : 'bg-[#64748B]'
+                          pb.is_enabled ? 'bg-[#10B981]' : 'bg-[#64748B]'
                         }`}
                       />
                       {pb.is_enabled ? 'Actif' : 'Inactif'}
@@ -247,7 +247,7 @@ export function PlaybooksClient({
                       <option value="COPILOT">{AUTOMATION_MODE_DETAILS.COPILOT.label}</option>
                       <option value="AUTO">{AUTOMATION_MODE_DETAILS.AUTO.label}</option>
                     </select>
-                    <p className="mt-1 flex items-start gap-1.5 text-[11px] text-[var(--ink-muted)]">
+                    <p className="mt-1 flex items-start gap-1.5 text-xs text-[var(--ink-muted)]">
                       <Info className="mt-0.5 h-3 w-3 shrink-0" strokeWidth={1.5} />
                       {AUTOMATION_MODE_DETAILS[pb.automation_mode]?.description}
                     </p>
@@ -257,14 +257,14 @@ export function PlaybooksClient({
                   <details className="sm:col-span-3 group/adv rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
                     <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-[var(--ink-primary)]">
                       <span>Réglages avancés (boîte, cadence, caps)</span>
-                      <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                      <span className="font-mono text-xs text-[var(--ink-muted)]">
                         {pb.daily_send_cap}/j · {pb.max_attempts} max
                       </span>
                     </summary>
                     <div className="mt-3 grid gap-3 border-t border-[var(--border-hairline)] pt-3 sm:grid-cols-3">
                       <div className="sm:col-span-3">
                         <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
-                          <Mail className="h-3.5 w-3.5 text-[var(--brand-accent)]" strokeWidth={1.5} />
+                          <Mail className="h-3.5 w-3.5 text-[var(--brand-accent-text)]" strokeWidth={1.5} />
                           Envoyer depuis :
                         </label>
                         <select
@@ -272,7 +272,7 @@ export function PlaybooksClient({
                           onChange={(e) =>
                             updateLocal(pb.id, { email_connection_id: e.target.value || null })
                           }
-                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[var(--ink-primary)]"
+                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--ink-primary)]"
                         >
                           <option value="">Boîte par défaut de l’espace</option>
                           {selectableMailboxes.map((m) => (
@@ -295,7 +295,7 @@ export function PlaybooksClient({
                           onChange={(e) =>
                             updateLocal(pb.id, { daily_send_cap: Math.max(1, Number(e.target.value)) })
                           }
-                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-2 font-mono text-xs tabular-nums text-[var(--ink-primary)]"
+                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2 font-mono text-xs tabular-nums text-[var(--ink-primary)]"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -310,7 +310,7 @@ export function PlaybooksClient({
                           onChange={(e) =>
                             updateLocal(pb.id, { max_attempts: Math.max(1, Number(e.target.value)) })
                           }
-                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-2 font-mono text-xs tabular-nums text-[var(--ink-primary)]"
+                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2 font-mono text-xs tabular-nums text-[var(--ink-primary)]"
                         />
                       </div>
 
@@ -325,7 +325,7 @@ export function PlaybooksClient({
                               <Info className="h-3 w-3 text-[var(--ink-muted)]" strokeWidth={1.5} />
                             </label>
                           </SmartTooltip>
-                          <span className="font-mono text-[11px] font-semibold tabular-nums text-[var(--brand-accent)]">
+                          <span className="font-mono text-xs font-semibold tabular-nums text-[var(--brand-accent-text)]">
                             {formatCadenceLabel(currentCadence)}
                           </span>
                         </div>
@@ -335,7 +335,7 @@ export function PlaybooksClient({
                             setCadenceInputs((prev) => ({ ...prev, [pb.id]: e.target.value }))
                           }
                           placeholder="-3, 0, 7, 15, 30"
-                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-2 font-mono text-xs text-[var(--ink-primary)]"
+                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--ink-primary)]"
                         />
                       </div>
 
@@ -383,7 +383,7 @@ export function PlaybooksClient({
                 </div>
 
                 {!planLimit.autoModeEnabled && pb.automation_mode === 'AUTO' && (
-                  <div className="flex items-center justify-between gap-2 rounded-[5px] border border-[var(--brand-accent)]/25 bg-[var(--brand-accent-soft)] px-3 py-2 text-xs text-[var(--brand-accent)]">
+                  <div className="flex items-center justify-between gap-2 rounded-[5px] border border-[var(--brand-accent)]/25 bg-[var(--brand-accent-soft)] px-3 py-2 text-xs text-[var(--brand-accent-text)]">
                     <span className="inline-flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                       Envoi automatique inclus dès Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois).

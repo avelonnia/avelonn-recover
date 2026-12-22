@@ -51,7 +51,7 @@ export const BRAND_PRESETS: BrandThemePreset[] = [
     id: 'obsidienne-mono',
     label: 'Obsidienne',
     description: 'Minimalisme éditorial noir & blanc',
-    primaryColor: '#313244',
+    primaryColor: '#CBD5E1',
     secondaryColor: '#111018',
     surfaceStyle: 'ARCHITECTURAL',
   },
@@ -78,28 +78,36 @@ export const SURFACE_STYLE_OPTIONS: Array<{
   label: string;
   canvas: string;
   sidebar: string;
+  surface: string;
+  hover: string;
   hairline: string;
 }> = [
   {
     id: 'ARCHITECTURAL',
-    label: 'Clair architectural',
-    canvas: '#F8F8FB',
-    sidebar: '#F3F3F7',
-    hairline: '#E6E6EE',
+    label: 'Obsidienne',
+    canvas: '#090A14',
+    sidebar: '#0D0F1C',
+    surface: '#121526',
+    hover: '#181C32',
+    hairline: '#22263B',
   },
   {
     id: 'PURE_WHITE',
-    label: 'Blanc studio',
-    canvas: '#FFFFFF',
-    sidebar: '#F7F7FA',
-    hairline: '#EAEAEF',
+    label: 'Graphite',
+    canvas: '#0B0B0E',
+    sidebar: '#101014',
+    surface: '#16161C',
+    hover: '#1D1D25',
+    hairline: '#2A2A33',
   },
   {
     id: 'MINERAL',
-    label: 'Minéral doux',
-    canvas: '#F7F6F2',
-    sidebar: '#F1F0EC',
-    hairline: '#E4E2DC',
+    label: 'Marine nuit',
+    canvas: '#070D17',
+    sidebar: '#0B1422',
+    surface: '#101B2C',
+    hover: '#162338',
+    hairline: '#1F2D44',
   },
 ];
 
@@ -161,6 +169,17 @@ export function getContrastTextColor(hex: string): '#FFFFFF' | '#111018' {
   return luminance > 0.48 ? '#111018' : '#FFFFFF';
 }
 
+/** Couleur de structure assez sombre pour teinter la barre latérale sans casser la lisibilité. */
+export function isDarkStructureColor(hex: string): boolean {
+  const { r, g, b } = hexToRgb(hex);
+  const toLinear = (channel: number) => {
+    const s = channel / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  const luminance = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  return luminance < 0.03;
+}
+
 export function resolveSurfaceStyle(style?: string | null) {
   const found = SURFACE_STYLE_OPTIONS.find((item) => item.id === style);
   return found ?? SURFACE_STYLE_OPTIONS[0];
@@ -173,17 +192,20 @@ export function buildWorkspaceThemeVars(input?: WorkspaceBrandThemeInput | null)
 
   return {
     '--brand-accent': primary,
-    '--brand-accent-hover': darkenHex(primary, 0.14),
-    '--brand-accent-soft': lightenHex(primary, 0.9),
-    '--brand-accent-border': hexToRgba(primary, 0.28),
+    '--brand-accent-hover': lightenHex(primary, 0.12),
+    '--brand-accent-soft': hexToRgba(primary, 0.14),
+    '--brand-accent-border': hexToRgba(primary, 0.4),
+    '--brand-accent-text': lightenHex(primary, 0.45),
+    '--brand-accent-glow': hexToRgba(primary, 0.3),
     '--brand-accent-ink': getContrastTextColor(primary),
     '--brand-secondary': secondary,
-    '--brand-secondary-hover': darkenHex(secondary, 0.12),
+    '--brand-secondary-hover': lightenHex(secondary, 0.06),
     '--brand-secondary-ink': getContrastTextColor(secondary),
     '--bg-canvas': surface.canvas,
-    '--bg-sidebar': surface.sidebar,
+    '--bg-sidebar': isDarkStructureColor(secondary) ? secondary : surface.sidebar,
+    '--bg-surface': surface.surface,
+    '--bg-hover': surface.hover,
     '--border-hairline': surface.hairline,
-    '--ink-primary': secondary,
     '--accent-steel': primary,
   };
 }

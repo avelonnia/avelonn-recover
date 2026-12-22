@@ -42,14 +42,14 @@ export function CopyButton({
       aria-label={copied ? 'Copié' : tooltip || label}
       className={`inline-flex items-center justify-center gap-1.5 rounded-[5px] border transition-colors duration-150 ${
         copied
-          ? 'border-[#1F7A54]/30 bg-[#ECF6F1] text-[#1F5E42]'
-          : 'border-[var(--border-hairline)] bg-[#FFFFFF] text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]'
-      } ${iconOnly ? 'px-2 py-1.5 text-[11px] font-medium' : 'px-2.5 py-1.5 text-xs font-medium'} ${className}`}
+          ? 'border-[#1D4D3D] bg-[#10261F] text-[#34D399]'
+          : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]'
+      } ${iconOnly ? 'px-2 py-1.5 text-xs font-medium' : 'px-2.5 py-1.5 text-xs font-medium'} ${className}`}
     >
       {copied ? (
         <>
-          <Check className="h-3.5 w-3.5 text-[#1F7A54]" strokeWidth={1.75} />
-          <span className="text-[11px] font-semibold text-[#1F5E42]">Copié</span>
+          <Check className="h-3.5 w-3.5 text-[#34D399]" strokeWidth={1.75} />
+          <span className="text-xs font-semibold text-[#34D399]">Copié</span>
         </>
       ) : (
         <>

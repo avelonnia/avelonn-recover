@@ -90,8 +90,8 @@ export function GlobalPdfDropzone() {
       aria-live="polite"
       className="fixed inset-0 z-[90] flex items-center justify-center bg-[var(--bg-canvas)]/90 p-6 backdrop-blur-[2px]"
     >
-      <div className="flex max-w-md flex-col items-center rounded-[6px] border-2 border-dashed border-[var(--brand-accent)] bg-[#FFFFFF] px-10 py-10 text-center">
-        <div className="flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]">
+      <div className="flex max-w-md flex-col items-center rounded-[6px] border-2 border-dashed border-[var(--brand-accent)] bg-[var(--bg-surface)] px-10 py-10 text-center">
+        <div className="flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]">
           <FileUp className="h-5 w-5" strokeWidth={1.5} />
         </div>
         <p className="mt-3 text-sm font-semibold text-[var(--ink-primary)]">

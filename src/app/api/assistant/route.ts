@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { PLAN_LIMITS } from '@/config/plans';
+import { getEffectivePlanLimits } from '@/config/plans';
 import { formatMoney } from '@/lib/billing/money';
 import type {
   AiChatMessageRow,
@@ -213,7 +213,7 @@ export async function POST(request: Request) {
   if (!workspace) return NextResponse.json({ message: 'Espace introuvable.' }, { status: 404 });
 
   const ws = workspace as WorkspaceRow;
-  const limits = PLAN_LIMITS[ws.plan_tier] ?? PLAN_LIMITS.TRIAL;
+  const limits = getEffectivePlanLimits(ws.plan_tier, user.email);
 
   if (!limits.aiChatEnabled) {
     return NextResponse.json(

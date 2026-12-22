@@ -225,8 +225,8 @@ export function ScenariosClient({
               }}
               className={`rounded-[5px] px-3.5 py-2 text-xs font-semibold transition-colors ${
                 active
-                  ? 'bg-[var(--ink-primary)] text-[#FFFFFF]'
-                  : 'border border-[var(--border-hairline)] bg-[#FFFFFF] text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]'
+                  ? 'bg-[var(--ink-primary)] text-[#090A14]'
+                  : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]'
               }`}
             >
               {formatPlaybookLabel(pb.playbook_type, 'fr')}
@@ -244,8 +244,8 @@ export function ScenariosClient({
             onClick={() => setSelectedRuleId(rule.id)}
             className={`rounded-[5px] border px-3 py-1.5 text-xs font-semibold transition-colors ${
               activeRule?.id === rule.id
-                ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]'
-                : 'border-[var(--border-hairline)] bg-[#FFFFFF] text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]'
+                ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]'
+                : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]'
             }`}
           >
             {rule.name}
@@ -256,7 +256,7 @@ export function ScenariosClient({
       {activeRule && (
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Editor */}
-          <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6 lg:col-span-7">
+          <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5">
                 {(['fr', 'en'] as const).map((loc) => (
@@ -265,7 +265,7 @@ export function ScenariosClient({
                     type="button"
                     onClick={() => setEditLocale(loc)}
                     className={`rounded-[4px] px-3 py-1 text-xs font-bold transition-colors ${
-                      editLocale === loc ? 'bg-[#FFFFFF] text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)]'
+                      editLocale === loc ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)]'
                     }`}
                   >
                     {loc.toUpperCase()}
@@ -352,7 +352,7 @@ export function ScenariosClient({
 
             <div>
               <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
-                <Mail className="h-3.5 w-3.5 text-[var(--brand-accent)]" strokeWidth={1.5} />
+                <Mail className="h-3.5 w-3.5 text-[var(--brand-accent-text)]" strokeWidth={1.5} />
                 Envoyer depuis :
               </label>
               <select
@@ -447,7 +447,7 @@ export function ScenariosClient({
                     key={v}
                     type="button"
                     onClick={() => appendVar(v)}
-                    className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-[11px] text-[var(--brand-accent)] hover:bg-[var(--brand-accent-soft)]"
+                    className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-xs text-[var(--brand-accent-text)] hover:bg-[var(--brand-accent-soft)]"
                   >
                     {v}
                   </button>
@@ -470,7 +470,7 @@ export function ScenariosClient({
                 type="button"
                 disabled={testing}
                 onClick={handleSendTest}
-                className="inline-flex items-center gap-2 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+                className="inline-flex items-center gap-2 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
               >
                 {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" strokeWidth={1.5} />}
                 M’envoyer un mail test
@@ -488,10 +488,10 @@ export function ScenariosClient({
           </div>
 
           {/* Live Preview */}
-          <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6 lg:col-span-5">
+          <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-bold text-[var(--ink-primary)]">
-                <Eye className="h-4 w-4 text-[var(--brand-accent)]" strokeWidth={1.5} />
+                <Eye className="h-4 w-4 text-[var(--brand-accent-text)]" strokeWidth={1.5} />
                 Aperçu en direct
               </div>
               {sampleReceivables.length > 0 && (
@@ -544,7 +544,7 @@ export function ScenariosClient({
                 </div>
               </div>
             ) : (
-              <div className="rounded-[5px] bg-[#FDF6E9] p-4 text-xs text-[#8A5300]">
+              <div className="rounded-[5px] bg-[#261E0F] p-4 text-xs text-[#FBBF24]">
                 Aperçu indisponible ({previewResult?.reason ?? 'erreur'}).
               </div>
             )}

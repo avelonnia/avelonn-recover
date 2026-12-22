@@ -238,7 +238,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#FFFFFF] text-[#111018]">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--bg-surface)] text-[var(--ink-primary)]">
       {/* Dark Obsidian Top Hero + Architectural Vertical Grid */}
       <section className="landing-obsidian-grid relative overflow-hidden pb-36 pt-5 sm:pb-48">
         {/* Breathing Indigo/Obsidian Radial Halo */}
@@ -331,7 +331,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
           </motion.h1>
           <motion.p
             variants={heroItem}
-            className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#B8B6CA] sm:text-base"
+            className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base"
           >
             {t.heroSub}
           </motion.p>
@@ -371,24 +371,24 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         >
           <div className="relative">
             {/* Left Floating KPI Card */}
-            <div className="hidden lg:block absolute -left-4 top-20 z-30 w-44 rounded-xl border border-[#E6E6EE] bg-white p-3.5 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[#6E7891]">
+            <div className="animate-float hidden lg:block absolute -left-4 top-20 z-30 w-44 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
+              <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-muted)]">
                 <span>{locale === 'fr' ? 'Récupéré ce mois' : 'Recovered this month'}</span>
-                <span className="h-2 w-2 shrink-0 rounded-full bg-[#1F7A54]" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#10B981]" />
               </div>
-              <div className="mt-2 font-mono text-xl font-bold tabular-nums text-[#111018]">
+              <div className="mt-2 font-mono text-xl font-bold tabular-nums text-[var(--ink-primary)]">
                 <AnimatedCounter value={2548000} format={(v) => formatMoney(v, 'EUR', locale)} />
               </div>
-              <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-[#EEF0FF] px-2 py-0.5 text-[10px] font-semibold text-[#635BFF]">
+              <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-[var(--brand-accent-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--brand-accent-text)]">
                 92&nbsp;% · Co-pilote
               </div>
             </div>
 
             {/* Right Floating Chart Micro-Card */}
-            <div className="hidden lg:block absolute -right-4 top-12 z-30 w-48 rounded-xl border border-[#E6E6EE] bg-white p-3.5 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[#111018]">
+            <div className="animate-float hidden lg:block absolute -right-4 top-12 z-30 w-48 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
+              <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-primary)]">
                 <span>{locale === 'fr' ? 'Encaissements' : 'Collections'}</span>
-                <span className="rounded-md bg-[#EEF0FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#635BFF]">
+                <span className="rounded-md bg-[var(--brand-accent-soft)] px-1.5 py-0.5 text-xs font-semibold text-[var(--brand-accent-text)]">
                   2026
                 </span>
               </div>
@@ -405,41 +405,41 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                         background:
                           idx === 1
                             ? 'linear-gradient(180deg, #7870FF 0%, #635BFF 100%)'
-                            : '#EAE8F4',
+                            : '#262B45',
                       }}
                     />
                   </div>
                 ))}
               </div>
-              <div className="mt-2.5 flex items-center justify-between text-[10px] text-[#6E7891]">
+              <div className="mt-2.5 flex items-center justify-between text-xs text-[var(--ink-muted)]">
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#635BFF]" /> Payées
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-accent)]" /> Payées
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" /> Relances
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" /> Relances
                 </span>
               </div>
             </div>
 
             {/* Central Browser Frame */}
-            <div className="overflow-hidden rounded-2xl border border-[#E6E6EE] bg-white shadow-[0_28px_80px_rgba(17,16,24,0.14)] lg:mx-44">
-              <div className="flex items-center justify-between border-b border-[#E6E6EE] bg-[#FAFAFC] px-4 py-2.5">
+            <div className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[0_28px_80px_rgba(0,0,0,0.5)] lg:mx-44">
+              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5">
                 <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2EC]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2EC]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2EC]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-hairline)]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-hairline)]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-hairline)]" />
                 </div>
-                <div className="rounded-md border border-[#E6E6EE] bg-white px-4 py-1 text-[11px] font-medium text-[#6E7891]">
+                <div className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-1 text-xs font-medium text-[var(--ink-muted)]">
                   avelonn-recover.vercel.app/dashboard
                 </div>
-                <span className="text-[11px] font-semibold text-[#635BFF]">Co-pilote ON</span>
+                <span className="text-xs font-semibold text-[var(--brand-accent-text)]">Co-pilote ON</span>
               </div>
 
               <div className="grid md:grid-cols-[180px_1fr]">
                 {/* Mini Left Sidebar Preview */}
-                <div className="hidden border-r border-[#E6E6EE] bg-[#F8F8FB] p-3.5 md:block">
-                  <div className="mb-4 text-xs font-bold text-[#111018]">Atelier Horizon</div>
-                  <div className="space-y-1 text-[11px]">
+                <div className="hidden border-r border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 md:block">
+                  <div className="mb-4 text-xs font-bold text-[var(--ink-primary)]">Atelier Horizon</div>
+                  <div className="space-y-1 text-xs">
                     {[
                       { label: 'Tableau de bord', active: true },
                       { label: 'Importer PDF (IA)', active: false },
@@ -451,8 +451,8 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                         key={row.label}
                         className={`rounded-md px-2.5 py-1.5 font-medium ${
                           row.active
-                            ? 'bg-white font-semibold text-[#6E52F5] shadow-xs'
-                            : 'text-[#555466]'
+                            ? 'bg-[var(--bg-surface)] font-semibold text-[var(--brand-accent-text)] shadow-xs'
+                            : 'text-[var(--ink-secondary)]'
                         }`}
                       >
                         {row.label}
@@ -465,48 +465,48 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 <div className="p-4 sm:p-6">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="text-sm font-bold text-[#111018]">
+                      <div className="text-sm font-bold text-[var(--ink-primary)]">
                         {locale === 'fr' ? 'File d’actions Co-pilote' : 'Co-pilot Action Queue'}
                       </div>
-                      <div className="text-[11px] text-[#7C7B8E]">
+                      <div className="text-xs text-[var(--ink-muted)]">
                         {locale === 'fr'
                           ? 'Relances prêtes à valider · Réponse client = pause auto'
                           : 'Follow-ups ready for review · Auto pause on reply'}
                       </div>
                     </div>
-                    <span className="rounded-md bg-[#6E52F5] px-3 py-1.5 text-[11px] font-semibold text-white">
+                    <span className="rounded-md bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-white">
                       {locale === 'fr' ? 'Approuver (3)' : 'Approve (3)'}
                     </span>
                   </div>
 
-                  <div className="divide-y divide-[#EFEFF5] rounded-xl border border-[#E6E6EE] bg-white text-xs">
+                  <div className="divide-y divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs">
                     {[
                       {
                         ref: 'FA-2026-042',
                         client: 'Maison Claire',
                         status: 'Jamais relancé',
-                        tone: 'bg-[#FDF6E9] text-[#8A5300]',
+                        tone: 'bg-[#261E0F] text-[#FBBF24]',
                         amount: '4 800,00 €',
                       },
                       {
                         ref: 'DV-2026-019',
                         client: 'Studio Nord',
                         status: 'À approuver',
-                        tone: 'bg-[#F2EEFF] text-[#6E52F5]',
+                        tone: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]',
                         amount: '2 450,00 €',
                       },
                       {
                         ref: 'FA-2026-038',
                         client: 'BatiPlus SARL',
                         status: 'Payée · Récupéré',
-                        tone: 'bg-[#ECF6F1] text-[#1F5E42]',
+                        tone: 'bg-[#10261F] text-[#34D399]',
                         amount: '6 120,00 €',
                       },
                       {
                         ref: 'FA-2026-035',
                         client: 'Krea Digital',
                         status: 'Réponse reçue',
-                        tone: 'bg-[#FCEEEA] text-[#9B2C2C]',
+                        tone: 'bg-[#2A1419] text-[#F87171]',
                         amount: '1 950,00 €',
                       },
                     ].map((row) => (
@@ -515,16 +515,16 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                         className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
                       >
                         <div className="flex items-center gap-2.5">
-                          <span className="font-mono text-[11px] font-semibold text-[#111018]">
+                          <span className="font-mono text-xs font-semibold text-[var(--ink-primary)]">
                             {row.ref}
                           </span>
-                          <span className="font-medium text-[#555466]">{row.client}</span>
+                          <span className="font-medium text-[var(--ink-secondary)]">{row.client}</span>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${row.tone}`}>
+                          <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${row.tone}`}>
                             {row.status}
                           </span>
-                          <span className="w-24 text-right font-mono font-bold tabular-nums text-[#111018]">
+                          <span className="w-24 text-right font-mono font-bold tabular-nums text-[var(--ink-primary)]">
                             {row.amount}
                           </span>
                         </div>
@@ -538,14 +538,14 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         </motion.div>
 
         {/* Subtle Compatibility Marquee Strip (pauses on hover) */}
-        <div className="group mx-auto mt-10 max-w-5xl overflow-hidden border-y border-[#E6E6EE] bg-white/80 py-3">
+        <div className="group mx-auto mt-10 max-w-5xl overflow-hidden border-y border-[var(--border-hairline)] bg-[#121526]/80 py-3">
           <div className="flex w-max items-center gap-10 animate-marquee-slow">
             {[...marqueeLogos, ...marqueeLogos, ...marqueeLogos].map((brand, idx) => (
               <span
                 key={`${brand}-${idx}`}
-                className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[#555466]"
+                className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[var(--ink-secondary)]"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#635BFF]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-accent)]" />
                 {brand}
               </span>
             ))}
@@ -555,15 +555,15 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         {/* Compatibility Strip */}
         <section id="compatibility" className="mx-auto mt-16 max-w-5xl px-4 sm:px-8">
           <div className="text-center">
-            <h2 className="text-2xl font-bold tracking-tight text-[#111018] sm:text-3xl">
+            <h2 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
               {t.compatTitle}
             </h2>
-            <p className="mx-auto mt-2.5 max-w-2xl text-sm text-[#555466]">{t.compatSub}</p>
+            <p className="mx-auto mt-2.5 max-w-2xl text-sm text-[var(--ink-secondary)]">{t.compatSub}</p>
           </div>
 
           <div className="mt-8 grid gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-[#E6E6EE] bg-[#FAFAFC] p-5">
-              <div className="text-xs font-bold uppercase tracking-wide text-[#1F5E42]">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5">
+              <div className="text-xs font-bold uppercase tracking-wide text-[#34D399]">
                 {t.compatActiveTitle}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -576,31 +576,31 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 ].map((item) => (
                   <span
                     key={item}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E6EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#111018]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)]"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#1F7A54]" strokeWidth={1.6} />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399]" strokeWidth={1.6} />
                     {item}
                   </span>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#E6E6EE] bg-[#FAFAFC] p-5">
-              <div className="text-xs font-bold uppercase tracking-wide text-[#8A5300]">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5">
+              <div className="text-xs font-bold uppercase tracking-wide text-[#FBBF24]">
                 {t.compatSoonTitle}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {['Tiime', 'Pennylane', 'QuickBooks', 'Stripe (facturation)'].map((tool) => (
                   <span
                     key={tool}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E6EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#111018]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)]"
                   >
-                    <Clock className="h-3.5 w-3.5 text-[#D97706]" strokeWidth={1.6} />
+                    <Clock className="h-3.5 w-3.5 text-[#FBBF24]" strokeWidth={1.6} />
                     {tool}
                   </span>
                 ))}
               </div>
-              <p className="mt-3 text-xs text-[#555466]">
+              <p className="mt-3 text-xs text-[var(--ink-secondary)]">
                 {locale === 'fr'
                   ? 'Connecteur API direct en préparation. En attendant, utilisez l’import PDF IA, le transfert BCC ou le CSV.'
                   : 'Direct API connector in preparation. Meanwhile, use AI PDF import, BCC forwarding, or CSV.'}
@@ -612,15 +612,15 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         {/* Feature Showcases (Dribbble Reference Sections 1, 2, 3, 4) */}
         <section id="features" className="mx-auto mt-16 max-w-5xl space-y-6 px-4 sm:px-8">
           {/* Showcase 1: Create Invoices in Seconds */}
-          <div className="rounded-2xl border border-[#E6E6EE] bg-white p-6 shadow-xs sm:p-8">
-            <div className="grid items-center gap-8 rounded-xl bg-[#F6F6FA] p-6 md:grid-cols-2">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-xs sm:p-8">
+            <div className="grid items-center gap-8 rounded-xl bg-[var(--bg-canvas)] p-6 md:grid-cols-2">
               <div>
-                <h3 className="text-2xl font-bold tracking-tight text-[#111018] sm:text-3xl">
+                <h3 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
                   {locale === 'fr'
                     ? 'Créez vos devis & factures en secondes'
                     : 'Create quotes & invoices in seconds'}
                 </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#555466]">
+                <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
                   {locale === 'fr'
                     ? 'Numérotation séquentielle sans trou (DV, FA, AV), TVA ventilée, conversion devis → facture en 1 clic et QR code virement SEPA gratuit.'
                     : 'Sequential gapless numbering, VAT breakdown, 1-click quote conversion, and built-in SEPA transfer QR code.'}
@@ -634,42 +634,42 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 </Link>
               </div>
 
-              <div className="rounded-xl border border-[#E6E6EE] bg-white p-4 shadow-sm">
-                <div className="flex items-start justify-between border-b border-[#EFEFF5] pb-3">
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-sm">
+                <div className="flex items-start justify-between border-b border-[var(--border-hairline)] pb-3">
                   <div>
-                    <div className="text-xs font-bold text-[#111018]">Atelier Horizon SAS</div>
-                    <div className="text-[10px] text-[#7C7B8E]">SIRET 892 451 320 · Paris</div>
+                    <div className="text-xs font-bold text-[var(--ink-primary)]">Atelier Horizon SAS</div>
+                    <div className="text-xs text-[var(--ink-muted)]">SIRET 892 451 320 · Paris</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-xs font-extrabold text-[#6E52F5]">FACTURE</div>
-                    <div className="font-mono text-[11px] font-semibold text-[#111018]">FA-2026-001</div>
+                    <div className="text-xs font-extrabold text-[var(--brand-accent-text)]">FACTURE</div>
+                    <div className="font-mono text-xs font-semibold text-[var(--ink-primary)]">FA-2026-001</div>
                   </div>
                 </div>
-                <div className="mt-3 space-y-2 text-[11px]">
-                  <div className="flex justify-between rounded-md bg-[#F8F8FB] px-2.5 py-1.5 font-medium text-[#111018]">
+                <div className="mt-3 space-y-2 text-xs">
+                  <div className="flex justify-between rounded-md bg-[var(--bg-canvas)] px-2.5 py-1.5 font-medium text-[var(--ink-primary)]">
                     <span>Refonte identité &amp; UX</span>
                     <span className="font-mono font-bold tabular-nums">3&nbsp;200,00&nbsp;€</span>
                   </div>
-                  <div className="flex justify-between px-2.5 text-[#555466]">
+                  <div className="flex justify-between px-2.5 text-[var(--ink-secondary)]">
                     <span>TVA (20&nbsp;%)</span>
                     <span className="font-mono tabular-nums">640,00&nbsp;€</span>
                   </div>
-                  <div className="flex justify-between border-t border-[#EFEFF5] px-2.5 pt-2 font-bold text-[#111018]">
+                  <div className="flex justify-between border-t border-[var(--border-hairline)] px-2.5 pt-2 font-bold text-[var(--ink-primary)]">
                     <span>Total TTC</span>
-                    <span className="font-mono tabular-nums text-[#6E52F5]">3&nbsp;840,00&nbsp;€</span>
+                    <span className="font-mono tabular-nums text-[var(--brand-accent-text)]">3&nbsp;840,00&nbsp;€</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="mt-5 grid gap-3 text-xs text-[#555466] sm:grid-cols-3">
+            <div className="mt-5 grid gap-3 text-xs text-[var(--ink-secondary)] sm:grid-cols-3">
               {[
                 locale === 'fr' ? 'Devis, Factures & Avoirs conformes FR' : 'Quotes, Invoices & Credit notes',
                 locale === 'fr' ? 'QR SEPA EPC direct vers votre IBAN' : 'Direct EPC SEPA QR to your IBAN',
                 locale === 'fr' ? 'Suivi automatique dans Recover' : 'Automatic follow-up tracking',
               ].map((bullet) => (
                 <div key={bullet} className="flex items-center gap-2">
-                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#F2EEFF] text-[#6E52F5]">
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]">
                     <Check className="h-2.5 w-2.5" strokeWidth={2.5} />
                   </span>
                   <span>{bullet}</span>
@@ -681,33 +681,33 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
           {/* Showcase 2: Two-column split (Brand Color Customizer + Real-time Tracking) */}
           <div className="grid gap-6 md:grid-cols-2">
             {/* Left: Customizable Colors */}
-            <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#E6E6EE] bg-white p-5 shadow-xs sm:p-6">
+            <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 shadow-xs sm:p-6">
               <div>
-                <h3 className="text-xl font-bold tracking-tight text-[#111018] sm:text-2xl">
+                <h3 className="text-xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
                   {locale === 'fr'
                     ? 'Personnalisez aux couleurs de votre entreprise'
                     : 'Customize to match your brand'}
                 </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#555466] sm:text-sm">
+                <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)] sm:text-sm">
                   {locale === 'fr'
                     ? 'Adaptez votre cockpit et vos factures PDF à votre charte graphique en 1 clic depuis Paramètres.'
                     : 'Match your workspace UI and PDF invoices to your brand colors directly in Settings.'}
                 </p>
               </div>
 
-              <div className="relative mt-6 rounded-xl bg-[#F6F6FA] p-4">
-                <div className="rounded-xl border border-[#E6E6EE] bg-white p-3.5 shadow-xs">
-                  <div className="flex items-center justify-between border-b border-[#EFEFF5] pb-2">
-                    <span className="text-xs font-bold text-[#111018]">Votre Entreprise</span>
+              <div className="relative mt-6 rounded-xl bg-[var(--bg-canvas)] p-4">
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 shadow-xs">
+                  <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2">
+                    <span className="text-xs font-bold text-[var(--ink-primary)]">Votre Entreprise</span>
                     <span
-                      className="rounded px-2 py-0.5 text-[10px] font-bold text-white"
+                      className="rounded px-2 py-0.5 text-xs font-bold text-white"
                       style={{ backgroundColor: previewAccent }}
                     >
                       FACTURE
                     </span>
                   </div>
-                  <div className="mt-3 flex items-center justify-between text-[11px]">
-                    <span className="text-[#555466]">Accompagnement Q4</span>
+                  <div className="mt-3 flex items-center justify-between text-xs">
+                    <span className="text-[var(--ink-secondary)]">Accompagnement Q4</span>
                     <span className="font-mono font-bold tabular-nums" style={{ color: previewAccent }}>
                       1&nbsp;950,00&nbsp;€
                     </span>
@@ -715,8 +715,8 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 </div>
 
                 {/* Floating interactive palette card */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6E6EE] bg-white px-3.5 py-2.5 shadow-sm">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#555466]">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 shadow-sm">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
                     <Palette className="h-3.5 w-3.5" style={{ color: previewAccent }} />
                     {locale === 'fr' ? 'Tester une couleur' : 'Try a color'}
                   </span>
@@ -728,12 +728,12 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                         aria-label={`Couleur ${hex}`}
                         onClick={() => setPreviewAccent(hex)}
                         className={`h-5 w-5 rounded-full border-2 transition-transform ${
-                          previewAccent === hex ? 'scale-110 border-[#111018]' : 'border-white'
+                          previewAccent === hex ? 'scale-110 border-[var(--border-strong)]' : 'border-[var(--bg-surface)]'
                         }`}
                         style={{ backgroundColor: hex }}
                       />
                     ))}
-                    <span className="ml-1 font-mono text-[10px] font-semibold text-[#7C7B8E]">
+                    <span className="ml-1 font-mono text-xs font-semibold text-[var(--ink-muted)]">
                       {previewAccent}
                     </span>
                   </div>
@@ -742,60 +742,60 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             </div>
 
             {/* Right: Real-time Invoice & Follow-up Tracking */}
-            <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#E6E6EE] bg-white p-5 shadow-xs sm:p-6">
+            <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 shadow-xs sm:p-6">
               <div>
-                <h3 className="text-xl font-bold tracking-tight text-[#111018] sm:text-2xl">
+                <h3 className="text-xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
                   {locale === 'fr'
                     ? 'Suivi des statuts & relances en temps réel'
                     : 'Real-time invoice & follow-up tracking'}
                 </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#555466] sm:text-sm">
+                <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)] sm:text-sm">
                   {locale === 'fr'
                     ? 'Sachez exactement ce qui n’a jamais été relancé, ce qui est approuvé et quand un client vous répond.'
                     : 'Know instantly which invoices have never been chased, what is queued, and when a client replies.'}
                 </p>
               </div>
 
-              <div className="mt-6 space-y-2.5 rounded-xl bg-[#F6F6FA] p-4">
+              <div className="mt-6 space-y-2.5 rounded-xl bg-[var(--bg-canvas)] p-4">
                 {[
                   {
                     icon: FileText,
                     title: 'Facture émise · FA-2026-042',
                     sub: 'Jamais relancé · 1re action prête',
                     date: 'Aujourd’hui',
-                    tint: 'bg-[#FDF6E9] text-[#D97706]',
+                    tint: 'bg-[#261E0F] text-[#FBBF24]',
                   },
                   {
                     icon: Send,
                     title: 'Relance Co-pilote envoyée',
                     sub: 'Depuis compta@entreprise.fr (1/5)',
                     date: 'J+3',
-                    tint: 'bg-[#F2EEFF] text-[#6E52F5]',
+                    tint: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]',
                   },
                   {
                     icon: Eye,
                     title: 'Réponse détectée — Pause auto',
                     sub: 'Virement annoncé · dossier bloqué pour vérif.',
                     date: 'J+5',
-                    tint: 'bg-[#ECF6F1] text-[#1F7A54]',
+                    tint: 'bg-[#10261F] text-[#34D399]',
                   },
                 ].map((ev) => {
                   const Icon = ev.icon;
                   return (
                     <div
                       key={ev.title}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[#E6E6EE] bg-white px-3.5 py-2.5 shadow-2xs"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 shadow-2xs"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${ev.tint}`}>
                           <Icon className="h-4 w-4" strokeWidth={1.6} />
                         </div>
                         <div className="min-w-0">
-                          <div className="truncate text-xs font-bold text-[#111018]">{ev.title}</div>
-                          <div className="truncate text-[11px] text-[#7C7B8E]">{ev.sub}</div>
+                          <div className="truncate text-xs font-bold text-[var(--ink-primary)]">{ev.title}</div>
+                          <div className="truncate text-xs text-[var(--ink-muted)]">{ev.sub}</div>
                         </div>
                       </div>
-                      <span className="shrink-0 font-mono text-[10px] font-semibold text-[#7C7B8E]">
+                      <span className="shrink-0 font-mono text-xs font-semibold text-[var(--ink-muted)]">
                         {ev.date}
                       </span>
                     </div>
@@ -807,34 +807,34 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
 
           {/* Showcase 3 & 4: Analytics & Co-pilot Reminders */}
           <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-[#E6E6EE] bg-white p-6 shadow-xs">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#6E52F5]">
+            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-xs">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--brand-accent-text)]">
                 <BarChart3 className="h-4 w-4" />
                 {locale === 'fr' ? 'Pilotage trésorerie' : 'Cashflow analytics'}
               </div>
-              <h3 className="mt-2 text-xl font-bold text-[#111018]">
+              <h3 className="mt-2 text-xl font-bold text-[var(--ink-primary)]">
                 {locale === 'fr'
                   ? 'Priorisez ce qui rapporte du cash vite'
                   : 'Prioritize high-impact cash recovery'}
               </h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#555466] sm:text-sm">
+              <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)] sm:text-sm">
                 {locale === 'fr'
                   ? 'To-do list quotidienne priorisée par montant, retard et réponses clients — avec notes post-RDV résumées par l’IA.'
                   : 'Daily prioritized To-do queue sorted by amount, overdue age, and AI-summarized meeting notes.'}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#E6E6EE] bg-white p-6 shadow-xs">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#6E52F5]">
+            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-xs">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--brand-accent-text)]">
                 <BellRing className="h-4 w-4" />
                 {locale === 'fr' ? 'Relances Co-pilote & Manuel' : 'Co-pilot & Manual follow-ups'}
               </div>
-              <h3 className="mt-2 text-xl font-bold text-[#111018]">
+              <h3 className="mt-2 text-xl font-bold text-[var(--ink-primary)]">
                 {locale === 'fr'
                   ? 'Envoyez depuis votre vraie boîte mail pro'
                   : 'Send from your own company mailbox'}
               </h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#555466] sm:text-sm">
+              <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)] sm:text-sm">
                 {locale === 'fr'
                   ? 'Gmail, Microsoft 365, SMTP OVH/IONOS ou envoi manuel assisté : vos relances restent humaines et en mode texte sobre.'
                   : 'Gmail, Microsoft 365, custom SMTP or assisted manual sending with human plain-text templates.'}
@@ -845,24 +845,24 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
 
         {/* Interactive ROI Calculator */}
         <section id="calculator" className="mx-auto mt-16 max-w-5xl px-4 sm:px-8">
-          <div className="rounded-2xl border border-[#E6E6EE] bg-white p-6 shadow-xs sm:p-10">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-xs sm:p-10">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#F2EEFF] px-2.5 py-1 text-xs font-semibold text-[#6E52F5]">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand-accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-accent-text)]">
                 <Calculator className="h-3.5 w-3.5" strokeWidth={1.6} />
                 {t.navCalculator}
               </span>
-              <h2 className="mt-3 text-2xl font-bold tracking-tight text-[#111018] sm:text-3xl">
+              <h2 className="mt-3 text-2xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
                 {t.calcTitle}
               </h2>
-              <p className="mt-2 text-sm text-[#555466]">{t.calcSub}</p>
+              <p className="mt-2 text-sm text-[var(--ink-secondary)]">{t.calcSub}</p>
             </div>
 
             <div className="mt-8 grid gap-6 lg:grid-cols-12">
-              <div className="grid gap-4 rounded-xl border border-[#E6E6EE] bg-[#FAFAFC] p-5 sm:grid-cols-2 lg:col-span-7">
+              <div className="grid gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5 sm:grid-cols-2 lg:col-span-7">
                 <div>
-                  <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#555466]">
+                  <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[var(--ink-secondary)]">
                     <span>{t.overdueLabel}</span>
-                    <span className="font-mono font-bold tabular-nums text-[#111018]">
+                    <span className="font-mono font-bold tabular-nums text-[var(--ink-primary)]">
                       {overdueCount}
                     </span>
                   </label>
@@ -872,11 +872,11 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     max={30}
                     value={overdueCount}
                     onChange={(e) => setOverdueCount(Number(e.target.value))}
-                    className="w-full accent-[#6E52F5]"
+                    className="w-full accent-[var(--brand-accent)]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#555466]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[var(--ink-secondary)]">
                     {t.avgInvLabel}
                   </label>
                   <input
@@ -885,13 +885,13 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     step={50}
                     value={avgInvoiceEur}
                     onChange={(e) => setAvgInvoiceEur(Math.max(0, Number(e.target.value)))}
-                    className="w-full rounded-lg border border-[#E6E6EE] bg-white px-3 py-2 font-mono text-sm font-semibold tabular-nums text-[#111018] outline-none focus:border-[#6E52F5]"
+                    className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-sm font-semibold tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#555466]">
+                  <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[var(--ink-secondary)]">
                     <span>{t.quotesLabel}</span>
-                    <span className="font-mono font-bold tabular-nums text-[#111018]">
+                    <span className="font-mono font-bold tabular-nums text-[var(--ink-primary)]">
                       {dormantQuotes}
                     </span>
                   </label>
@@ -901,11 +901,11 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     max={40}
                     value={dormantQuotes}
                     onChange={(e) => setDormantQuotes(Number(e.target.value))}
-                    className="w-full accent-[#6E52F5]"
+                    className="w-full accent-[var(--brand-accent)]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#555466]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[var(--ink-secondary)]">
                     {t.avgQuoteLabel}
                   </label>
                   <input
@@ -914,27 +914,27 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     step={50}
                     value={avgQuoteEur}
                     onChange={(e) => setAvgQuoteEur(Math.max(0, Number(e.target.value)))}
-                    className="w-full rounded-lg border border-[#E6E6EE] bg-white px-3 py-2 font-mono text-sm font-semibold tabular-nums text-[#111018] outline-none focus:border-[#6E52F5]"
+                    className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-sm font-semibold tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                   />
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E6E6EE] bg-[#FAFAFC] p-5 lg:col-span-5">
-                <div className="rounded-lg border border-[#E6E6EE] bg-white p-4">
-                  <div className="text-xs font-medium text-[#555466]">{t.kpiImmobilized}</div>
-                  <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#111018]">
+              <div className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5 lg:col-span-5">
+                <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+                  <div className="text-xs font-medium text-[var(--ink-secondary)]">{t.kpiImmobilized}</div>
+                  <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--ink-primary)]">
                     {formatMoney(overdueTotalCents + quotesTotalCents, 'EUR', locale)}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[#6E52F5]/35 bg-[#F2EEFF]/70 p-4">
-                  <div className="text-xs font-semibold text-[#6E52F5]">{t.kpiRecoverable}</div>
-                  <div className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#111018]">
+                <div className="rounded-lg border border-[var(--brand-accent)]/35 bg-[var(--brand-accent-soft)]/70 p-4">
+                  <div className="text-xs font-semibold text-[var(--brand-accent-text)]">{t.kpiRecoverable}</div>
+                  <div className="mt-1 font-mono text-3xl font-bold tabular-nums text-[var(--ink-primary)]">
                     {formatMoney(recoverableCents, 'EUR', locale)}
                   </div>
                 </div>
-                <div className="flex items-center justify-between rounded-lg border border-[#E6E6EE] bg-white px-4 py-3 text-xs">
-                  <span className="font-medium text-[#555466]">{t.kpiRate}</span>
-                  <span className="font-mono text-sm font-bold tabular-nums text-[#1F5E42]">
+                <div className="flex items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs">
+                  <span className="font-medium text-[var(--ink-secondary)]">{t.kpiRate}</span>
+                  <span className="font-mono text-sm font-bold tabular-nums text-[#34D399]">
                     {formatPercent(recoveryRate, locale)}
                   </span>
                 </div>
@@ -946,16 +946,16 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         {/* Pricing Section */}
         <section id="pricing" className="mx-auto mt-16 max-w-5xl px-4 sm:px-8">
           <div className="text-center">
-            <h2 className="text-2xl font-bold tracking-tight text-[#111018] sm:text-3xl">
+            <h2 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
               {t.pricingTitle}
             </h2>
             {annualEnabled && (
-              <div className="mt-5 inline-flex items-center gap-1 rounded-lg border border-[#E6E6EE] bg-[#F6F6FA] p-1">
+              <div className="mt-5 inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1">
                 <button
                   type="button"
                   onClick={() => setInterval('month')}
                   className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    activeInterval === 'month' ? 'bg-[#111018] text-white' : 'text-[#555466]'
+                    activeInterval === 'month' ? 'bg-[#F8FAFC] text-[#090A14]' : 'text-[var(--ink-secondary)]'
                   }`}
                 >
                   {locale === 'fr' ? 'Mensuel' : 'Monthly'}
@@ -964,11 +964,11 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                   type="button"
                   onClick={() => setInterval('year')}
                   className={`inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    activeInterval === 'year' ? 'bg-[#111018] text-white' : 'text-[#555466]'
+                    activeInterval === 'year' ? 'bg-[#F8FAFC] text-[#090A14]' : 'text-[var(--ink-secondary)]'
                   }`}
                 >
                   {locale === 'fr' ? 'Annuel' : 'Annual'}
-                  <span className="rounded bg-[#ECF6F1] px-2 py-0.5 text-[11px] font-bold text-[#1F5E42]">
+                  <span className="rounded bg-[#10261F] px-2 py-0.5 text-xs font-bold text-[#34D399]">
                     -20&nbsp;%
                   </span>
                 </button>
@@ -980,34 +980,34 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             {t.plans.map((plan) => (
               <div
                 key={plan.name}
-                className={`flex flex-col justify-between rounded-2xl border bg-white p-6 ${
+                className={`flex flex-col justify-between rounded-2xl border bg-[var(--bg-surface)] p-6 ${
                   plan.highlight
-                    ? 'border-[#6E52F5] ring-1 ring-[#6E52F5]/20 shadow-[0_14px_40px_rgba(110,82,245,0.1)]'
-                    : 'border-[#E6E6EE]'
+                    ? 'border-[var(--brand-accent)] ring-1 ring-[var(--brand-accent)]/30 shadow-[0_14px_40px_rgba(110,82,245,0.1)]'
+                    : 'border-[var(--border-hairline)]'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-bold text-[#111018]">{plan.name}</h3>
+                    <h3 className="text-lg font-bold text-[var(--ink-primary)]">{plan.name}</h3>
                     {plan.highlight && (
-                      <span className="rounded-full bg-[#F2EEFF] px-2.5 py-0.5 text-xs font-semibold text-[#6E52F5]">
+                      <span className="rounded-full bg-[var(--brand-accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-accent-text)]">
                         {locale === 'fr' ? 'Populaire' : 'Popular'}
                       </span>
                     )}
                   </div>
                   <div className="mt-4 flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-mono text-3xl font-bold tabular-nums text-[#111018]">
+                    <span className="font-mono text-3xl font-bold tabular-nums text-[var(--ink-primary)]">
                       {plan.price}
                     </span>
-                    <span className="whitespace-nowrap text-xs font-medium text-[#555466]">
+                    <span className="whitespace-nowrap text-xs font-medium text-[var(--ink-secondary)]">
                       {plan.period}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm text-[#555466]">{plan.desc}</p>
+                  <p className="mt-2 text-sm text-[var(--ink-secondary)]">{plan.desc}</p>
                   <ul className="mt-5 space-y-2.5">
                     {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2 text-xs font-medium text-[#111018]">
-                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6E52F5]" strokeWidth={1.7} />
+                      <li key={feat} className="flex items-start gap-2 text-xs font-medium text-[var(--ink-primary)]">
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--brand-accent-text)]" strokeWidth={1.7} />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -1019,27 +1019,27 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     className={`flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-all ${
                       plan.highlight
                         ? 'bg-gradient-to-b from-[#7E63FF] to-[#6142F4] text-white shadow-xs hover:brightness-110'
-                        : 'border border-[#E6E6EE] bg-[#FAFAFC] text-[#111018] hover:bg-[#F2F2F7]'
+                        : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]'
                     }`}
                   >
                     {plan.cta}
                     <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                   </Link>
-                  <p className="text-center text-[11px] text-[#7C7B8E]">{plan.subNote}</p>
+                  <p className="text-center text-xs text-[var(--ink-muted)]">{plan.subNote}</p>
                 </div>
               </div>
             ))}
           </div>
 
-          <p className="mt-5 text-center text-xs text-[#555466]">{t.sepaNote}</p>
+          <p className="mt-5 text-center text-xs text-[var(--ink-secondary)]">{t.sepaNote}</p>
         </section>
 
         {/* Bottom Overlapping CTA Card (bridging Light body into Dark Obsidian Footer) */}
         <div className="relative z-20 mx-auto mt-20 -mb-44 max-w-5xl px-4 sm:px-8">
-          <div className="overflow-hidden rounded-2xl border border-[#E6E6EE] bg-white shadow-[0_24px_70px_rgba(17,16,24,0.14)]">
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[0_24px_70px_rgba(0,0,0,0.5)]">
             <div className="grid items-center md:grid-cols-[0.85fr_1.15fr]">
               {/* Abstract luminous violet wave graphic matching Screenshot 4 */}
-              <div className="relative flex h-44 items-center justify-center overflow-hidden bg-[#FAFAFD] md:h-full">
+              <div className="relative flex h-44 items-center justify-center overflow-hidden bg-[var(--bg-canvas)] md:h-full">
                 <svg
                   viewBox="0 0 360 240"
                   className="h-full w-full"
@@ -1050,7 +1050,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     <linearGradient id="avelonnWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                       <stop offset="0%" stopColor="#6E52F5" stopOpacity="0.48" />
                       <stop offset="55%" stopColor="#9B87FF" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                      <stop offset="100%" stopColor="#121526" stopOpacity="0" />
                     </linearGradient>
                   </defs>
                   <path
@@ -1073,12 +1073,12 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
               </div>
 
               <div className="p-7 sm:p-10">
-                <h2 className="text-2xl font-bold tracking-tight text-[#111018] sm:text-3xl">
+                <h2 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-3xl">
                   {locale === 'fr'
                     ? 'Démarrez avec Avelonn Recover'
                     : 'Get Started with Avelonn Recover'}
                 </h2>
-                <p className="mt-2.5 max-w-md text-sm text-[#555466]">
+                <p className="mt-2.5 max-w-md text-sm text-[var(--ink-secondary)]">
                   {locale === 'fr'
                     ? 'Testez l’import PDF IA Vision, la personnalisation aux couleurs de votre entreprise et le suivi Co-pilote en quelques minutes.'
                     : 'Try AI Vision PDF import, brand color customization, and Co-pilot reminders in minutes.'}
@@ -1094,7 +1094,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                   <button
                     type="button"
                     onClick={() => setDemoModalOpen(true)}
-                    className="rounded-lg border border-[#E6E6EE] bg-white px-4 py-2.5 text-sm font-semibold text-[#111018] transition-colors hover:bg-[#F8F8FB]"
+                    className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-hover)]"
                   >
                     {t.heroDemo}
                   </button>
@@ -1113,15 +1113,15 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
               <div className="flex items-center">
                 <BrandLockup variant="dark" className="h-9 w-auto" />
               </div>
-              <p className="max-w-sm text-xs leading-relaxed text-[#A8A6BC]">{t.footerTagline}</p>
+              <p className="max-w-sm text-xs leading-relaxed text-[var(--ink-muted)]">{t.footerTagline}</p>
               <div className="flex items-center gap-2.5 pt-1">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#6E52F5]/20 text-[#B8A9FF]">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)]/20 text-[#B8A9FF]">
                   <MailCheck className="h-4 w-4" />
                 </span>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#6E52F5]/20 text-[#B8A9FF]">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)]/20 text-[#B8A9FF]">
                   <ShieldCheck className="h-4 w-4" />
                 </span>
-                <span className="text-xs text-[#A8A6BC]">
+                <span className="text-xs text-[var(--ink-muted)]">
                   {locale === 'fr' ? 'RGPD / RFC 8058 · Hébergement sécurisé' : 'GDPR / RFC 8058'}
                 </span>
               </div>
@@ -1130,7 +1130,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             <div className="grid grid-cols-2 gap-6 text-xs sm:grid-cols-3 md:col-span-7">
               <div className="space-y-2.5">
                 <div className="font-semibold text-white">Produit</div>
-                <ul className="space-y-2 text-[#A8A6BC]">
+                <ul className="space-y-2 text-[var(--ink-muted)]">
                   <li>
                     <a href="#features" className="hover:text-white">
                       Devis &amp; Factures
@@ -1151,7 +1151,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
 
               <div className="space-y-2.5">
                 <div className="font-semibold text-white">Accès</div>
-                <ul className="space-y-2 text-[#A8A6BC]">
+                <ul className="space-y-2 text-[var(--ink-muted)]">
                   <li>
                     <Link href="/signup" className="hover:text-white">
                       Démarrer l’essai gratuit
@@ -1172,7 +1172,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
 
               <div className="space-y-2.5">
                 <div className="font-semibold text-white">Légal</div>
-                <ul className="space-y-2 text-[#A8A6BC]">
+                <ul className="space-y-2 text-[var(--ink-muted)]">
                   <li>
                     <Link href="/mentions-legales" className="hover:text-white">
                       Mentions légales
@@ -1193,7 +1193,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             </div>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-[11px] text-[#7C7B8E]">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--ink-muted)]">
             <span>© {new Date().getFullYear()} Avelonn Recover. Tous droits réservés.</span>
             <span>Paiement SaaS sécurisé Stripe · Zéro commission sur vos factures</span>
           </div>

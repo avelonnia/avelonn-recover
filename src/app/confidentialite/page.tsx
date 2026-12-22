@@ -4,21 +4,21 @@ import { BrandMark } from '@/components/ui/BrandLogo';
 
 export default function ConfidentialitePage() {
   return (
-    <div className="min-h-screen bg-[#F7F6F2] p-4 sm:p-8">
-      <div className="mx-auto max-w-3xl rounded-[6px] border border-[#E4E2DC] bg-white p-6 sm:p-10">
-        <div className="flex items-center justify-between border-b border-[#E4E2DC] pb-4">
-          <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-[#526071] hover:text-[#0B1320]">
+    <div className="min-h-screen bg-[var(--bg-canvas)] p-4 sm:p-8">
+      <div className="mx-auto max-w-3xl rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10">
+        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
+          <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} /> Retour à l’accueil
           </Link>
-          <div className="flex items-center gap-2 font-bold text-[#0B1320]">
+          <div className="flex items-center gap-2 font-bold text-[var(--ink-primary)]">
             <BrandMark size={24} /> Avelonn Recover
           </div>
         </div>
 
-        <h1 className="mt-6 text-2xl font-extrabold text-[#0B1320]">Politique de confidentialité (RGPD)</h1>
-        <div className="mt-6 space-y-5 text-sm leading-relaxed text-[#526071]">
+        <h1 className="mt-6 text-2xl font-extrabold text-[var(--ink-primary)]">Politique de confidentialité (RGPD)</h1>
+        <div className="mt-6 space-y-5 text-sm leading-relaxed text-[var(--ink-secondary)]">
           <section>
-            <h2 className="font-bold text-[#0B1320]">1. Responsable de traitement</h2>
+            <h2 className="font-bold text-[var(--ink-primary)]">1. Responsable de traitement</h2>
             <p className="mt-1">
               Les données collectées sur Avelonn Recover sont traitées par <strong>[RAISON SOCIALE]</strong>, joignable à l’adresse [EMAIL DPO / CONTACT RGPD].
             </p>

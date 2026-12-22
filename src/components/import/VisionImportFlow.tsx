@@ -265,9 +265,9 @@ export function VisionImportFlow({
             if (f) void handleFile(f);
           }}
         />
-        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-white text-[var(--brand-accent)]">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--brand-accent-text)]">
           {draft && !scanning ? (
-            <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#1F7A54]" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+            <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#34D399]" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
               <motion.path
                 d="M5 13l4 4L19 7"
                 initial={prefersReducedMotion ? false : { pathLength: 0 }}
@@ -299,16 +299,16 @@ export function VisionImportFlow({
       </div>
 
       {error && (
-        <div className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-4 py-3 text-xs font-medium text-[#9B2C2C]">
+        <div className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-4 py-3 text-xs font-medium text-[#F87171]">
           {error}
         </div>
       )}
 
       {draft && (
-        <form onSubmit={handleConfirmSave} className="space-y-5 rounded-[6px] border border-[var(--border-hairline)] bg-white p-6">
+        <form onSubmit={handleConfirmSave} className="space-y-5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[var(--brand-accent)]" strokeWidth={1.5} />
+              <Sparkles className="h-4 w-4 text-[var(--brand-accent-text)]" strokeWidth={1.5} />
               <h4 className="text-base font-bold text-[var(--ink-primary)]">Vérification avant activation du suivi</h4>
             </div>
             {draft.sourceSoftwareHint && (
@@ -319,12 +319,12 @@ export function VisionImportFlow({
           </div>
 
           {draft.warnings.length > 0 && (
-            <div className="rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[#D97706] bg-[#FDF6E9] p-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#8A5300]">
+            <div className="rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[#F59E0B] bg-[#261E0F] p-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#FBBF24]">
                 <AlertTriangle className="h-4 w-4" strokeWidth={1.5} />
                 Points à vérifier (<span className="tabular-nums">{draft.warnings.length}</span>)
               </div>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-[#8A5300]">
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-[#FBBF24]">
                 {draft.warnings.map((w, i) => (
                   <li key={i}>{w}</li>
                 ))}
@@ -338,7 +338,7 @@ export function VisionImportFlow({
               <select
                 value={docType}
                 onChange={(e) => setDocType(e.target.value as 'INVOICE' | 'QUOTE')}
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               >
                 <option value="INVOICE">Facture</option>
                 <option value="QUOTE">Devis</option>
@@ -355,8 +355,8 @@ export function VisionImportFlow({
                 onChange={(e) => setDocNumber(e.target.value)}
                 className={`w-full rounded-[6px] border px-3 py-2 font-mono text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] ${
                   isAmber('docNumber')
-                    ? 'border-[#D97706] bg-[#FDF6E9]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] focus:bg-white'
+                    ? 'border-[#F59E0B] bg-[#261E0F]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] focus:bg-[var(--bg-surface)]'
                 }`}
               />
             </div>
@@ -367,7 +367,7 @@ export function VisionImportFlow({
                 required
                 value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               />
             </div>
 
@@ -377,7 +377,7 @@ export function VisionImportFlow({
                 value={contactFirstName}
                 onChange={(e) => setContactFirstName(e.target.value)}
                 placeholder="Ex. Camille"
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               />
             </div>
 
@@ -390,8 +390,8 @@ export function VisionImportFlow({
                 onChange={(e) => setContactEmail(e.target.value)}
                 className={`w-full rounded-[6px] border px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] ${
                   isAmber('contactEmail') || !contactEmail
-                    ? 'border-[#D97706] bg-[#FDF6E9]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] focus:bg-white'
+                    ? 'border-[#F59E0B] bg-[#261E0F]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] focus:bg-[var(--bg-surface)]'
                 }`}
               />
             </div>
@@ -405,8 +405,8 @@ export function VisionImportFlow({
                 onChange={(e) => setDueDate(e.target.value)}
                 className={`w-full rounded-[6px] border px-3 py-2 font-mono text-sm tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] ${
                   isAmber('dueDate') || !dueDate
-                    ? 'border-[#D97706] bg-[#FDF6E9]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] focus:bg-white'
+                    ? 'border-[#F59E0B] bg-[#261E0F]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] focus:bg-[var(--bg-surface)]'
                 }`}
               />
             </div>
@@ -420,8 +420,8 @@ export function VisionImportFlow({
                 placeholder="1250.00"
                 className={`w-full rounded-[6px] border px-3 py-2 font-mono text-sm tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] ${
                   isAmber('totalAmount') || !amountInput
-                    ? 'border-[#D97706] bg-[#FDF6E9]'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] focus:bg-white'
+                    ? 'border-[#F59E0B] bg-[#261E0F]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] focus:bg-[var(--bg-surface)]'
                 }`}
               />
             </div>
@@ -431,7 +431,7 @@ export function VisionImportFlow({
               <input
                 value={paidInput}
                 onChange={(e) => setPaidInput(e.target.value)}
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-mono text-sm tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-mono text-sm tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               />
             </div>
 
@@ -441,7 +441,7 @@ export function VisionImportFlow({
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
                 >
                   <option value="EUR">EUR</option>
                   <option value="USD">USD</option>
@@ -454,7 +454,7 @@ export function VisionImportFlow({
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value as 'fr' | 'en')}
-                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
                 >
                   <option value="fr">FR</option>
                   <option value="en">EN</option>
@@ -473,7 +473,7 @@ export function VisionImportFlow({
                 value={paymentUrl}
                 onChange={(e) => setPaymentUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               />
             </div>
             <div>
@@ -484,7 +484,7 @@ export function VisionImportFlow({
                 value={contextNote}
                 onChange={(e) => setContextNote(e.target.value)}
                 placeholder="Ex. Validé avec le client le 12/12"
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               />
             </div>
           </div>
@@ -493,7 +493,7 @@ export function VisionImportFlow({
             <button
               type="button"
               onClick={() => setDraft(null)}
-              className="rounded-[6px] border border-[var(--border-hairline)] bg-white px-4 py-2 text-sm font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-sidebar)]"
+              className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-hover)]"
             >
               Annuler
             </button>

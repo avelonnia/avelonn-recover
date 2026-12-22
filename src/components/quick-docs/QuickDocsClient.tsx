@@ -98,30 +98,30 @@ function formatStatusBadge(status: QuickDocStatus, kind: QuickDocKind): { label:
   const isQuote = kind === 'QUOTE';
   switch (status) {
     case 'DRAFT':
-      return { label: 'Brouillon', dot: 'bg-[#64748B]', cls: 'bg-[#F2F4F7] text-[#475467]' };
+      return { label: 'Brouillon', dot: 'bg-[#64748B]', cls: 'bg-[#1A1E2E] text-[var(--ink-secondary)]' };
     case 'ISSUED':
     case 'SENT':
-      return { label: isQuote ? 'Émis' : 'Émise', dot: 'bg-[var(--brand-accent)]', cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]' };
+      return { label: isQuote ? 'Émis' : 'Émise', dot: 'bg-[var(--brand-accent)]', cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]' };
     case 'TRANSFERRED_TO_RECOVER':
-      return { label: 'Suivi Recover', dot: 'bg-[var(--brand-accent)]', cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]' };
+      return { label: 'Suivi Recover', dot: 'bg-[var(--brand-accent)]', cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]' };
     case 'ACCEPTED':
-      return { label: 'Accepté', dot: 'bg-[#1F7A54]', cls: 'bg-[#ECF6F1] text-[#1F5E42]' };
+      return { label: 'Accepté', dot: 'bg-[#10B981]', cls: 'bg-[#10261F] text-[#34D399]' };
     case 'CONVERTED':
-      return { label: 'Converti', dot: 'bg-[var(--brand-accent)]', cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]' };
+      return { label: 'Converti', dot: 'bg-[var(--brand-accent)]', cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]' };
     case 'DECLINED':
-      return { label: 'Refusé', dot: 'bg-[#C24136]', cls: 'bg-[#FCEEEA] text-[#9B2C2C]' };
+      return { label: 'Refusé', dot: 'bg-[#DC2626]', cls: 'bg-[#2A1419] text-[#F87171]' };
     case 'EXPIRED':
-      return { label: 'Expiré', dot: 'bg-[#64748B]', cls: 'bg-[#F2F4F7] text-[#475467]' };
+      return { label: 'Expiré', dot: 'bg-[#64748B]', cls: 'bg-[#1A1E2E] text-[var(--ink-secondary)]' };
     case 'PARTIALLY_PAID':
-      return { label: 'Partiellement payée', dot: 'bg-[#D97706]', cls: 'bg-[#FDF6E9] text-[#8A5300]' };
+      return { label: 'Partiellement payée', dot: 'bg-[#F59E0B]', cls: 'bg-[#261E0F] text-[#FBBF24]' };
     case 'PAID':
-      return { label: 'Payée', dot: 'bg-[#1F7A54]', cls: 'bg-[#ECF6F1] text-[#1F5E42]' };
+      return { label: 'Payée', dot: 'bg-[#10B981]', cls: 'bg-[#10261F] text-[#34D399]' };
     case 'OVERDUE':
-      return { label: 'En retard', dot: 'bg-[#C24136]', cls: 'bg-[#FCEEEA] text-[#9B2C2C]' };
+      return { label: 'En retard', dot: 'bg-[#DC2626]', cls: 'bg-[#2A1419] text-[#F87171]' };
     case 'CREDITED':
-      return { label: 'Annulée par avoir', dot: 'bg-[#64748B]', cls: 'bg-[#F2F4F7] text-[#475467]' };
+      return { label: 'Annulée par avoir', dot: 'bg-[#64748B]', cls: 'bg-[#1A1E2E] text-[var(--ink-secondary)]' };
     default:
-      return { label: status, dot: 'bg-[#64748B]', cls: 'bg-[#F2F4F7] text-[#475467]' };
+      return { label: status, dot: 'bg-[#64748B]', cls: 'bg-[#1A1E2E] text-[var(--ink-secondary)]' };
   }
 }
 
@@ -614,29 +614,29 @@ export function QuickDocsClient({
 
   function getFollowupBadge(doc: QuickDocumentRow): { label: string; dot: string; cls: string } {
     if (doc.status === 'DRAFT') {
-      return { label: 'Brouillon non suivi', dot: 'bg-[#64748B]', cls: 'bg-[#F2F4F7] text-[#475467]' };
+      return { label: 'Brouillon non suivi', dot: 'bg-[#64748B]', cls: 'bg-[#1A1E2E] text-[var(--ink-secondary)]' };
     }
     if (doc.status === 'PAID' || doc.status === 'ACCEPTED' || doc.status === 'CONVERTED' || doc.status === 'CREDITED') {
-      return { label: 'Suivi terminé', dot: 'bg-[#1F7A54]', cls: 'bg-[#ECF6F1] text-[#1F5E42]' };
+      return { label: 'Suivi terminé', dot: 'bg-[#10B981]', cls: 'bg-[#10261F] text-[#34D399]' };
     }
     const info = doc.linked_receivable_id ? followupsMap[doc.linked_receivable_id] : undefined;
     if (!info) {
-      return { label: 'Jamais relancé · 0', dot: 'bg-[#D97706]', cls: 'bg-[#FDF6E9] text-[#8A5300]' };
+      return { label: 'Jamais relancé · 0', dot: 'bg-[#F59E0B]', cls: 'bg-[#261E0F] text-[#FBBF24]' };
     }
     if (info.receivableStatus === 'REPLIED' || info.receivableStatus === 'DISPUTED') {
-      return { label: 'Réponse reçue — À vérifier', dot: 'bg-[#C24136]', cls: 'bg-[#FCEEEA] text-[#9B2C2C]' };
+      return { label: 'Réponse reçue — À vérifier', dot: 'bg-[#DC2626]', cls: 'bg-[#2A1419] text-[#F87171]' };
     }
     if (info.hasDraftPending) {
       return {
         label: info.sentCount === 0 ? 'Relance en attente (0/5)' : `Relance en attente (${info.sentCount})`,
         dot: 'bg-[var(--brand-accent)]',
-        cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]',
+        cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]',
       };
     }
     if (info.sentCount === 0) {
-      return { label: 'Jamais relancé · 0', dot: 'bg-[#D97706]', cls: 'bg-[#FDF6E9] text-[#8A5300]' };
+      return { label: 'Jamais relancé · 0', dot: 'bg-[#F59E0B]', cls: 'bg-[#261E0F] text-[#FBBF24]' };
     }
-    return { label: `Relancé · ${info.sentCount}×`, dot: 'bg-[var(--brand-accent)]', cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]' };
+    return { label: `Relancé · ${info.sentCount}×`, dot: 'bg-[var(--brand-accent)]', cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]' };
   }
 
   const filteredDocs = useMemo(() => {
@@ -654,7 +654,7 @@ export function QuickDocsClient({
   }, [docs, filterKind, filterStatus, searchQuery]);
 
   const inputCls =
-    'w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[#FFFFFF]';
+    'w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]';
 
   return (
     <div className="space-y-6">
@@ -673,9 +673,9 @@ export function QuickDocsClient({
               <button
                 type="button"
                 onClick={() => setShowBillingNotice((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
+                className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
               >
-                <Info className="h-3.5 w-3.5 text-[var(--brand-accent)]" strokeWidth={1.5} />
+                <Info className="h-3.5 w-3.5 text-[var(--brand-accent-text)]" strokeWidth={1.5} />
                 Déjà sur Pennylane / Tiime&nbsp;?
               </button>
             </SmartTooltip>
@@ -689,8 +689,8 @@ export function QuickDocsClient({
           <span
             className={`inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 font-medium ${
               sepaReady
-                ? 'bg-[#ECF6F1] text-[#1F5E42]'
-                : 'bg-[#FDF6E9] text-[#8A5300]'
+                ? 'bg-[#10261F] text-[#34D399]'
+                : 'bg-[#261E0F] text-[#FBBF24]'
             }`}
           >
             <QrCode className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -698,7 +698,7 @@ export function QuickDocsClient({
           </span>
           <Link
             href="/settings"
-            className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-1.5 font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+            className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
           >
             Identité &amp; IBAN
           </Link>
@@ -707,20 +707,20 @@ export function QuickDocsClient({
 
       {/* Collapsible external billing & Factur-X / PDP reminder */}
       {showBillingNotice && (
-        <div className="flex items-start justify-between gap-3 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--brand-accent)] bg-[#FFFFFF] px-4 py-3 text-xs text-[var(--ink-secondary)]">
+        <div className="flex items-start justify-between gap-3 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--brand-accent)] bg-[var(--bg-surface)] px-4 py-3 text-xs text-[var(--ink-secondary)]">
           <div className="space-y-1">
             <p className="font-semibold text-[var(--ink-primary)]">
               Vous utilisez déjà Pennylane, Tiime, Freebe ou Indy&nbsp;?
             </p>
             <p>
-              Gardez votre logiciel actuel et importez simplement vos PDF via <Link href="/import" className="font-semibold text-[var(--brand-accent)] underline">Importer (IA Vision)</Link> ou le transfert BCC. Générateur PDF conforme aux mentions de base B2B — pour les obligations de facturation électronique structurée (Factur-X / PDP), vérifiez votre éligibilité selon votre statut et votre outil comptable.
+              Gardez votre logiciel actuel et importez simplement vos PDF via <Link href="/import" className="font-semibold text-[var(--brand-accent-text)] underline">Importer (IA Vision)</Link> ou le transfert BCC. Générateur PDF conforme aux mentions de base B2B — pour les obligations de facturation électronique structurée (Factur-X / PDP), vérifiez votre éligibilité selon votre statut et votre outil comptable.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowBillingNotice(false)}
             aria-label="Fermer le rappel"
-            className="shrink-0 text-[11px] font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            className="shrink-0 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
           >
             Masquer
           </button>
@@ -728,26 +728,26 @@ export function QuickDocsClient({
       )}
 
       {errorMsg && (
-        <div className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-4 py-3 text-sm text-[#9B2C2C]">
+        <div className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-4 py-3 text-sm text-[#F87171]">
           {errorMsg}
         </div>
       )}
       {successMsg && (
-        <div className="rounded-[6px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-4 py-3 text-sm text-[#1F5E42]">
+        <div className="rounded-[6px] border border-[#1D4D3D] bg-[#10261F] px-4 py-3 text-sm text-[#34D399]">
           {successMsg}
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Creation / Draft Editor */}
-        <section className="space-y-5 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-5 lg:col-span-7">
+        <section className="space-y-5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
             <div className="inline-flex rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5">
               <button
                 type="button"
                 onClick={() => switchDocKind('QUOTE')}
                 className={`rounded-[4px] px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                  docKind === 'QUOTE' ? 'bg-[#FFFFFF] font-semibold text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                  docKind === 'QUOTE' ? 'bg-[var(--bg-surface)] font-semibold text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 Devis (DV)
@@ -756,7 +756,7 @@ export function QuickDocsClient({
                 type="button"
                 onClick={() => switchDocKind('INVOICE')}
                 className={`rounded-[4px] px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                  docKind === 'INVOICE' ? 'bg-[#FFFFFF] font-semibold text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                  docKind === 'INVOICE' ? 'bg-[var(--bg-surface)] font-semibold text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 Facture (FA)
@@ -766,7 +766,7 @@ export function QuickDocsClient({
               <button
                 type="button"
                 onClick={resetEditor}
-                className="text-xs font-medium text-[var(--brand-accent)] hover:underline"
+                className="text-xs font-medium text-[var(--brand-accent-text)] hover:underline"
               >
                 Annuler l’édition du brouillon
               </button>
@@ -896,7 +896,7 @@ export function QuickDocsClient({
                   key={chip.label}
                   type="button"
                   onClick={() => applyDueShortcut(chip.val, chip.terms)}
-                  className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--brand-accent)] hover:text-[var(--brand-accent)]"
+                  className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--brand-accent)] hover:text-[var(--brand-accent-text)]"
                 >
                   {chip.label}
                 </button>
@@ -911,7 +911,7 @@ export function QuickDocsClient({
               <button
                 type="button"
                 onClick={addLine}
-                className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+                className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
                 Ajouter une ligne
@@ -931,7 +931,7 @@ export function QuickDocsClient({
                         value={line.label}
                         onChange={(e) => updateLine(idx, { label: e.target.value })}
                         placeholder="Désignation de la prestation ou du produit"
-                        className="flex-1 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-1.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
+                        className="flex-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                       />
                       {lines.length > 1 && (
                         <SmartTooltip content="Supprimer la ligne">
@@ -939,7 +939,7 @@ export function QuickDocsClient({
                             type="button"
                             onClick={() => removeLine(idx)}
                             aria-label="Supprimer la ligne"
-                            className="rounded-[5px] p-1.5 text-[var(--ink-secondary)] hover:bg-[#FCEEEA] hover:text-[#9B2C2C]"
+                            className="rounded-[5px] p-1.5 text-[var(--ink-secondary)] hover:bg-[#2A1419] hover:text-[#F87171]"
                           >
                             <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                           </button>
@@ -948,47 +948,47 @@ export function QuickDocsClient({
                     </div>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
                       <div>
-                        <label className="block text-[11px] text-[var(--ink-secondary)]">Qté</label>
+                        <label className="block text-xs text-[var(--ink-secondary)]">Qté</label>
                         <input
                           value={line.quantityInput}
                           onChange={(e) => updateLine(idx, { quantityInput: e.target.value })}
-                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-1 text-xs tabular-nums text-[var(--ink-primary)]"
+                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs tabular-nums text-[var(--ink-primary)]"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-[var(--ink-secondary)]">Unité</label>
+                        <label className="block text-xs text-[var(--ink-secondary)]">Unité</label>
                         <input
                           value={line.unit}
                           onChange={(e) => updateLine(idx, { unit: e.target.value })}
                           placeholder="jour"
-                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-1 text-xs text-[var(--ink-primary)]"
+                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--ink-primary)]"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-[var(--ink-secondary)]">PU HT</label>
+                        <label className="block text-xs text-[var(--ink-secondary)]">PU HT</label>
                         <input
                           value={line.unitPriceInput}
                           onChange={(e) => updateLine(idx, { unitPriceInput: e.target.value })}
                           placeholder="950,00"
-                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-1 text-xs tabular-nums text-[var(--ink-primary)]"
+                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs tabular-nums text-[var(--ink-primary)]"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-[var(--ink-secondary)]">Remise %</label>
+                        <label className="block text-xs text-[var(--ink-secondary)]">Remise %</label>
                         <input
                           value={line.discountPctInput}
                           onChange={(e) => updateLine(idx, { discountPctInput: e.target.value })}
                           placeholder="0"
-                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-1 text-xs tabular-nums text-[var(--ink-primary)]"
+                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs tabular-nums text-[var(--ink-primary)]"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-[var(--ink-secondary)]">TVA</label>
+                        <label className="block text-xs text-[var(--ink-secondary)]">TVA</label>
                         <select
                           value={vatExempt293b ? 0 : line.vatRateBps}
                           disabled={vatExempt293b}
                           onChange={(e) => updateLine(idx, { vatRateBps: Number(e.target.value) })}
-                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-1 text-xs text-[var(--ink-primary)] disabled:bg-[#F2F4F7]"
+                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--ink-primary)] disabled:bg-[#1A1E2E]"
                         >
                           {ALLOWED_VAT_RATES_BPS.map((rate) => (
                             <option key={rate} value={rate}>
@@ -998,7 +998,7 @@ export function QuickDocsClient({
                         </select>
                       </div>
                       <div className="flex flex-col justify-end text-right">
-                        <span className="text-[11px] text-[var(--ink-secondary)]">Total HT</span>
+                        <span className="text-xs text-[var(--ink-secondary)]">Total HT</span>
                         <span className="tabular-nums text-xs font-semibold text-[var(--ink-primary)]">
                           {formatMoney(lineCalc.lineHtCents, workspace.reporting_currency, 'fr')}
                         </span>
@@ -1040,7 +1040,7 @@ export function QuickDocsClient({
                 </span>
               </div>
               {vatExempt293b ? (
-                <p className="text-xs font-medium text-[#8A5300]">
+                <p className="text-xs font-medium text-[#FBBF24]">
                   TVA non applicable, art. 293 B du CGI.
                 </p>
               ) : (
@@ -1063,7 +1063,7 @@ export function QuickDocsClient({
               type="button"
               disabled={loading}
               onClick={() => handleSubmit('DRAFT')}
-              className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)] disabled:opacity-50"
+              className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
             >
               Enregistrer brouillon
             </button>
@@ -1071,7 +1071,7 @@ export function QuickDocsClient({
               type="button"
               disabled={loading}
               onClick={() => handleSubmit('ISSUE')}
-              className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)] disabled:opacity-50"
+              className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
             >
               Valider &amp; Numéroter
             </button>
@@ -1089,7 +1089,7 @@ export function QuickDocsClient({
 
         {/* History & Quick Actions */}
         <section className="space-y-4 lg:col-span-5">
-          <div className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-4">
+          <div className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1">
                 {(
@@ -1106,8 +1106,8 @@ export function QuickDocsClient({
                     onClick={() => setFilterKind(tab.key)}
                     className={`rounded-[5px] px-2.5 py-1 text-xs font-semibold transition-colors ${
                       filterKind === tab.key
-                        ? 'bg-[var(--ink-primary)] text-[#FFFFFF]'
-                        : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]'
+                        ? 'bg-[var(--ink-primary)] text-[#090A14]'
+                        : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]'
                     }`}
                   >
                     {tab.label}
@@ -1137,14 +1137,14 @@ export function QuickDocsClient({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Rechercher par numéro (FA-2026…) ou client"
-                className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-1.5 pl-8 pr-3 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[#FFFFFF]"
+                className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-1.5 pl-8 pr-3 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               />
             </div>
           </div>
 
           <div className="space-y-3">
             {filteredDocs.length === 0 ? (
-              <div className="rounded-[6px] border border-dashed border-[var(--border-hairline)] bg-[#FFFFFF] p-8 text-center">
+              <div className="rounded-[6px] border border-dashed border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center">
                 <FilePlus2 className="mx-auto h-5 w-5 text-[var(--ink-muted)]" strokeWidth={1.5} />
                 <p className="mt-2 text-xs text-[var(--ink-secondary)]">
                   Aucun document pour ces filtres.
@@ -1172,17 +1172,17 @@ export function QuickDocsClient({
                 return (
                   <div
                     key={doc.id}
-                    className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-4"
+                    className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)]">
+                          <span className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-xs font-semibold text-[var(--ink-primary)]">
                             {formatDocKindLabel(doc.doc_kind)}
                           </span>
                           <HoverCard
                             trigger={
-                              <span className="cursor-default tabular-nums text-sm font-bold text-[var(--ink-primary)] hover:text-[var(--brand-accent)]">
+                              <span className="cursor-default tabular-nums text-sm font-bold text-[var(--ink-primary)] hover:text-[var(--brand-accent-text)]">
                                 {docLabel}
                               </span>
                             }
@@ -1194,9 +1194,9 @@ export function QuickDocsClient({
                                   {formatMoney(doc.total_cents, doc.currency, 'fr')}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-[var(--ink-secondary)]">{followupBadge.label}</div>
+                              <div className="text-xs text-[var(--ink-secondary)]">{followupBadge.label}</div>
                               {linkedContact?.relationship_context && (
-                                <p className="border-t border-[var(--border-hairline)] pt-1.5 text-[11px] text-[var(--ink-secondary)]">
+                                <p className="border-t border-[var(--border-hairline)] pt-1.5 text-xs text-[var(--ink-secondary)]">
                                   {linkedContact.relationship_context}
                                 </p>
                               )}
@@ -1213,7 +1213,7 @@ export function QuickDocsClient({
                         <p className="mt-0.5 text-xs font-medium text-[var(--ink-secondary)]">
                           {doc.client_name ?? 'Client'}
                         </p>
-                        <p className="tabular-nums text-[11px] text-[var(--ink-muted)]">
+                        <p className="tabular-nums text-xs text-[var(--ink-muted)]">
                           Émis le {formatDateISO(doc.issue_date, 'fr')}
                           {doc.due_date ? ` · Échéance ${formatDateISO(doc.due_date, 'fr')}` : ''}
                         </p>
@@ -1222,14 +1222,14 @@ export function QuickDocsClient({
                       <div className="space-y-1 text-right">
                         <div className="flex flex-wrap justify-end gap-1">
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}
+                            className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-xs font-semibold ${badge.cls}`}
                           >
                             <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
                             {badge.label}
                           </span>
                           <span
                             title="Statut de suivi & relance"
-                            className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[11px] font-semibold ${followupBadge.cls}`}
+                            className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-xs font-semibold ${followupBadge.cls}`}
                           >
                             <span className={`h-1.5 w-1.5 rounded-full ${followupBadge.dot}`} />
                             {followupBadge.label}
@@ -1239,7 +1239,7 @@ export function QuickDocsClient({
                           {formatMoney(doc.total_cents, doc.currency, 'fr')}
                         </p>
                         {normalizedKind === 'INVOICE' && amountPaid > 0 && remaining > 0 && (
-                          <p className="tabular-nums text-[11px] text-[#8A5300]">
+                          <p className="tabular-nums text-xs text-[#FBBF24]">
                             Reste : {formatMoney(remaining, doc.currency, 'fr')}
                           </p>
                         )}
@@ -1255,7 +1255,7 @@ export function QuickDocsClient({
                             target="_blank"
                             rel="noreferrer"
                             aria-label={`Télécharger le PDF ${docLabel}`}
-                            className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-1 font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+                            className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
                           >
                             <FileText className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.5} />
                             PDF
@@ -1271,7 +1271,7 @@ export function QuickDocsClient({
                               )
                             }
                             aria-label={`Aperçu PDF ${docLabel}`}
-                            className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-1 font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+                            className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
                           >
                             <FileText className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.5} />
                             PDF
@@ -1297,7 +1297,7 @@ export function QuickDocsClient({
                             type="button"
                             aria-label="Contexte client"
                             onClick={() => setContextContact(linkedContact)}
-                            className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
+                            className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
                           >
                             <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.5} />
                           </button>
@@ -1311,7 +1311,7 @@ export function QuickDocsClient({
                               type="button"
                               aria-label="Modifier le brouillon"
                               onClick={() => loadDraftIntoEditor(doc)}
-                              className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
+                              className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
                             >
                               <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
                             </button>
@@ -1349,7 +1349,7 @@ export function QuickDocsClient({
                               disabled={isBusy}
                               aria-label="Supprimer le brouillon"
                               onClick={() => deleteDraftDoc(doc)}
-                              className="inline-flex items-center justify-center rounded-[5px] border border-[#C24136]/30 bg-[#FCEEEA] p-1.5 text-[#9B2C2C] hover:bg-[#FCEEEA]/80"
+                              className="inline-flex items-center justify-center rounded-[5px] border border-[#5C242C] bg-[#2A1419] p-1.5 text-[#F87171] hover:bg-[#2A1419]/80"
                             >
                               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                             </button>
@@ -1390,7 +1390,7 @@ export function QuickDocsClient({
                                 'Devis converti en brouillon de facture.'
                               )
                             }
-                            className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-1 font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+                            className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
                           >
                             <RefreshCw className="h-3 w-3" strokeWidth={1.5} />
                             Convertir
@@ -1410,7 +1410,7 @@ export function QuickDocsClient({
                                   'Devis marqué accepté.'
                                 )
                               }
-                              className="rounded-[5px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-2.5 py-1 font-semibold text-[#1F5E42] hover:bg-[#ECF6F1]/75"
+                              className="rounded-[5px] border border-[#1D4D3D] bg-[#10261F] px-2.5 py-1 font-semibold text-[#34D399] hover:bg-[#10261F]/75"
                             >
                               Accepté
                             </button>
@@ -1444,7 +1444,7 @@ export function QuickDocsClient({
                                       'Facture marquée payée et relances stoppées.'
                                     )
                                   }
-                                  className="inline-flex items-center gap-1 rounded-[5px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-2.5 py-1 font-semibold text-[#1F5E42] hover:bg-[#ECF6F1]/75"
+                                  className="inline-flex items-center gap-1 rounded-[5px] border border-[#1D4D3D] bg-[#10261F] px-2.5 py-1 font-semibold text-[#34D399] hover:bg-[#10261F]/75"
                                 >
                                   <CheckCircle2 className="h-3 w-3" strokeWidth={1.5} />
                                   Payée
@@ -1460,7 +1460,7 @@ export function QuickDocsClient({
                                       setPartialAmountInput((remaining / 200).toFixed(2).replace('.', ','));
                                       setPartialDate(todayISO);
                                     }}
-                                    className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-1 font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
+                                    className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
                                   >
                                     <CreditCard className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.5} />
                                     Partiel
@@ -1489,7 +1489,7 @@ export function QuickDocsClient({
                                     'Facture injectée dans Recover.'
                                   )
                                 }
-                                className="rounded-[5px] border border-[#D97706]/30 bg-[#FDF6E9] px-2.5 py-1 font-medium text-[#8A5300] hover:bg-[#FDF6E9]/75"
+                                className="rounded-[5px] border border-[#544019] bg-[#261E0F] px-2.5 py-1 font-medium text-[#FBBF24] hover:bg-[#261E0F]/75"
                               >
                                 Suivre
                               </button>
@@ -1526,7 +1526,7 @@ export function QuickDocsClient({
                                   'Avoir créé et facture annulée.'
                                 )
                               }
-                              className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-1 font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]"
+                              className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]"
                             >
                               Avoir
                             </button>
@@ -1543,12 +1543,12 @@ export function QuickDocsClient({
                             value={partialAmountInput}
                             onChange={(e) => setPartialAmountInput(e.target.value)}
                             placeholder="Montant"
-                            className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-1 tabular-nums text-[var(--ink-primary)]"
+                            className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 tabular-nums text-[var(--ink-primary)]"
                           />
                           <select
                             value={partialMethod}
                             onChange={(e) => setPartialMethod(e.target.value as PaymentMethodType)}
-                            className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-1 text-[var(--ink-primary)]"
+                            className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-[var(--ink-primary)]"
                           >
                             <option value="VIREMENT">Virement</option>
                             <option value="CARTE">Carte</option>
@@ -1560,14 +1560,14 @@ export function QuickDocsClient({
                             type="date"
                             value={partialDate}
                             onChange={(e) => setPartialDate(e.target.value)}
-                            className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-1 font-mono tabular-nums text-[var(--ink-primary)]"
+                            className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 font-mono tabular-nums text-[var(--ink-primary)]"
                           />
                         </div>
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => setPartialPaymentDocId(null)}
-                            className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-1 text-[var(--ink-secondary)]"
+                            className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[var(--ink-secondary)]"
                           >
                             Annuler
                           </button>

@@ -78,16 +78,93 @@ export async function requireWorkspaceContext(): Promise<{
     .eq('owner_id', user.id)
     .maybeSingle();
 
+  const { isOwnerAdminEmail } = await import('@/lib/auth/owner');
+  const isOwner = isOwnerAdminEmail(user.email);
+
   if (!workspace) {
+    if (isOwner) {
+      try {
+        const { data: wsId } = await supabase.rpc('bootstrap_workspace', {
+          p_company_name: 'Avelonn',
+          p_country_code: 'FR',
+          p_default_locale: 'fr',
+          p_currency: 'EUR',
+          p_reply_to_email: user.email ?? 'avelonnia.bf@gmail.com',
+          p_timezone: 'Europe/Paris',
+        });
+        if (wsId) {
+          if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+            const { createSupabaseAdmin } = await import('./admin');
+            const admin = createSupabaseAdmin();
+            await admin
+              .from('workspaces')
+              .update({
+                plan_tier: 'PRO',
+                stripe_subscription_status: 'active',
+                trial_ends_at: null,
+              })
+              .eq('id', wsId);
+          }
+          const { data: createdWs } = await supabase
+            .from('workspaces')
+            .select('*')
+            .eq('id', wsId)
+            .maybeSingle();
+          if (createdWs) {
+            return {
+              userId: user.id,
+              userEmail: user.email ?? createdWs.reply_to_email,
+              workspace: {
+                ...(createdWs as WorkspaceRow),
+                plan_tier: 'PRO',
+                stripe_subscription_status: 'active',
+                trial_ends_at: null,
+              },
+              isDemoMode: false,
+              isDemo: false,
+              hasUsedTrialForDemoEmail: false,
+            };
+          }
+        }
+      } catch {
+        // Fallback to onboarding if RPC fails
+      }
+    }
     redirect('/onboarding');
+  }
+
+  let resolvedWorkspace = workspace as WorkspaceRow;
+  if (isOwner && (resolvedWorkspace.plan_tier !== 'PRO' || resolvedWorkspace.stripe_subscription_status !== 'active')) {
+    resolvedWorkspace = {
+      ...resolvedWorkspace,
+      plan_tier: 'PRO',
+      stripe_subscription_status: 'active',
+      trial_ends_at: null,
+    };
+    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      try {
+        const { createSupabaseAdmin } = await import('./admin');
+        const admin = createSupabaseAdmin();
+        await admin
+          .from('workspaces')
+          .update({
+            plan_tier: 'PRO',
+            stripe_subscription_status: 'active',
+            trial_ends_at: null,
+          })
+          .eq('id', resolvedWorkspace.id);
+      } catch {
+        // Keep in-memory elevation
+      }
+    }
   }
 
   return {
     userId: user.id,
-    userEmail: user.email ?? workspace.reply_to_email,
-    workspace: workspace as WorkspaceRow,
+    userEmail: user.email ?? user.phone ?? resolvedWorkspace.reply_to_email,
+    workspace: resolvedWorkspace,
     isDemoMode: false,
     isDemo: false,
-    hasUsedTrialForDemoEmail: Boolean(workspace.trial_used_at),
+    hasUsedTrialForDemoEmail: Boolean(resolvedWorkspace.trial_used_at),
   };
 }

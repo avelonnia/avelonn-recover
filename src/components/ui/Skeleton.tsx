@@ -9,7 +9,7 @@ export function Skeleton({ className = '' }: { className?: string }) {
 
 export function CardSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-5">
+    <div className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
       <div className="flex items-center justify-between gap-4">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-5 w-20" />
@@ -23,7 +23,7 @@ export function CardSkeleton({ rows = 3 }: { rows?: number }) {
 
 export function TableSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF]">
+    <div className="overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
       <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)]/60 px-4 py-3">
         <Skeleton className="h-3.5 w-48" />
       </div>

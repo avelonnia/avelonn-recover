@@ -27,8 +27,8 @@ import {
 } from 'lucide-react';
 import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
 import {
-  PLAN_LIMITS,
   TRIAL_DURATION_DAYS,
+  getEffectivePlanLimits,
   getTrialDaysRemaining,
   isTrialExpired,
 } from '@/config/plans';
@@ -67,7 +67,7 @@ export function AppShell({
   const demoActive = Boolean(isDemoMode || isDemo);
   const locale = workspace.default_locale === 'en' ? 'en' : 'fr';
 
-  const aiLocked = demoActive || !PLAN_LIMITS[workspace.plan_tier]?.aiChatEnabled;
+  const aiLocked = demoActive || !getEffectivePlanLimits(workspace.plan_tier, userEmail).aiChatEnabled;
 
   const liveThemeRaw = useSyncExternalStore(
     subscribeBrandTheme,
@@ -188,12 +188,12 @@ export function AppShell({
             <div className="flex items-center gap-1.5 text-sm font-bold tracking-tight text-[var(--ink-primary)]">
               <span>Avelonn Recover</span>
               {demoActive && (
-                <span className="rounded-[4px] border border-[#D97706]/30 bg-[#FDF6E9] px-1.5 py-0.5 text-[10px] font-bold text-[#8A5300]">
+                <span className="rounded-[4px] border border-[#544019] bg-[#261E0F] px-1.5 py-0.5 text-xs font-bold text-[#FBBF24]">
                   DÉMO
                 </span>
               )}
             </div>
-            <div className="max-w-[155px] truncate text-xs text-[#526071]">
+            <div className="max-w-[155px] truncate text-xs text-[var(--ink-secondary)]">
               {workspace.company_name}
             </div>
           </div>
@@ -206,34 +206,34 @@ export function AppShell({
             setMobileOpen(false);
             setPaletteOpen(true);
           }}
-          className="mb-3 flex w-full items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[var(--ink-muted)] transition-colors hover:border-[var(--brand-accent-border)] hover:text-[var(--ink-primary)]"
+          className="mb-3 flex w-full items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ink-muted)] transition-colors hover:border-[var(--brand-accent-border)] hover:text-[var(--ink-primary)]"
         >
           <span className="inline-flex items-center gap-2">
             <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span>Rechercher…</span>
           </span>
-          <kbd className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-secondary)]">
+          <kbd className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-xs text-[var(--ink-secondary)]">
             ⌘K
           </kbd>
         </button>
 
         {/* Auto-followups live status */}
-        <div className="mb-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-2">
+        <div className="mb-4 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-[var(--ink-secondary)]">
               {locale === 'fr' ? 'Relances auto' : 'Auto follow-ups'}
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[11px] font-semibold ${
+              className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-xs font-semibold ${
                 workspace.reminders_global_enabled
-                  ? 'bg-[#ECF6F1] text-[#1F5E42]'
-                  : 'bg-[#F2F4F7] text-[#475467]'
+                  ? 'bg-[#10261F] text-[#34D399]'
+                  : 'bg-[#1A1E2E] text-[var(--ink-secondary)]'
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   workspace.reminders_global_enabled
-                    ? 'animate-pulse-slow bg-[#1F7A54]'
+                    ? 'animate-pulse-slow bg-[#10B981]'
                     : 'bg-[#64748B]'
                 }`}
               />
@@ -254,8 +254,8 @@ export function AppShell({
                   onClick={() => setMobileOpen(false)}
                   className={`relative flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[14px] font-medium transition-colors ${
                     active
-                      ? 'bg-[#FFFFFF] font-semibold text-[var(--ink-primary)]'
-                      : 'text-[var(--ink-secondary)] hover:bg-[#FFFFFF]/75 hover:text-[var(--ink-primary)]'
+                      ? 'bg-[var(--bg-surface)] font-semibold text-[var(--ink-primary)]'
+                      : 'text-[var(--ink-secondary)] hover:bg-[#121526]/75 hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   {active && (
@@ -267,7 +267,7 @@ export function AppShell({
                     />
                   )}
                   <Icon
-                    className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-secondary)]'}`}
+                    className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent-text)]' : 'text-[var(--ink-secondary)]'}`}
                     strokeWidth={1.6}
                   />
                   <span>{item.label}</span>
@@ -289,8 +289,8 @@ export function AppShell({
                   onClick={() => setMobileOpen(false)}
                   className={`relative flex items-center justify-between gap-1.5 rounded-[6px] px-3 py-2 text-[14px] font-medium transition-colors ${
                     active
-                      ? 'bg-[#FFFFFF] font-semibold text-[var(--ink-primary)]'
-                      : 'text-[var(--ink-secondary)] hover:bg-[#FFFFFF]/75 hover:text-[var(--ink-primary)]'
+                      ? 'bg-[var(--bg-surface)] font-semibold text-[var(--ink-primary)]'
+                      : 'text-[var(--ink-secondary)] hover:bg-[#121526]/75 hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   {active && (
@@ -303,13 +303,13 @@ export function AppShell({
                   )}
                   <span className="flex min-w-0 items-center gap-2.5">
                     <Icon
-                      className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-secondary)]'}`}
+                      className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent-text)]' : 'text-[var(--ink-secondary)]'}`}
                       strokeWidth={1.6}
                     />
                     <span className="whitespace-nowrap">{item.label}</span>
                   </span>
                   {item.badge && (
-                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-secondary)]">
+                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-xs font-semibold text-[var(--ink-secondary)]">
                       <Lock className="h-2.5 w-2.5" strokeWidth={1.5} />
                       {item.badge}
                     </span>
@@ -323,10 +323,10 @@ export function AppShell({
 
       <div className="mt-4 space-y-3 border-t border-[var(--border-hairline)] pt-4">
         {demoActive ? (
-          <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-3">
+          <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
             <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-primary)]">
               <span>Espace découverte</span>
-              <span className="rounded-[4px] border border-[#D97706]/30 bg-[#FDF6E9] px-1.5 py-0.5 text-[10px] font-bold text-[#8A5300]">
+              <span className="rounded-[4px] border border-[#544019] bg-[#261E0F] px-1.5 py-0.5 text-xs font-bold text-[#FBBF24]">
                 DÉMO
               </span>
             </div>
@@ -350,22 +350,22 @@ export function AppShell({
               trial_started_at: workspace.trial_started_at,
             });
             return (
-              <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-3">
+              <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
                 <div className="flex items-center justify-between text-xs font-bold text-[var(--ink-primary)]">
                   <span className="tabular-nums">
                     {expired ? 'Essai terminé' : `Essai · ${daysLeft}\u00A0j`}
                   </span>
                   <span
-                    className={`rounded-[4px] px-1.5 py-0.5 text-[10px] font-semibold ${
+                    className={`rounded-[4px] px-1.5 py-0.5 text-xs font-semibold ${
                       expired
-                        ? 'bg-[#FCEEEA] text-[#9B2C2C]'
-                        : 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]'
+                        ? 'bg-[#2A1419] text-[#F87171]'
+                        : 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]'
                     }`}
                   >
                     {expired ? 'Expiré' : 'Actif'}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] leading-snug text-[var(--ink-secondary)]">
+                <p className="mt-1 text-xs leading-snug text-[var(--ink-secondary)]">
                   {expired
                     ? 'Choisissez Solo ou Pro pour reprendre vos envois.'
                     : `1 essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise.`}
@@ -384,13 +384,13 @@ export function AppShell({
         )}
 
         <div className="flex items-center gap-2 px-1.5 text-xs text-[var(--ink-secondary)]">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[#1F7A54]" strokeWidth={1.5} />
+          <ShieldCheck className="h-4 w-4 shrink-0 text-[#34D399]" strokeWidth={1.5} />
           <span className="truncate">{userEmail}</span>
         </div>
         <button
           type="button"
           onClick={handleSignOut}
-          className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[#FCEEEA] hover:text-[#9B2C2C]"
+          className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[#2A1419] hover:text-[#F87171]"
         >
           <LogOut className="h-4 w-4" strokeWidth={1.5} />
           <span>{demoActive ? 'Quitter la démo' : locale === 'fr' ? 'Déconnexion' : 'Sign out'}</span>
@@ -421,7 +421,7 @@ export function AppShell({
           <BrandMark size={28} />
           <span className="text-sm font-bold text-[var(--ink-primary)]">Avelonn Recover</span>
           {demoActive && (
-            <span className="rounded-[4px] border border-[#D97706]/30 bg-[#FDF6E9] px-1.5 py-0.5 text-[10px] font-bold text-[#8A5300]">
+            <span className="rounded-[4px] border border-[#544019] bg-[#261E0F] px-1.5 py-0.5 text-xs font-bold text-[#FBBF24]">
               DÉMO
             </span>
           )}
@@ -431,7 +431,7 @@ export function AppShell({
             type="button"
             onClick={() => setPaletteOpen(true)}
             aria-label="Rechercher"
-            className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-secondary)]"
+            className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 text-[var(--ink-secondary)]"
           >
             <Search className="h-4 w-4" strokeWidth={1.5} />
           </button>
@@ -439,7 +439,7 @@ export function AppShell({
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Menu"
-            className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-primary)]"
+            className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 text-[var(--ink-primary)]"
           >
             {mobileOpen ? <X className="h-4 w-4" strokeWidth={1.5} /> : <Menu className="h-4 w-4" strokeWidth={1.5} />}
           </button>
@@ -451,24 +451,24 @@ export function AppShell({
         <div className="fixed inset-0 z-40 flex md:hidden">
           <div className="w-[260px] border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)]">{renderSidebarBody()}</div>
           <div
-            className="flex-1 bg-[#111018]/30"
+            className="flex-1 bg-[#05060D]/70"
             onClick={() => setMobileOpen(false)}
           />
         </div>
       )}
 
       {/* Main Content Area */}
-      <main className="md:pl-[248px]">
+      <main className="app-ambient min-h-screen md:pl-[248px]">
         <div className="mx-auto max-w-[1280px] space-y-6 px-4 py-6 sm:px-8 sm:py-8">
           {/* Permanent Demo Mode Banner — strictly separated from real Trial */}
           {demoActive && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#D97706]/35 border-l-2 border-l-[#D97706] bg-[#FDF6E9] px-4 py-3 text-[var(--ink-primary)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#544019] border-l-2 border-l-[#F59E0B] bg-[#261E0F] px-4 py-3 text-[var(--ink-primary)]">
               <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] bg-[#D97706] text-[#FFFFFF]">
-                  <FlaskConical className="h-4 w-4" strokeWidth={1.5} />
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] bg-[#F59E0B] text-[#090A14]">
+                  <FlaskConical className="h-4 w-4" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-[#8A5300] sm:text-sm">
+                  <div className="text-xs font-bold text-[#FBBF24] sm:text-sm">
                     Mode Démo (données fictives)
                   </div>
                   <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
@@ -487,7 +487,7 @@ export function AppShell({
                 {!hasUsedTrialForDemoEmail && (
                   <Link
                     href={`/signup?email=${encodeURIComponent(userEmail)}`}
-                    className="text-xs font-semibold text-[var(--brand-accent)] underline hover:text-[var(--ink-primary)]"
+                    className="text-xs font-semibold text-[var(--brand-accent-text)] underline hover:text-[var(--ink-primary)]"
                   >
                     Créer mon espace réel (essai {TRIAL_DURATION_DAYS}&nbsp;j)
                   </Link>
@@ -496,7 +496,15 @@ export function AppShell({
             </div>
           )}
 
-          {children}
+          <motion.div
+            key={pathname}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-6"
+          >
+            {children}
+          </motion.div>
         </div>
       </main>
     </div>

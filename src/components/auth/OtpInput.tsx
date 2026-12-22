@@ -124,7 +124,7 @@ export function OtpInput({
             onChange={(e) => setDigitAt(idx, e.target.value)}
             onKeyDown={(e) => handleKeyDown(idx, e)}
             onPaste={handlePaste}
-            className="h-12 w-10 rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] text-center font-mono text-lg font-bold tabular-nums text-[#111018] outline-none transition-colors focus:border-[#6E52F5] focus:bg-white focus:ring-2 focus:ring-[#6E52F5]/20 disabled:opacity-50 sm:w-11"
+            className="h-12 w-10 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-center font-mono text-lg font-bold tabular-nums text-[var(--ink-primary)] outline-none transition-colors focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)] focus:ring-2 focus:ring-[var(--brand-accent)]/30 disabled:opacity-50 sm:w-11"
           />
         ))}
       </div>
@@ -135,7 +135,7 @@ export function OtpInput({
             type="button"
             disabled={cooldown > 0 || resending || disabled}
             onClick={handleResendClick}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6E52F5] hover:underline disabled:text-[#555466] disabled:no-underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-accent-text)] hover:underline disabled:text-[var(--ink-secondary)] disabled:no-underline"
           >
             {resending ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

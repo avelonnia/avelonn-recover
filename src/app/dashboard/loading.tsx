@@ -2,7 +2,7 @@ import { CardSkeleton, Skeleton } from '@/components/ui/Skeleton';
 
 export default function DashboardLoading() {
   return (
-    <div className="min-h-screen bg-[#F8F8FB] p-6 md:pl-[264px]">
+    <div className="min-h-screen bg-[var(--bg-canvas)] p-6 md:pl-[264px]">
       <div className="mx-auto max-w-[1280px] space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-2">

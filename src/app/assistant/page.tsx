@@ -1,6 +1,6 @@
 import { AppShell } from '@/components/layout/AppShell';
 import { AssistantClient } from '@/components/assistant/AssistantClient';
-import { PLAN_LIMITS } from '@/config/plans';
+import { getEffectivePlanLimits } from '@/config/plans';
 import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
 import type { AiChatMessageRow, AiChatThreadRow } from '@/lib/types';
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AssistantPage() {
   const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail } = await requireWorkspaceContext();
-  const limits = PLAN_LIMITS[workspace.plan_tier] ?? PLAN_LIMITS.TRIAL;
+  const limits = getEffectivePlanLimits(workspace.plan_tier, userEmail);
 
   if (isDemo || !limits.aiChatEnabled) {
     return (

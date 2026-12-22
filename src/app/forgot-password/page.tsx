@@ -38,25 +38,25 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8F8FB] p-4">
-      <div className="w-full max-w-md rounded-[6px] border border-[#E6E6EE] bg-white p-8">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] p-4">
+      <div className="w-full max-w-md rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8">
         <Link href="/" className="mb-6 inline-flex items-center">
           <BrandLockup className="h-9 w-auto" />
         </Link>
 
-        <h1 className="text-2xl font-bold text-[#111018]">Réinitialiser le mot de passe</h1>
-        <p className="mt-1 text-sm text-[#555466]">
+        <h1 className="text-2xl font-bold text-[var(--ink-primary)]">Réinitialiser le mot de passe</h1>
+        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
           Recevez un lien de connexion sécurisé par email.
         </p>
 
         {sent ? (
-          <div className="mt-6 rounded-[6px] border border-[#1F7A54]/30 bg-[#ECF6F1] p-4 text-sm text-[#1F5E42]">
+          <div className="mt-6 rounded-[6px] border border-[#1D4D3D] bg-[#10261F] p-4 text-sm text-[#34D399]">
             Si un compte correspond à <strong>{email}</strong>, un lien vient d’être envoyé.
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#555466]">
+              <label className="mb-1.5 block text-xs font-semibold text-[var(--ink-secondary)]">
                 Email professionnel
               </label>
               <input
@@ -64,18 +64,18 @@ export default function ForgotPasswordPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               />
             </div>
             {error && (
-              <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3.5 py-2.5 text-xs font-medium text-[#9B2C2C]">
+              <p className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3.5 py-2.5 text-xs font-medium text-[#F87171]">
                 {error}
               </p>
             )}
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#6E52F5] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:bg-[#5B3EE0] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" strokeWidth={1.5} />}
               Envoyer le lien
@@ -83,8 +83,8 @@ export default function ForgotPasswordPage() {
           </form>
         )}
 
-        <p className="mt-6 text-center text-xs text-[#555466]">
-          <Link href="/login" className="font-semibold text-[#6E52F5] hover:underline">
+        <p className="mt-6 text-center text-xs text-[var(--ink-secondary)]">
+          <Link href="/login" className="font-semibold text-[var(--brand-accent-text)] hover:underline">
             Retour à la connexion
           </Link>
         </p>

@@ -20,7 +20,7 @@ export function HelpTip({ title, description, guideHref = '/aide' }: HelpTipProp
         content={
           <div className="space-y-0.5">
             <div className="font-semibold text-[var(--bg-canvas)]">{title}</div>
-            <div className="text-[11px] text-[var(--bg-canvas)]/85">{description}</div>
+            <div className="text-xs text-[var(--bg-canvas)]/85">{description}</div>
           </div>
         }
         disabled={open}
@@ -29,14 +29,14 @@ export function HelpTip({ title, description, guideHref = '/aide' }: HelpTipProp
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           aria-label={`Aide : ${title}`}
-          className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] text-[var(--ink-secondary)] transition hover:border-[var(--brand-accent)] hover:text-[var(--brand-accent)]"
+          className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition hover:border-[var(--brand-accent)] hover:text-[var(--brand-accent-text)]"
         >
           <HelpCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
         </button>
       </SmartTooltip>
 
       {open && (
-        <div className="absolute left-0 top-7 z-40 w-72 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-3.5 text-left">
+        <div className="absolute left-0 top-7 z-40 w-72 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 text-left">
           <div className="flex items-start justify-between gap-2">
             <span className="text-xs font-bold text-[var(--ink-primary)]">{title}</span>
             <button
@@ -48,11 +48,11 @@ export function HelpTip({ title, description, guideHref = '/aide' }: HelpTipProp
               <X className="h-3.5 w-3.5" strokeWidth={1.5} />
             </button>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-secondary)]">{description}</p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">{description}</p>
           <Link
             href={guideHref}
             onClick={() => setOpen(false)}
-            className="mt-2 inline-block text-[11px] font-semibold text-[var(--brand-accent)] hover:underline"
+            className="mt-2 inline-block text-xs font-semibold text-[var(--brand-accent-text)] hover:underline"
           >
             Voir dans Guide &amp; Vidéos →
           </Link>

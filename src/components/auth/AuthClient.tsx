@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, CheckCircle2, KeyRound, Loader2, Mail, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, KeyRound, Loader2, Mail, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
 import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/config/plans';
@@ -15,6 +15,21 @@ interface AuthClientProps {
   mode: 'login' | 'signup';
   initialEmail?: string;
   initialAuthError?: string | null;
+}
+
+function normalizePhoneNumber(raw: string): string | null {
+  const cleaned = raw.replace(/[\s().-]/g, '');
+  if (!cleaned) return null;
+  if (/^0[67]\d{8}$/.test(cleaned)) {
+    return `+33${cleaned.slice(1)}`;
+  }
+  if (/^00\d{8,15}$/.test(cleaned)) {
+    return `+${cleaned.slice(2)}`;
+  }
+  if (/^\+[1-9]\d{7,14}$/.test(cleaned)) {
+    return cleaned;
+  }
+  return null;
 }
 
 function getClientRedirectOrigin(): string {
@@ -65,14 +80,15 @@ function MicrosoftLogo() {
 export function AuthClient({ mode, initialEmail = '', initialAuthError = null }: AuthClientProps) {
   const router = useRouter();
   const isSignup = mode === 'signup';
-  const [authMethod, setAuthMethod] = useState<'password' | 'otp'>('password');
+  const [authMethod, setAuthMethod] = useState<'password' | 'otp' | 'phone'>('password');
   const [step, setStep] = useState<'form' | 'otp_verify' | 'mfa_verify'>('form');
-  const [otpPurpose, setOtpPurpose] = useState<'signup' | 'login_code' | 'new_device'>('login_code');
+  const [otpPurpose, setOtpPurpose] = useState<'signup' | 'login_code' | 'new_device' | 'phone_code'>('login_code');
   const [otpCode, setOtpCode] = useState('');
   const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState('');
 
   const [email, setEmail] = useState(initialEmail);
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(initialAuthError);
   const [info, setInfo] = useState<string | null>(null);
@@ -177,6 +193,37 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
     setError(null);
     setInfo(null);
 
+    if (authMethod === 'phone') {
+      const normalized = normalizePhoneNumber(phone);
+      if (!normalized) {
+        setError('Renseignez un numéro valide (ex. 06 12 34 56 78 ou +33 6 12 34 56 78).');
+        return;
+      }
+      if (!supabaseReady) {
+        setDemoModalOpen(true);
+        return;
+      }
+      setLoading(true);
+      try {
+        const supabase = createClient();
+        const { error: smsErr } = await supabase.auth.signInWithOtp({ phone: normalized });
+        if (smsErr) {
+          setError('Impossible d’envoyer le SMS pour le moment. Utilisez l’email ou réessayez.');
+          return;
+        }
+        setPhone(normalized);
+        setOtpPurpose('phone_code');
+        setOtpCode('');
+        setStep('otp_verify');
+        toast.success('Code à 6 chiffres envoyé par SMS\u00A0!');
+      } catch {
+        setError('Le service d’authentification par téléphone est momentanément indisponible.');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Renseignez une adresse email professionnelle valide.');
@@ -265,12 +312,18 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
     setLoading(true);
     try {
       const supabase = createClient();
-      const verifyType = otpPurpose === 'signup' ? 'signup' : 'email';
-      const { error: verErr } = await supabase.auth.verifyOtp({
-        email: email.trim().toLowerCase(),
-        token: code,
-        type: verifyType,
-      });
+      const { error: verErr } =
+        otpPurpose === 'phone_code'
+          ? await supabase.auth.verifyOtp({
+              phone: normalizePhoneNumber(phone) ?? phone,
+              token: code,
+              type: 'sms',
+            })
+          : await supabase.auth.verifyOtp({
+              email: email.trim().toLowerCase(),
+              token: code,
+              type: otpPurpose === 'signup' ? 'signup' : 'email',
+            });
       if (verErr) {
         setError('Code invalide ou expiré. Vérifiez les 6 chiffres ou demandez un nouveau code.');
         return;
@@ -294,6 +347,12 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
   const handleResendOtp = async () => {
     if (!supabaseReady) return;
     const supabase = createClient();
+    if (otpPurpose === 'phone_code') {
+      const normalized = normalizePhoneNumber(phone) ?? phone;
+      await supabase.auth.signInWithOtp({ phone: normalized });
+      toast.success('Nouveau SMS envoyé\u00A0!');
+      return;
+    }
     const cleanEmail = email.trim().toLowerCase();
     if (otpPurpose === 'signup') {
       await supabase.auth.resend({ type: 'signup', email: cleanEmail });
@@ -334,14 +393,18 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8F8FB] p-4">
-      <div className="w-full max-w-md rounded-[6px] border border-[#E6E6EE] bg-white p-8">
+    <div className="landing-obsidian-grid relative flex min-h-screen items-center justify-center overflow-hidden p-4">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(99,91,255,0.22)_0%,transparent_65%)] blur-2xl"
+      />
+      <div className="relative w-full max-w-md rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-8">
         <div className="flex items-center justify-between">
           <Link href="/" className="inline-flex items-center">
-            <BrandLockup className="h-9 w-auto" />
+            <BrandLockup variant="dark" className="h-9 w-auto" />
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2.5 py-1 text-xs font-bold text-[#1F5E42]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
+          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#1D4D3D] bg-[#10261F] px-2.5 py-1 text-xs font-bold text-[#34D399]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
             Essai {TRIAL_DURATION_DAYS}&nbsp;j
           </span>
         </div>
@@ -349,12 +412,26 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
         {step === 'otp_verify' && (
           <div className="mt-6 space-y-5">
             <div className="text-center space-y-1.5">
-              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[#E6E6EE] bg-[#F2EEFF] text-[#6E52F5]">
-                <Mail className="h-5 w-5" strokeWidth={1.5} />
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]">
+                {otpPurpose === 'phone_code' ? (
+                  <Smartphone className="h-5 w-5" strokeWidth={1.5} />
+                ) : (
+                  <Mail className="h-5 w-5" strokeWidth={1.5} />
+                )}
               </div>
-              <h1 className="text-xl font-bold text-[#111018]">Vérifiez votre email</h1>
-              <p className="text-xs text-[#555466]">
-                Saisissez le code à 6 chiffres envoyé à <strong>{email}</strong>.
+              <h1 className="text-xl font-bold text-[var(--ink-primary)]">
+                {otpPurpose === 'phone_code' ? 'Vérifiez votre téléphone' : 'Vérifiez votre email'}
+              </h1>
+              <p className="text-xs text-[var(--ink-secondary)]">
+                {otpPurpose === 'phone_code' ? (
+                  <>
+                    Saisissez le code à 6 chiffres envoyé par SMS au <strong>{phone}</strong>.
+                  </>
+                ) : (
+                  <>
+                    Saisissez le code à 6 chiffres envoyé à <strong>{email}</strong>.
+                  </>
+                )}
               </p>
             </div>
 
@@ -367,12 +444,12 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
             />
 
             {error && (
-              <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3.5 py-2.5 text-xs font-medium text-[#9B2C2C]">
+              <p className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3.5 py-2.5 text-xs font-medium text-[#F87171]">
                 {error}
               </p>
             )}
             {info && !error && (
-              <p className="rounded-[6px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-3.5 py-2.5 text-xs font-medium text-[#1F5E42]">
+              <p className="rounded-[6px] border border-[#1D4D3D] bg-[#10261F] px-3.5 py-2.5 text-xs font-medium text-[#34D399]">
                 {info}
               </p>
             )}
@@ -381,7 +458,7 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
               type="button"
               disabled={loading || otpCode.length !== 6}
               onClick={() => void handleVerifyOtp()}
-              className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#6E52F5] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:bg-[#5B3EE0] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" strokeWidth={1.5} />}
               Valider le code
@@ -394,9 +471,9 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
                 setOtpCode('');
                 setError(null);
               }}
-              className="w-full text-center text-xs font-semibold text-[#555466] hover:text-[#111018]"
+              className="w-full text-center text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             >
-              ← Modifier mon adresse email
+              {otpPurpose === 'phone_code' ? '← Modifier mon numéro' : '← Modifier mon adresse email'}
             </button>
           </div>
         )}
@@ -404,11 +481,11 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
         {step === 'mfa_verify' && (
           <div className="mt-6 space-y-5">
             <div className="text-center space-y-1.5">
-              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[#E6E6EE] bg-[#F2EEFF] text-[#6E52F5]">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]">
                 <KeyRound className="h-5 w-5" strokeWidth={1.5} />
               </div>
-              <h1 className="text-xl font-bold text-[#111018]">Validation 2FA requise</h1>
-              <p className="text-xs text-[#555466]">
+              <h1 className="text-xl font-bold text-[var(--ink-primary)]">Validation 2FA requise</h1>
+              <p className="text-xs text-[var(--ink-secondary)]">
                 Saisissez le code à 6 chiffres généré par votre application d’authentification.
               </p>
             </div>
@@ -421,7 +498,7 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
             />
 
             {error && (
-              <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3.5 py-2.5 text-xs font-medium text-[#9B2C2C]">
+              <p className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3.5 py-2.5 text-xs font-medium text-[#F87171]">
                 {error}
               </p>
             )}
@@ -430,7 +507,7 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
               type="button"
               disabled={loading || mfaCode.length !== 6}
               onClick={() => void handleVerifyMfa()}
-              className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#6E52F5] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:bg-[#5B3EE0] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               Accéder à mon espace
@@ -440,23 +517,23 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
 
         {step === 'form' && (
           <>
-            <h1 className="mt-5 text-2xl font-bold text-[#111018]">
+            <h1 className="mt-5 text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
               {isSignup ? 'Démarrer l’essai gratuit' : 'Connexion'}
             </h1>
-            <p className="mt-1 text-sm text-[#555466]">
+            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
               {isSignup
-                ? `1 seul essai gratuit de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise, puis Solo (${PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois) ou Pro (${PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois).`
-                : `Accédez à votre cockpit ou démarrez votre essai gratuit de ${TRIAL_DURATION_DAYS}\u00A0jours.`}
+                ? `Essai ${TRIAL_DURATION_DAYS}\u00A0jours, puis Solo (${PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois) ou Pro (${PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois).`
+                : 'Accédez à votre cockpit par email ou téléphone.'}
             </p>
 
             {isSignup && (
-              <div className="mt-4 space-y-1.5 rounded-[6px] border border-[#E6E6EE] border-l-2 border-l-[#6E52F5] bg-[#F2EEFF]/60 p-3.5 text-xs text-[#111018]">
+              <div className="mt-4 space-y-1.5 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--brand-accent)] bg-[var(--brand-accent-soft)] p-3.5 text-xs text-[var(--ink-primary)]">
                 <div className="flex items-center gap-2 font-semibold">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1F7A54]" strokeWidth={1.5} />
-                  {PLAN_LIMITS.TRIAL.maxExtractions} extractions IA Vision · {PLAN_LIMITS.TRIAL.maxSentEmails} emails · {PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers suivis
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#34D399]" strokeWidth={1.5} />
+                  {PLAN_LIMITS.TRIAL.maxExtractions} extractions IA · {PLAN_LIMITS.TRIAL.maxSentEmails} emails · {PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers
                 </div>
                 <div className="flex items-center gap-2 font-semibold">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1F7A54]" strokeWidth={1.5} />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#34D399]" strokeWidth={1.5} />
                   Sans carte bancaire · Sans engagement
                 </div>
               </div>
@@ -468,83 +545,124 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
                 type="button"
                 disabled={oauthLoading !== null}
                 onClick={() => void handleOAuth('google')}
-                className="flex items-center justify-center gap-2 rounded-[6px] border border-[#E6E6EE] bg-white px-3 py-2.5 text-xs font-semibold text-[#111018] transition-colors hover:bg-[#F3F3F7] disabled:opacity-60"
+                className="flex items-center justify-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] disabled:opacity-60"
               >
                 {oauthLoading === 'google' ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <GoogleLogo />
                 )}
-                Continuer avec Google
+                Google
               </button>
 
               <button
                 type="button"
                 disabled={oauthLoading !== null}
                 onClick={() => void handleOAuth('azure')}
-                className="flex items-center justify-center gap-2 rounded-[6px] border border-[#E6E6EE] bg-white px-3 py-2.5 text-xs font-semibold text-[#111018] transition-colors hover:bg-[#F3F3F7] disabled:opacity-60"
+                className="flex items-center justify-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] disabled:opacity-60"
               >
                 {oauthLoading === 'azure' ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <MicrosoftLogo />
                 )}
-                Continuer avec Microsoft
+                Microsoft
               </button>
             </div>
 
             <div className="my-4 flex items-center gap-3">
-              <div className="h-px flex-1 bg-[#E6E6EE]" />
-              <span className="text-[11px] font-medium text-[#7C7B8E]">ou par email</span>
-              <div className="h-px flex-1 bg-[#E6E6EE]" />
+              <div className="h-px flex-1 bg-[var(--border-hairline)]" />
+              <span className="text-xs font-medium text-[var(--ink-muted)]">ou par email / téléphone</span>
+              <div className="h-px flex-1 bg-[var(--border-hairline)]" />
             </div>
 
             {/* Auth mode tabs */}
-            <div className="mb-4 grid grid-cols-2 rounded-[6px] border border-[#E6E6EE] bg-[#F3F3F7] p-1 text-xs font-semibold">
+            <div className="mb-4 grid grid-cols-3 gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-xs font-semibold">
               <button
                 type="button"
-                onClick={() => setAuthMethod('password')}
+                onClick={() => {
+                  setAuthMethod('password');
+                  setError(null);
+                }}
                 className={`rounded-[5px] py-1.5 transition-colors ${
-                  authMethod === 'password' ? 'border border-[#E6E6EE] bg-white text-[#111018]' : 'text-[#555466]'
+                  authMethod === 'password'
+                    ? 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 Mot de passe
               </button>
               <button
                 type="button"
-                onClick={() => setAuthMethod('otp')}
+                onClick={() => {
+                  setAuthMethod('otp');
+                  setError(null);
+                }}
                 className={`inline-flex items-center justify-center gap-1 rounded-[5px] py-1.5 transition-colors ${
-                  authMethod === 'otp' ? 'border border-[#E6E6EE] bg-white text-[#111018]' : 'text-[#555466]'
+                  authMethod === 'otp'
+                    ? 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
                 <Mail className="h-3 w-3" strokeWidth={1.5} />
-                Code par email
+                Code email
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMethod('phone');
+                  setError(null);
+                }}
+                className={`inline-flex items-center justify-center gap-1 rounded-[5px] py-1.5 transition-colors ${
+                  authMethod === 'phone'
+                    ? 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Smartphone className="h-3 w-3" strokeWidth={1.5} />
+                Téléphone
               </button>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#555466]">
-                  Email professionnel
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="vous@entreprise.fr"
-                  className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
-                />
-              </div>
+              {authMethod === 'phone' ? (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[var(--ink-secondary)]">
+                    Numéro de téléphone mobile
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="06 12 34 56 78 ou +33 6 12 34 56 78"
+                    className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[var(--ink-secondary)]">
+                    Email professionnel
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="vous@entreprise.fr"
+                    className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
+                  />
+                </div>
+              )}
 
               {authMethod === 'password' && (
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <label className="text-xs font-semibold text-[#555466]">
+                    <label className="text-xs font-semibold text-[var(--ink-secondary)]">
                       {isSignup ? 'Mot de passe (8 caractères min.)' : 'Mot de passe'}
                     </label>
                     {!isSignup && (
-                      <Link href="/forgot-password" className="text-xs font-medium text-[#6E52F5] hover:underline">
+                      <Link href="/forgot-password" className="text-xs font-medium text-[var(--brand-accent-text)] hover:underline">
                         Oublié&nbsp;?
                       </Link>
                     )}
@@ -556,18 +674,18 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
+                    className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
                   />
                 </div>
               )}
 
               {error && (
-                <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3.5 py-2.5 text-xs font-medium text-[#9B2C2C]">
+                <p className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3.5 py-2.5 text-xs font-medium text-[#F87171]">
                   {error}
                 </p>
               )}
               {info && (
-                <p className="rounded-[6px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-3.5 py-2.5 text-xs font-medium text-[#1F5E42]">
+                <p className="rounded-[6px] border border-[#1D4D3D] bg-[#10261F] px-3.5 py-2.5 text-xs font-medium text-[#34D399]">
                   {info}
                 </p>
               )}
@@ -575,10 +693,12 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#6E52F5] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:bg-[#5B3EE0] disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
               >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" strokeWidth={1.5} />}
-                {authMethod === 'otp'
+                {authMethod === 'phone'
+                  ? 'Recevoir le code SMS'
+                  : authMethod === 'otp'
                   ? 'Recevoir un code à 6 chiffres'
                   : isSignup
                   ? 'Démarrer l’essai gratuit'
@@ -587,31 +707,31 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
             </form>
 
             <div className="my-4 flex items-center gap-3">
-              <div className="h-px flex-1 bg-[#E6E6EE]" />
-              <span className="text-xs font-medium text-[#7C7B8E]">ou</span>
-              <div className="h-px flex-1 bg-[#E6E6EE]" />
+              <div className="h-px flex-1 bg-[var(--border-hairline)]" />
+              <span className="text-xs font-medium text-[var(--ink-muted)]">ou</span>
+              <div className="h-px flex-1 bg-[var(--border-hairline)]" />
             </div>
 
             <button
               type="button"
               onClick={() => setDemoModalOpen(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-[6px] border border-[#6E52F5]/40 bg-[#F2EEFF] px-5 py-2.5 text-xs font-bold text-[#6E52F5] transition-colors hover:bg-[#E6E6EE]/60"
+              className="flex w-full items-center justify-center gap-2 rounded-[6px] border border-[var(--brand-accent)]/40 bg-[var(--brand-accent-soft)] px-5 py-2.5 text-xs font-bold text-[var(--brand-accent-text)] transition-colors hover:bg-[var(--bg-hover)]"
             >
               <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
               Tester la démo
             </button>
 
-            <div className="mt-5 flex items-center justify-between text-xs text-[#555466]">
+            <div className="mt-5 flex items-center justify-between text-xs text-[var(--ink-secondary)]">
               <span>
                 {isSignup ? 'Déjà inscrit\u00A0?' : 'Nouveau\u00A0?'}{' '}
                 <Link
                   href={isSignup ? '/login' : '/signup'}
-                  className="font-semibold text-[#6E52F5] hover:underline"
+                  className="font-semibold text-[var(--brand-accent-text)] hover:underline"
                 >
                   {isSignup ? 'Se connecter' : 'Démarrer l’essai gratuit'}
                 </Link>
               </span>
-              <Link href="/pricing" className="font-semibold text-[#111018] hover:underline">
+              <Link href="/pricing" className="font-semibold text-[var(--ink-primary)] hover:underline">
                 Voir les tarifs →
               </Link>
             </div>

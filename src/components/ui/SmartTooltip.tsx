@@ -177,11 +177,11 @@ export function SmartTooltip({
             id={tooltipId}
             role="tooltip"
             style={{ top: `${coords.top}px`, left: `${coords.left}px` }}
-            className="pointer-events-none fixed z-[100] flex max-w-xs items-center gap-2 rounded-[5px] bg-[#111018] px-2.5 py-1.5 text-[12px] leading-snug text-[#F7F6F2]"
+            className="pointer-events-none fixed z-[100] flex max-w-xs items-center gap-2 rounded-[5px] border border-[#323856] bg-[#161A2E] px-2.5 py-1.5 text-xs font-medium leading-snug text-[#F8FAFC]"
           >
             <span>{content}</span>
             {shortcut && (
-              <kbd className="shrink-0 rounded-[3px] border border-white/20 bg-white/10 px-1 py-0.5 font-mono text-[10px] leading-none text-[#F7F6F2]/90">
+              <kbd className="shrink-0 rounded-[3px] border border-white/20 bg-white/10 px-1 py-0.5 font-mono text-xs leading-none text-[#F7F6F2]/90">
                 {shortcut}
               </kbd>
             )}

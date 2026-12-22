@@ -81,10 +81,10 @@ export function OnboardingChecklist({
   };
 
   return (
-    <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-4 sm:p-5">
+    <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-[5px] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-[5px] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]">
             <Sparkles className="h-4 w-4" strokeWidth={1.5} />
           </div>
           <div>
@@ -92,7 +92,7 @@ export function OnboardingChecklist({
               <h2 className="text-sm font-bold text-[var(--ink-primary)]">
                 Bien démarrer
               </h2>
-              <span className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--brand-accent)]">
+              <span className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-[var(--brand-accent-text)]">
                 {completedCount} / {steps.length}
               </span>
             </div>
@@ -111,7 +111,7 @@ export function OnboardingChecklist({
               type="button"
               onClick={() => setCollapsed((prev) => !prev)}
               aria-label={collapsed ? 'Déplier' : 'Replier'}
-              className="rounded-[5px] border border-[var(--border-hairline)] p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]"
+              className="rounded-[5px] border border-[var(--border-hairline)] p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]"
             >
               {collapsed ? (
                 <ChevronDown className="h-4 w-4" strokeWidth={1.5} />
@@ -125,7 +125,7 @@ export function OnboardingChecklist({
               type="button"
               onClick={handleDismiss}
               aria-label="Masquer la checklist"
-              className="rounded-[5px] border border-[var(--border-hairline)] p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]"
+              className="rounded-[5px] border border-[var(--border-hairline)] p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]"
             >
               <X className="h-4 w-4" strokeWidth={1.5} />
             </button>
@@ -141,20 +141,20 @@ export function OnboardingChecklist({
               href={step.href}
               className={`flex items-center justify-between gap-2 rounded-[5px] border px-3 py-2 text-xs transition-colors ${
                 step.done
-                  ? 'border-[#1F7A54]/25 bg-[#ECF6F1] text-[#1F5E42]'
-                  : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]/60 text-[var(--ink-primary)] hover:bg-[#FFFFFF]'
+                  ? 'border-[#1D4D3D] bg-[#10261F] text-[#34D399]'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]/60 text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]'
               }`}
             >
               <span className="flex items-center gap-2 font-medium">
                 {step.done ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1F7A54]" strokeWidth={1.5} />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34D399]" strokeWidth={1.5} />
                 ) : (
                   <Circle className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" strokeWidth={1.5} />
                 )}
                 <span className={step.done ? 'line-through opacity-80' : ''}>{step.label}</span>
               </span>
               {!step.done && (
-                <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[var(--brand-accent)]">
+                <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[var(--brand-accent-text)]">
                   {step.cta}
                   <ArrowRight className="h-3 w-3" strokeWidth={1.5} />
                 </span>

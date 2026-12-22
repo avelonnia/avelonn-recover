@@ -51,8 +51,9 @@ export function BrandThemeSection({
   const secondaryInputText = isValidHexColor(secondaryDraft) ? secondaryDraft : safeSecondary;
 
   const primaryContrast = useMemo(() => getContrastTextColor(safePrimary), [safePrimary]);
-  const primarySoftBg = useMemo(() => lightenHex(safePrimary, 0.9), [safePrimary]);
-  const primaryBorder = useMemo(() => hexToRgba(safePrimary, 0.3), [safePrimary]);
+  const primarySoftBg = useMemo(() => hexToRgba(safePrimary, 0.16), [safePrimary]);
+  const primarySoftText = useMemo(() => lightenHex(safePrimary, 0.45), [safePrimary]);
+  const primaryBorder = useMemo(() => hexToRgba(safePrimary, 0.38), [safePrimary]);
 
   const emitUpdate = (
     nextPrimary: string,
@@ -69,12 +70,12 @@ export function BrandThemeSection({
   };
 
   return (
-    <div className="space-y-5 rounded-[8px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6">
+    <div className="space-y-5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div
             className="flex h-8 w-8 items-center justify-center rounded-[6px]"
-            style={{ backgroundColor: primarySoftBg, color: safePrimary }}
+            style={{ backgroundColor: primarySoftBg, color: primarySoftText }}
           >
             <Palette className="h-4 w-4" strokeWidth={1.6} />
           </div>
@@ -84,8 +85,8 @@ export function BrandThemeSection({
                 Couleurs &amp; identité de votre espace
               </h2>
               <span
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                style={{ backgroundColor: primarySoftBg, color: safePrimary }}
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
+                style={{ backgroundColor: primarySoftBg, color: primarySoftText }}
               >
                 <Sparkles className="h-2.5 w-2.5" />
                 Aperçu en direct
@@ -104,7 +105,7 @@ export function BrandThemeSection({
             setSecondaryDraft(DEFAULT_BRAND_SECONDARY);
             onReset();
           }}
-          className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
+          className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
         >
           <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
           Réinitialiser
@@ -135,16 +136,16 @@ export function BrandThemeSection({
                     className="flex items-center gap-2.5 rounded-[6px] border p-2.5 text-left transition-colors"
                     style={{
                       borderColor: isSelected ? safePrimary : 'var(--border-hairline)',
-                      backgroundColor: isSelected ? primarySoftBg : '#FFFFFF',
+                      backgroundColor: isSelected ? primarySoftBg : 'var(--bg-surface)',
                     }}
                   >
                     <span className="flex shrink-0 -space-x-1.5">
                       <span
-                        className="h-4 w-4 rounded-full border border-white ring-1 ring-black/10"
+                        className="h-4 w-4 rounded-full border border-[var(--bg-surface)] ring-1 ring-white/10"
                         style={{ backgroundColor: preset.primaryColor }}
                       />
                       <span
-                        className="h-4 w-4 rounded-full border border-white ring-1 ring-black/10"
+                        className="h-4 w-4 rounded-full border border-[var(--bg-surface)] ring-1 ring-white/10"
                         style={{ backgroundColor: preset.secondaryColor }}
                       />
                     </span>
@@ -167,7 +168,7 @@ export function BrandThemeSection({
                 Couleur principale (boutons &amp; PDF)
               </label>
               <div className="flex items-center gap-2.5">
-                <label className="relative flex h-9 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-white">
+                <label className="relative flex h-9 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
                   <input
                     type="color"
                     aria-label="Choisir la couleur principale"
@@ -200,17 +201,17 @@ export function BrandThemeSection({
                   }}
                   onBlur={() => setPrimaryDraft(primaryInputText)}
                   placeholder="#6E52F5"
-                  className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-white px-2.5 py-1.5 font-mono text-xs font-semibold uppercase text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
+                  className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-xs font-semibold uppercase text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                 />
               </div>
             </div>
 
             <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
               <label className="mb-2 block text-xs font-semibold text-[var(--ink-secondary)]">
-                Encre titres &amp; structure
+                Teinte de la barre latérale
               </label>
               <div className="flex items-center gap-2.5">
-                <label className="relative flex h-9 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-white">
+                <label className="relative flex h-9 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
                   <input
                     type="color"
                     aria-label="Choisir la couleur d’encre"
@@ -243,7 +244,7 @@ export function BrandThemeSection({
                   }}
                   onBlur={() => setSecondaryDraft(secondaryInputText)}
                   placeholder="#111018"
-                  className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-white px-2.5 py-1.5 font-mono text-xs font-semibold uppercase text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
+                  className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-xs font-semibold uppercase text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                 />
               </div>
             </div>
@@ -265,7 +266,7 @@ export function BrandThemeSection({
                     className="flex items-center gap-2 rounded-[6px] border px-3 py-2 text-left text-xs font-semibold transition-colors"
                     style={{
                       borderColor: active ? safePrimary : 'var(--border-hairline)',
-                      backgroundColor: active ? primarySoftBg : '#FFFFFF',
+                      backgroundColor: active ? primarySoftBg : 'var(--bg-surface)',
                       color: 'var(--ink-primary)',
                     }}
                   >
@@ -281,12 +282,12 @@ export function BrandThemeSection({
           </div>
 
           {!isDemo && (
-            <p className="text-[11px] text-[var(--ink-muted)]">
+            <p className="text-xs text-[var(--ink-muted)]">
               Cliquez sur «&nbsp;Enregistrer les réglages&nbsp;» ci-dessous pour mémoriser vos couleurs sur votre compte et vos PDF.
             </p>
           )}
           {isDemo && (
-            <p className="text-[11px] text-[var(--ink-muted)]">
+            <p className="text-xs text-[var(--ink-muted)]">
               Aperçu immédiat dans tout l’espace de démonstration. Passez à Solo / Pro pour sauvegarder votre charte sur vos vrais PDF.
             </p>
           )}
@@ -301,11 +302,11 @@ export function BrandThemeSection({
           }}
         >
           <div className="mb-3 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Aperçu espace &amp; facture
             </span>
             <span
-              className="rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
+              className="rounded-full px-2 py-0.5 font-mono text-xs font-semibold"
               style={{
                 backgroundColor: primarySoftBg,
                 color: safePrimary,
@@ -318,7 +319,7 @@ export function BrandThemeSection({
 
           {/* Mini Workspace Nav Pill + Primary Button */}
           <div
-            className="mb-3 flex items-center justify-between gap-2 rounded-[6px] border bg-white px-3 py-2"
+            className="mb-3 flex items-center justify-between gap-2 rounded-[6px] border bg-[var(--bg-surface)] px-3 py-2"
             style={{ borderColor: safeSurface.hairline }}
           >
             <div className="flex items-center gap-2 min-w-0">
@@ -331,7 +332,7 @@ export function BrandThemeSection({
               </span>
             </div>
             <span
-              className="shrink-0 rounded-[5px] px-2.5 py-1 text-[11px] font-semibold"
+              className="shrink-0 rounded-[5px] px-2.5 py-1 text-xs font-semibold"
               style={{ backgroundColor: safePrimary, color: primaryContrast }}
             >
               Approuver &amp; envoyer
@@ -340,7 +341,7 @@ export function BrandThemeSection({
 
           {/* Mini Invoice Card */}
           <div
-            className="rounded-[6px] border bg-white p-3.5"
+            className="rounded-[6px] border bg-[var(--bg-surface)] p-3.5"
             style={{ borderColor: safeSurface.hairline }}
           >
             <div
@@ -351,38 +352,38 @@ export function BrandThemeSection({
                 <div className="text-xs font-bold" style={{ color: safeSecondary }}>
                   {companyName || 'Votre Entreprise'}
                 </div>
-                <div className="mt-0.5 text-[10px] text-[var(--ink-muted)]">
+                <div className="mt-0.5 text-xs text-[var(--ink-muted)]">
                   SIREN · Paris · contact@entreprise.fr
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[11px] font-extrabold tracking-wide" style={{ color: safePrimary }}>
+                <div className="text-xs font-extrabold tracking-wide" style={{ color: primarySoftText }}>
                   FACTURE
                 </div>
-                <div className="font-mono text-[10px] font-semibold" style={{ color: safeSecondary }}>
+                <div className="font-mono text-xs font-semibold text-[var(--ink-primary)]">
                   FA-2026-001
                 </div>
               </div>
             </div>
 
             <div
-              className="mb-2 flex items-center justify-between rounded-[4px] px-2 py-1 text-[10px] font-semibold"
-              style={{ backgroundColor: primarySoftBg, color: safeSecondary }}
+              className="mb-2 flex items-center justify-between rounded-[4px] px-2 py-1 text-xs font-semibold text-[var(--ink-primary)]"
+              style={{ backgroundColor: primarySoftBg }}
             >
               <span>Prestation conseil</span>
               <span className="tabular-nums">2&nbsp;400,00&nbsp;€</span>
             </div>
 
-            <div className="flex items-center justify-between pt-1.5 text-[11px]">
+            <div className="flex items-center justify-between pt-1.5 text-xs">
               <span
-                className="inline-flex items-center gap-1.5 rounded-[4px] px-2 py-0.5 text-[10px] font-semibold"
-                style={{ backgroundColor: primarySoftBg, color: safePrimary }}
+                className="inline-flex items-center gap-1.5 rounded-[4px] px-2 py-0.5 text-xs font-semibold"
+                style={{ backgroundColor: primarySoftBg, color: primarySoftText }}
               >
                 <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: safePrimary }} />
                 Relance Co-pilote
               </span>
-              <span className="font-bold tabular-nums" style={{ color: safeSecondary }}>
-                Total TTC : <span style={{ color: safePrimary }}>2&nbsp;880,00&nbsp;€</span>
+              <span className="font-bold tabular-nums text-[var(--ink-primary)]">
+                Total TTC : <span style={{ color: primarySoftText }}>2&nbsp;880,00&nbsp;€</span>
               </span>
             </div>
           </div>

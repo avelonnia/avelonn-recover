@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { getPlanLimits, isTrialExpired, type PlanTier } from '@/lib/plans';
+import { getEffectivePlanLimits, isTrialExpired, type PlanTier } from '@/lib/plans';
 import { validateUploadBuffer } from '@/lib/security/file-validation';
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { extractReceivableWithVision } from '@/lib/recover/vision-extractor';
@@ -22,12 +22,16 @@ export async function POST(request: Request) {
 
   const tier = (workspace.plan_tier as PlanTier) ?? 'TRIAL';
   if (
-    isTrialExpired({
-      plan_tier: tier,
-      stripe_subscription_status: workspace.stripe_subscription_status,
-      trial_ends_at: workspace.trial_ends_at,
-      trial_started_at: workspace.trial_started_at,
-    })
+    isTrialExpired(
+      {
+        plan_tier: tier,
+        stripe_subscription_status: workspace.stripe_subscription_status,
+        trial_ends_at: workspace.trial_ends_at,
+        trial_started_at: workspace.trial_started_at,
+      },
+      Date.now(),
+      user.email
+    )
   ) {
     return NextResponse.json(
       {
@@ -38,7 +42,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const limits = getPlanLimits(tier);
+  const limits = getEffectivePlanLimits(tier, user.email);
   const { data: existingFiles } = await supabase.storage
     .from('recover-pdfs')
     .list(workspace.id, { limit: limits.maxExtractions + 5 });

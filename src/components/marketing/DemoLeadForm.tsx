@@ -67,15 +67,15 @@ export function DemoLeadForm({
   };
 
   return (
-    <div className="w-full rounded-[6px] border border-[#E6E6EE] bg-white p-6 sm:p-8">
+    <div className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#E6E6EE] bg-[#F2EEFF] px-2.5 py-1 text-xs font-semibold text-[#6E52F5]">
+          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-accent-text)]">
             <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
             Bac à sable interactif
           </span>
-          <h2 className="mt-3 text-xl font-bold text-[#111018]">Accéder à la démo interactive</h2>
-          <p className="mt-1 text-xs text-[#555466]">
+          <h2 className="mt-3 text-xl font-bold text-[var(--ink-primary)]">Accéder à la démo interactive</h2>
+          <p className="mt-1 text-xs text-[var(--ink-secondary)]">
             Explorez immédiatement le cockpit complet avec données de test (factures, devis, relances, PDF &amp; QR SEPA).
           </p>
         </div>
@@ -84,7 +84,7 @@ export function DemoLeadForm({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="rounded-[5px] border border-transparent p-1.5 text-[#555466] transition-colors hover:border-[#E6E6EE] hover:bg-[#F3F3F7]"
+            className="rounded-[5px] border border-transparent p-1.5 text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
           >
             <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
@@ -93,7 +93,7 @@ export function DemoLeadForm({
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#555466]">
+          <label className="mb-1.5 block text-xs font-semibold text-[var(--ink-secondary)]">
             Email professionnel *
           </label>
           <input
@@ -102,12 +102,12 @@ export function DemoLeadForm({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="prenom@entreprise.fr"
-            className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
+            className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#555466]">
+          <label className="mb-1.5 block text-xs font-semibold text-[var(--ink-secondary)]">
             Nom d’entreprise (optionnel)
           </label>
           <input
@@ -115,20 +115,20 @@ export function DemoLeadForm({
             value={companyName}
             onChange={(e) => setCompanyName(e.target.value)}
             placeholder="Atelier Horizon SAS"
-            className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
+            className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
           />
         </div>
 
-        <label className="flex items-start gap-2.5 rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] p-3 text-xs text-[#555466] cursor-pointer">
+        <label className="flex items-start gap-2.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs text-[var(--ink-secondary)] cursor-pointer">
           <input
             type="checkbox"
             checked={gdprConsent}
             onChange={(e) => setGdprConsent(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded accent-[#6E52F5]"
+            className="mt-0.5 h-4 w-4 rounded accent-[var(--brand-accent)]"
           />
           <span>
             J’accepte de recevoir un lien récapitulatif vers cette démo et la création de compte. Voir la{' '}
-            <Link href="/confidentialite" className="font-semibold text-[#6E52F5] underline">
+            <Link href="/confidentialite" className="font-semibold text-[var(--brand-accent-text)] underline">
               politique de confidentialité
             </Link>
             .
@@ -136,7 +136,7 @@ export function DemoLeadForm({
         </label>
 
         {error && (
-          <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3.5 py-2.5 text-xs font-medium text-[#9B2C2C]">
+          <p className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3.5 py-2.5 text-xs font-medium text-[#F87171]">
             {error}
           </p>
         )}
@@ -144,7 +144,7 @@ export function DemoLeadForm({
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#6E52F5] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:bg-[#5B3EE0] disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" strokeWidth={1.5} />}
           Ouvrir la démo interactive
@@ -167,7 +167,7 @@ export function DemoLeadModal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111018]/45 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05060D]/70 p-4">
       <div className="w-full max-w-md">
         <DemoLeadForm source={source} initialEmail={initialEmail} onClose={onClose} />
       </div>

@@ -229,8 +229,8 @@ export function ImportClient({
               onClick={() => setTab(item.id as 'vision' | 'csv' | 'quick')}
               className={`inline-flex items-center gap-2 rounded-[6px] px-4 py-2 text-sm font-semibold transition-colors ${
                 active
-                  ? 'bg-[var(--ink-primary)] text-white'
-                  : 'border border-[var(--border-hairline)] bg-white text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]'
+                  ? 'bg-[var(--ink-primary)] text-[#090A14]'
+                  : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]'
               }`}
             >
               <Icon className="h-4 w-4" strokeWidth={1.5} />
@@ -253,7 +253,7 @@ export function ImportClient({
       )}
 
       {tab === 'csv' && (
-        <div className="space-y-5 rounded-[6px] border border-[var(--border-hairline)] bg-white p-6">
+        <div className="space-y-5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-base font-bold text-[var(--ink-primary)]">Importer un export CSV</h2>
@@ -281,7 +281,7 @@ export function ImportClient({
               <select
                 value={csvDocType}
                 onChange={(e) => setCsvDocType(e.target.value as DocType)}
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               >
                 <option value="INVOICE">Factures (Impayés)</option>
                 <option value="QUOTE">Devis dormants</option>
@@ -300,7 +300,7 @@ export function ImportClient({
                   <select
                     value={mapping[field] || ''}
                     onChange={(e) => setMapping({ ...mapping, [field]: e.target.value })}
-                    className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                    className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
                   >
                     <option value="">-- Sélectionner --</option>
                     {csvHeaders.map((h) => (
@@ -313,7 +313,7 @@ export function ImportClient({
                   <input
                     value={mapping[field] || ''}
                     onChange={(e) => setMapping({ ...mapping, [field]: e.target.value })}
-                    className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                    className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
                   />
                 )}
               </div>
@@ -324,7 +324,7 @@ export function ImportClient({
             <button
               type="button"
               onClick={handleSaveCsvProfile}
-              className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-white px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-sidebar)]"
+              className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-hover)]"
             >
               <Save className="h-3.5 w-3.5" strokeWidth={1.5} />
               Sauvegarder ce profil de colonnes
@@ -343,14 +343,14 @@ export function ImportClient({
       )}
 
       {tab === 'quick' && (
-        <form onSubmit={handleQuickSubmit} className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-white p-6">
+        <form onSubmit={handleQuickSubmit} className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Type de dossier *</label>
               <select
                 value={qType}
                 onChange={(e) => setQType(e.target.value as DocType)}
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               >
                 <option value="INVOICE">Facture impayée</option>
                 <option value="QUOTE">Devis dormant</option>
@@ -366,7 +366,7 @@ export function ImportClient({
                 value={qDocNumber}
                 onChange={(e) => setQDocNumber(e.target.value)}
                 placeholder="Ex. FA-2026-089 ou Appel Démo"
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               />
             </div>
             <div>
@@ -376,7 +376,7 @@ export function ImportClient({
                 value={qContactName}
                 onChange={(e) => setQContactName(e.target.value)}
                 placeholder="Studio Horizon"
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               />
             </div>
             <div>
@@ -387,7 +387,7 @@ export function ImportClient({
                 value={qContactEmail}
                 onChange={(e) => setQContactEmail(e.target.value)}
                 placeholder="compta@horizon.fr"
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               />
             </div>
             <div>
@@ -398,7 +398,7 @@ export function ImportClient({
                 value={qAmount}
                 onChange={(e) => setQAmount(e.target.value)}
                 placeholder="1200.00"
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 font-mono text-sm tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 font-mono text-sm tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               />
             </div>
             <div>
@@ -410,7 +410,7 @@ export function ImportClient({
                 required
                 value={qDueDate}
                 onChange={(e) => setQDueDate(e.target.value)}
-                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 font-mono text-sm tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 font-mono text-sm tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
               />
             </div>
           </div>
@@ -420,7 +420,7 @@ export function ImportClient({
               value={qNote}
               onChange={(e) => setQNote(e.target.value)}
               placeholder="Ex. Envoi du devis suite à notre visio de mardi"
-              className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
+              className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
             />
           </div>
           <div className="flex justify-end">

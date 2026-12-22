@@ -1,72 +1,98 @@
 @import "tailwindcss";
 
+/*
+ * Avelonn Recover — Dark Premium (ADN Landing Page)
+ * Surfaces obsidienne, encres contrastées, accent indigo personnalisable.
+ */
 :root {
-  --bg-canvas: #F8F8FB;
-  --bg-sidebar: #F3F3F7;
-  --bg-surface: #FFFFFF;
-  --border-hairline: #E6E6EE;
+  color-scheme: dark;
 
-  --ink-primary: #111018;
-  --ink-secondary: #555466;
-  --ink-muted: #6E7891;
+  --bg-canvas: #090A14;
+  --bg-sidebar: #0D0F1C;
+  --bg-surface: #121526;
+  --bg-hover: #181C32;
+  --bg-elevated: #161A2E;
+  --border-hairline: #22263B;
+  --border-strong: #323856;
+
+  --ink-primary: #F8FAFC;
+  --ink-secondary: #A3ACC2;
+  --ink-muted: #8089A3;
   --accent-steel: #635BFF;
 
   --brand-accent: #635BFF;
-  --brand-accent-hover: #5249EA;
-  --brand-accent-soft: #EEF0FF;
-  --brand-accent-border: rgba(99, 91, 255, 0.28);
+  --brand-accent-hover: #7870FF;
+  --brand-accent-soft: rgba(99, 91, 255, 0.14);
+  --brand-accent-border: rgba(99, 91, 255, 0.4);
   --brand-accent-ink: #FFFFFF;
-  --brand-secondary: #111018;
-  --brand-secondary-hover: #252336;
+  --brand-accent-text: #A5A1FF;
+  --brand-accent-glow: rgba(99, 91, 255, 0.35);
+  --brand-secondary: #0D0F1C;
+  --brand-secondary-hover: #161A2E;
   --brand-secondary-ink: #FFFFFF;
 }
 
 @theme {
-  --color-avelonn-ink: #111018;
+  --color-avelonn-ink: #F8FAFC;
   --color-accent-steel: #635BFF;
-  --color-accent-steel-deep: #5249EA;
-  --color-accent-steel-bg: #EEF0FF;
-  --color-avelonn-amber: #D97706;
-  --color-avelonn-amber-soft: #FDF6E9;
+  --color-accent-steel-deep: #7870FF;
+  --color-accent-steel-bg: rgba(99, 91, 255, 0.14);
+  --color-avelonn-amber: #F59E0B;
+  --color-avelonn-amber-soft: #261E0F;
 
-  --color-surface-frame: #F8F8FB;
-  --color-surface-sidebar: #F3F3F7;
-  --color-surface-card: #FFFFFF;
-  --color-surface-hover: #EFEFF5;
-  --color-border-subtle: #E6E6EE;
-  --color-text-primary: #111018;
-  --color-text-secondary: #555466;
-  --color-text-muted: #6E7891;
+  --color-surface-frame: #090A14;
+  --color-surface-sidebar: #0D0F1C;
+  --color-surface-card: #121526;
+  --color-surface-hover: #181C32;
+  --color-border-subtle: #22263B;
+  --color-text-primary: #F8FAFC;
+  --color-text-secondary: #A3ACC2;
+  --color-text-muted: #8089A3;
 
-  --color-status-paid: #1F5E42;
-  --color-status-paid-bg: #ECF6F1;
-  --color-status-paid-dot: #1F7A54;
+  --color-status-paid: #34D399;
+  --color-status-paid-bg: #10261F;
+  --color-status-paid-dot: #10B981;
 
-  --color-status-overdue: #9B2C2C;
-  --color-status-overdue-bg: #FCEEEA;
-  --color-status-overdue-dot: #C24136;
+  --color-status-overdue: #F87171;
+  --color-status-overdue-bg: #2A1419;
+  --color-status-overdue-dot: #EF4444;
 
-  --color-status-info: #635BFF;
-  --color-status-info-bg: #EEF0FF;
+  --color-status-info: #A5B4FC;
+  --color-status-info-bg: #1B1C3A;
   --color-status-info-dot: #635BFF;
 
-  --color-status-warn: #8A5300;
-  --color-status-warn-bg: #FDF6E9;
-  --color-status-warn-dot: #D97706;
+  --color-status-warn: #FBBF24;
+  --color-status-warn-bg: #261E0F;
+  --color-status-warn-dot: #F59E0B;
 
-  --color-status-draft: #475467;
-  --color-status-draft-bg: #F2F4F7;
+  --color-status-draft: #CBD5E1;
+  --color-status-draft-bg: #1A1E2E;
   --color-status-draft-dot: #64748B;
 
   --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
 }
 
+html {
+  background-color: #090A14;
+}
+
 body {
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans);
+  font-weight: 500;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: rgba(99, 91, 255, 0.45);
+  color: #FFFFFF;
 }
 
 *:focus-visible {
@@ -74,20 +100,89 @@ body {
   outline-offset: 2px;
 }
 
+input, textarea, select {
+  color-scheme: dark;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #6E7891;
+}
+
+/* Scrollbars discrètes */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2B3048 transparent;
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: #2B3048; border-radius: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
 .landing-obsidian-grid {
-  background-color: #111018;
-  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-color: #090A14;
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
   background-size: 200px 100%;
 }
 
+/* Conservé pour compatibilité : désormais sombre comme le hero */
 .landing-light-grid {
-  background-color: #FFFFFF;
-  background-image: linear-gradient(to right, rgba(17, 16, 24, 0.04) 1px, transparent 1px);
+  background-color: #0B0C18;
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
   background-size: 200px 100%;
+}
+
+/* Halo d'ambiance de l'espace applicatif */
+.app-ambient {
+  background-image:
+    radial-gradient(900px 420px at 85% -10%, var(--brand-accent-glow), transparent 60%),
+    radial-gradient(700px 380px at -10% 110%, rgba(99, 91, 255, 0.08), transparent 60%);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Bordure lumineuse animée (Assistant IA, cartes premium) */
+@property --beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.beam-border {
+  position: relative;
+  isolation: isolate;
+}
+.beam-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--beam-angle), transparent 0deg, transparent 250deg, var(--brand-accent) 300deg, #A5A1FF 330deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: beamSpin 5s linear infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+@keyframes beamSpin {
+  to { --beam-angle: 360deg; }
+}
+
+.text-gradient-brand {
+  background: linear-gradient(110deg, #FFFFFF 0%, #C9C6FF 45%, var(--brand-accent-text) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes shimmerSweep {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(220%); }
+}
+.animate-shimmer-sweep {
+  animation: shimmerSweep 2.6s ease-in-out infinite;
 }
 
 @keyframes scanline {
@@ -107,6 +202,14 @@ body {
   animation: pulseSlow 2.8s ease-in-out infinite;
 }
 
+@keyframes floatY {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.animate-float {
+  animation: floatY 6s ease-in-out infinite;
+}
+
 @keyframes marqueeSlow {
   0% { transform: translateX(0%); }
   100% { transform: translateX(-50%); }
@@ -123,7 +226,10 @@ body {
   .animate-pulse,
   .animate-bounce,
   .animate-pulse-slow,
-  .animate-marquee-slow {
+  .animate-marquee-slow,
+  .animate-shimmer-sweep,
+  .animate-float,
+  .beam-border::before {
     animation: none !important;
   }
 }

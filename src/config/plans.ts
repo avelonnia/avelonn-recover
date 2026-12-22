@@ -91,10 +91,19 @@ export const PLAN_LIMITS: Record<PlanTier, PlanDefinition> = {
   },
 };
 
+import { OWNER_UNLIMITED_LIMITS, isOwnerAdminEmail } from '@/lib/auth/owner';
+
 export const TRIAL_DURATION_DAYS = PLAN_LIMITS.TRIAL.durationDays ?? 7;
 
 export function getPlanLimits(tier: PlanTier): PlanDefinition {
   return PLAN_LIMITS[tier] ?? PLAN_LIMITS.TRIAL;
+}
+
+export function getEffectivePlanLimits(tier: PlanTier, userEmail?: string | null): PlanDefinition {
+  if (isOwnerAdminEmail(userEmail)) {
+    return OWNER_UNLIMITED_LIMITS;
+  }
+  return getPlanLimits(tier);
 }
 
 export function getTrialEndTimestampMs(
@@ -131,8 +140,10 @@ export function isTrialExpired(
     trial_ends_at?: string | null;
     trial_started_at?: string | null;
   },
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  userEmail?: string | null
 ): boolean {
+  if (isOwnerAdminEmail(userEmail)) return false;
   if (workspace.plan_tier !== 'TRIAL') return false;
   if (workspace.stripe_subscription_status === 'active') return false;
   const endMs = getTrialEndTimestampMs(workspace.trial_ends_at, workspace.trial_started_at);

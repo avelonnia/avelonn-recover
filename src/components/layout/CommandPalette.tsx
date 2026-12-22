@@ -383,7 +383,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex items-start justify-center bg-[#111018]/35 px-4 pt-16 sm:pt-24"
+      className="fixed inset-0 z-[95] flex items-start justify-center bg-[#05060D]/70 px-4 pt-16 sm:pt-24"
       onClick={onClose}
     >
       <div
@@ -391,7 +391,7 @@ export function CommandPalette({
         aria-modal="true"
         aria-label="Palette de commandes"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF]"
+        className="w-full max-w-xl overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
       >
         <div className="flex items-center gap-2.5 border-b border-[var(--border-hairline)] px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" strokeWidth={1.5} />
@@ -409,7 +409,7 @@ export function CommandPalette({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="rounded-[5px] border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]"
+            className="rounded-[5px] border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]"
           >
             Échap
           </button>
@@ -432,7 +432,7 @@ export function CommandPalette({
             <div className="space-y-3">
               {grouped.map((section) => (
                 <div key={section.group}>
-                  <div className="px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-muted)]">
+                  <div className="px-2.5 py-1 text-xs font-semibold text-[var(--ink-muted)]">
                     {section.group}
                   </div>
                   <div className="space-y-0.5">
@@ -449,23 +449,23 @@ export function CommandPalette({
                           className={`flex w-full items-center justify-between gap-3 rounded-[5px] px-2.5 py-2 text-left text-xs transition-colors ${
                             active
                               ? 'bg-[var(--brand-accent-soft)] text-[var(--ink-primary)]'
-                              : 'text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]'
+                              : 'text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]'
                           }`}
                         >
                           <span className="flex min-w-0 items-center gap-2.5">
                             <Icon
-                              className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-secondary)]'}`}
+                              className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent-text)]' : 'text-[var(--ink-secondary)]'}`}
                               strokeWidth={1.5}
                             />
                             <span className="truncate font-medium">{item.label}</span>
                           </span>
                           <span className="flex shrink-0 items-center gap-2">
                             {item.meta && (
-                              <span className="tabular-nums text-[11px] text-[var(--ink-muted)]">
+                              <span className="tabular-nums text-xs text-[var(--ink-muted)]">
                                 {item.meta}
                               </span>
                             )}
-                            {active && <ArrowRight className="h-3.5 w-3.5 text-[var(--brand-accent)]" strokeWidth={1.5} />}
+                            {active && <ArrowRight className="h-3.5 w-3.5 text-[var(--brand-accent-text)]" strokeWidth={1.5} />}
                           </span>
                         </button>
                       );
@@ -477,7 +477,7 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2 text-[11px] text-[var(--ink-muted)]">
+        <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2 text-xs text-[var(--ink-muted)]">
           <span>↑↓ naviguer · Entrée ouvrir</span>
           <span className="font-mono">⌘K / Ctrl+K</span>
         </div>
