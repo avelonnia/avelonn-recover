@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
-import { ArrowLeft, Zap } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { DemoLeadForm } from '@/components/marketing/DemoLeadForm';
 
 export const dynamic = 'force-dynamic';
@@ -19,14 +19,16 @@ export default async function DemoPage({
       : '/dashboard';
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-avelonn-violet p-4">
-      <div className="mb-5 flex w-full max-w-md items-center justify-between text-white">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline">
-          <ArrowLeft className="h-3.5 w-3.5" />
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F7F6F2] p-4">
+      <div className="mb-5 flex w-full max-w-md items-center justify-between text-[#0B1320]">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#526071] hover:text-[#0B1320] hover:underline">
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
           Retour à l’accueil
         </Link>
-        <div className="inline-flex items-center gap-1.5 text-sm font-bold">
-          <Zap className="h-4 w-4" />
+        <div className="inline-flex items-center gap-2 text-sm font-bold">
+          <div className="flex h-6 w-6 items-center justify-center rounded-[5px] bg-[#0B1320] text-[10px] font-bold text-white">
+            AR
+          </div>
           Avelonn Recover
         </div>
       </div>

@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { UploadCloud, AlertTriangle, CheckCircle2, Sparkles, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseAmountToCents } from '@/lib/billing/money';
+import { consumePendingDroppedFile } from '@/lib/pending-pdf-drop';
 import type { ExtractedReceivableDraft } from '@/lib/recover/vision-extractor';
 
 interface VisionImportFlowProps {
@@ -213,6 +214,25 @@ export function VisionImportFlow({
     }
   };
 
+  const handleFileRef = useRef(handleFile);
+  useEffect(() => {
+    handleFileRef.current = handleFile;
+  });
+
+  useEffect(() => {
+    const consumeIfReady = () => {
+      const dropped = consumePendingDroppedFile();
+      if (dropped) {
+        void handleFileRef.current(dropped);
+      }
+    };
+    queueMicrotask(consumeIfReady);
+    window.addEventListener('avelonn:pdf-dropped', consumeIfReady);
+    return () => {
+      window.removeEventListener('avelonn:pdf-dropped', consumeIfReady);
+    };
+  }, []);
+
   const isAmber = (field: 'docNumber' | 'contactEmail' | 'totalAmount' | 'dueDate') => {
     if (!draft) return false;
     return draft.confidence[field] !== 'high';
@@ -228,10 +248,10 @@ export function VisionImportFlow({
           if (f) void handleFile(f);
         }}
         onClick={() => fileRef.current?.click()}
-        className="relative cursor-pointer overflow-hidden rounded-3xl border-2 border-dashed border-border-subtle bg-surface-frame p-8 text-center transition hover:border-avelonn-violet hover:bg-avelonn-violet-soft/25"
+        className="relative cursor-pointer overflow-hidden rounded-[6px] border-2 border-dashed border-[#E4E2DC] bg-[#F7F6F2] p-8 text-center transition-colors hover:border-[#1E4D7B] hover:bg-[#EDF3F8]/40"
       >
         {scanning && (
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-transparent via-avelonn-violet to-transparent animate-scanline" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-[#1E4D7B] animate-pulse" />
         )}
         <input
           ref={fileRef}
@@ -243,48 +263,55 @@ export function VisionImportFlow({
             if (f) void handleFile(f);
           }}
         />
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-avelonn-violet-soft text-avelonn-violet">
-          {scanning ? <Loader2 className="h-6 w-6 animate-spin" /> : <UploadCloud className="h-6 w-6" />}
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-white text-[#1E4D7B]">
+          <UploadCloud className="h-5 w-5" strokeWidth={1.5} />
         </div>
-        <h3 className="mt-3 text-base font-bold text-text-primary">
+        <h3 className="mt-3 text-base font-bold text-[#0B1320]">
           {scanning
             ? 'Analyse IA Vision en cours…'
             : fileName
             ? `Document prêt : ${fileName}`
             : 'Glissez votre facture ou devis (PDF, PNG, JPG, WebP)'}
         </h3>
-        <p className="mt-1 text-xs text-text-secondary">
+        <p className="mt-1 text-xs text-[#526071]">
           10 Mo max · Validation humaine obligatoire avant tout envoi
         </p>
+
+        {scanning && (
+          <div className="mx-auto mt-4 max-w-md space-y-2 text-left">
+            <div className="h-3 w-full animate-pulse rounded-[5px] bg-[#E4E2DC]" />
+            <div className="h-3 w-4/5 animate-pulse rounded-[5px] bg-[#E4E2DC]" />
+          </div>
+        )}
       </div>
 
       {error && (
-        <div className="rounded-2xl border border-status-overdue/30 bg-status-overdue-bg px-4 py-3 text-xs font-medium text-status-overdue">
+        <div className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-4 py-3 text-xs font-medium text-[#9B2C2C]">
           {error}
         </div>
       )}
 
       {draft && (
-        <form onSubmit={handleConfirmSave} className="space-y-5 rounded-3xl border border-border-subtle bg-surface-card p-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-4">
+        <form onSubmit={handleConfirmSave} className="space-y-5 rounded-[6px] border border-[#E4E2DC] bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E2DC] pb-4">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-avelonn-violet" />
-              <h4 className="text-base font-bold text-text-primary">Vérification avant activation du suivi</h4>
+              <Sparkles className="h-4 w-4 text-[#1E4D7B]" strokeWidth={1.5} />
+              <h4 className="text-base font-bold text-[#0B1320]">Vérification avant activation du suivi</h4>
             </div>
             {draft.sourceSoftwareHint && (
-              <span className="rounded-full bg-surface-frame px-3 py-1 text-xs font-medium text-text-secondary">
+              <span className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-2.5 py-1 text-xs font-medium text-[#526071]">
                 Source détectée : {draft.sourceSoftwareHint}
               </span>
             )}
           </div>
 
           {draft.warnings.length > 0 && (
-            <div className="rounded-2xl border border-avelonn-amber/50 bg-avelonn-amber-soft p-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-status-warn">
-                <AlertTriangle className="h-4 w-4" />
-                Points à vérifier ({draft.warnings.length})
+            <div className="rounded-[6px] border border-[#E4E2DC] border-l-2 border-l-[#D97706] bg-[#FDF6E9] p-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#8A5300]">
+                <AlertTriangle className="h-4 w-4" strokeWidth={1.5} />
+                Points à vérifier (<span className="tabular-nums">{draft.warnings.length}</span>)
               </div>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-status-warn">
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-[#8A5300]">
                 {draft.warnings.map((w, i) => (
                   <li key={i}>{w}</li>
                 ))}
@@ -294,11 +321,11 @@ export function VisionImportFlow({
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Type</label>
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">Type</label>
               <select
                 value={docType}
                 onChange={(e) => setDocType(e.target.value as 'INVOICE' | 'QUOTE')}
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               >
                 <option value="INVOICE">Facture</option>
                 <option value="QUOTE">Devis</option>
@@ -306,102 +333,102 @@ export function VisionImportFlow({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">
                 Numéro de document *
               </label>
               <input
                 required
                 value={docNumber}
                 onChange={(e) => setDocNumber(e.target.value)}
-                className={`w-full rounded-xl border px-3 py-2 font-mono text-sm ${
+                className={`w-full rounded-[6px] border px-3 py-2 font-mono text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] ${
                   isAmber('docNumber')
-                    ? 'border-avelonn-amber bg-avelonn-amber-soft'
-                    : 'border-border-subtle bg-surface-frame'
+                    ? 'border-[#D97706] bg-[#FDF6E9]'
+                    : 'border-[#E4E2DC] bg-[#F7F6F2] focus:bg-white'
                 }`}
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Client / Entreprise *</label>
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">Client / Entreprise *</label>
               <input
                 required
                 value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Prénom du contact</label>
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">Prénom du contact</label>
               <input
                 value={contactFirstName}
                 onChange={(e) => setContactFirstName(e.target.value)}
                 placeholder="Ex. Camille"
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Email client *</label>
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">Email client *</label>
               <input
                 type="email"
                 required
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
-                className={`w-full rounded-xl border px-3 py-2 text-sm ${
+                className={`w-full rounded-[6px] border px-3 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] ${
                   isAmber('contactEmail') || !contactEmail
-                    ? 'border-avelonn-amber bg-avelonn-amber-soft'
-                    : 'border-border-subtle bg-surface-frame'
+                    ? 'border-[#D97706] bg-[#FDF6E9]'
+                    : 'border-[#E4E2DC] bg-[#F7F6F2] focus:bg-white'
                 }`}
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Date d’échéance *</label>
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">Date d’échéance *</label>
               <input
                 type="date"
                 required
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className={`w-full rounded-xl border px-3 py-2 font-mono text-sm ${
+                className={`w-full rounded-[6px] border px-3 py-2 font-mono text-sm tabular-nums text-[#0B1320] outline-none focus:border-[#1E4D7B] ${
                   isAmber('dueDate') || !dueDate
-                    ? 'border-avelonn-amber bg-avelonn-amber-soft'
-                    : 'border-border-subtle bg-surface-frame'
+                    ? 'border-[#D97706] bg-[#FDF6E9]'
+                    : 'border-[#E4E2DC] bg-[#F7F6F2] focus:bg-white'
                 }`}
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Montant total TTC *</label>
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">Montant total TTC *</label>
               <input
                 required
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
                 placeholder="1250.00"
-                className={`w-full rounded-xl border px-3 py-2 font-mono text-sm tabular-nums ${
+                className={`w-full rounded-[6px] border px-3 py-2 font-mono text-sm tabular-nums text-[#0B1320] outline-none focus:border-[#1E4D7B] ${
                   isAmber('totalAmount') || !amountInput
-                    ? 'border-avelonn-amber bg-avelonn-amber-soft'
-                    : 'border-border-subtle bg-surface-frame'
+                    ? 'border-[#D97706] bg-[#FDF6E9]'
+                    : 'border-[#E4E2DC] bg-[#F7F6F2] focus:bg-white'
                 }`}
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Déjà réglé</label>
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">Déjà réglé</label>
               <input
                 value={paidInput}
                 onChange={(e) => setPaidInput(e.target.value)}
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 font-mono text-sm tabular-nums"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 font-mono text-sm tabular-nums text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-text-secondary">Devise</label>
+                <label className="mb-1 block text-xs font-semibold text-[#526071]">Devise</label>
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full rounded-xl border border-border-subtle bg-surface-frame px-2.5 py-2 text-sm"
+                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-2.5 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
                 >
                   <option value="EUR">EUR</option>
                   <option value="USD">USD</option>
@@ -410,11 +437,11 @@ export function VisionImportFlow({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-text-secondary">Langue</label>
+                <label className="mb-1 block text-xs font-semibold text-[#526071]">Langue</label>
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value as 'fr' | 'en')}
-                  className="w-full rounded-xl border border-border-subtle bg-surface-frame px-2.5 py-2 text-sm"
+                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-2.5 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
                 >
                   <option value="fr">FR</option>
                   <option value="en">EN</option>
@@ -425,7 +452,7 @@ export function VisionImportFlow({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">
                 Lien de paiement Stripe / PayPal (optionnel)
               </label>
               <input
@@ -433,18 +460,18 @@ export function VisionImportFlow({
                 value={paymentUrl}
                 onChange={(e) => setPaymentUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">
                 Note de contexte (optionnelle)
               </label>
               <input
                 value={contextNote}
                 onChange={(e) => setContextNote(e.target.value)}
                 placeholder="Ex. Validé avec le client le 12/12"
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               />
             </div>
           </div>
@@ -453,16 +480,16 @@ export function VisionImportFlow({
             <button
               type="button"
               onClick={() => setDraft(null)}
-              className="rounded-full border border-border-subtle px-5 py-2.5 text-sm font-semibold text-text-secondary hover:bg-surface-hover"
+              className="rounded-[6px] border border-[#E4E2DC] bg-white px-4 py-2 text-sm font-semibold text-[#526071] transition-colors hover:bg-[#F1F0EC]"
             >
               Annuler
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-full bg-avelonn-ink px-6 py-2.5 text-sm font-semibold text-white hover:bg-avelonn-violet disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-[6px] bg-[#0B1320] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />}
               Enregistrer &amp; activer le suivi
             </button>
           </div>

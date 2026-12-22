@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Sparkles, X } from 'lucide-react';
+import { SmartTooltip } from '@/components/ui/SmartTooltip';
 import type { WorkspaceRow } from '@/lib/types';
 
 interface OnboardingChecklistProps {
@@ -35,28 +36,28 @@ export function OnboardingChecklist({
     {
       id: 'legal_iban',
       done: hasLegalAndIban,
-      label: 'Compléter l’identité légale & l’IBAN / BIC',
+      label: 'Identité légale & IBAN / BIC',
       href: '/settings',
       cta: 'Compléter',
     },
     {
       id: 'email_channel',
       done: hasCustomEmailOrVerifiedReplyTo,
-      label: 'Choisir le mode d’envoi email (Avelonn / SMTP / Domaine)',
+      label: 'Boîte mail d’expédition',
       href: '/settings',
       cta: 'Configurer',
     },
     {
       id: 'first_doc',
       done: hasAnyDocument,
-      label: 'Importer un 1er PDF (IA Vision), CSV ou créer un devis / pense-bête RDV',
+      label: '1er PDF, CSV ou devis',
       href: '/import',
       cta: 'Importer',
     },
     {
       id: 'first_send',
       done: hasSentReminder,
-      label: 'Valider et envoyer une 1re relance',
+      label: 'Valider une 1re relance',
       href: '/dashboard',
       cta: 'Voir la file',
     },
@@ -80,24 +81,24 @@ export function OnboardingChecklist({
   };
 
   return (
-    <div className="rounded-3xl border border-border-subtle bg-surface-card p-5 shadow-xs">
+    <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-avelonn-violet-soft text-avelonn-violet">
-            <Sparkles className="h-4 w-4" />
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-[5px] bg-[#EDF3F8] text-[#1E4D7B]">
+            <Sparkles className="h-4 w-4" strokeWidth={1.5} />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold text-text-primary">
-                Bien démarrer avec Avelonn Recover
+              <h2 className="text-sm font-bold text-[#0B1320]">
+                Bien démarrer
               </h2>
-              <span className="rounded-full bg-surface-frame px-2.5 py-0.5 font-mono text-[11px] font-bold text-avelonn-violet">
-                {completedCount} / {steps.length} étapes
+              <span className="rounded-[4px] border border-[#E4E2DC] bg-[#F7F6F2] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[#1E4D7B]">
+                {completedCount} / {steps.length}
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 w-48 overflow-hidden rounded-full bg-surface-frame">
+            <div className="mt-1.5 h-[2px] w-48 overflow-hidden rounded bg-[#F1F0EC]">
               <div
-                className="h-full rounded-full bg-avelonn-violet transition-all"
+                className="h-full bg-[#1E4D7B] transition-all duration-200 ease-out"
                 style={{ width: `${pct}%` }}
               />
             </div>
@@ -105,22 +106,30 @@ export function OnboardingChecklist({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setCollapsed((prev) => !prev)}
-            aria-label={collapsed ? 'Déplier' : 'Replier'}
-            className="rounded-lg border border-border-subtle p-1.5 text-text-secondary hover:bg-surface-frame"
-          >
-            {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-          </button>
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label="Masquer la checklist"
-            className="rounded-lg border border-border-subtle p-1.5 text-text-secondary hover:bg-surface-frame"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <SmartTooltip content={collapsed ? 'Déplier la checklist' : 'Replier la checklist'}>
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              aria-label={collapsed ? 'Déplier' : 'Replier'}
+              className="rounded-[5px] border border-[#E4E2DC] p-1.5 text-[#526071] hover:bg-[#F1F0EC]"
+            >
+              {collapsed ? (
+                <ChevronDown className="h-4 w-4" strokeWidth={1.5} />
+              ) : (
+                <ChevronUp className="h-4 w-4" strokeWidth={1.5} />
+              )}
+            </button>
+          </SmartTooltip>
+          <SmartTooltip content="Masquer">
+            <button
+              type="button"
+              onClick={handleDismiss}
+              aria-label="Masquer la checklist"
+              className="rounded-[5px] border border-[#E4E2DC] p-1.5 text-[#526071] hover:bg-[#F1F0EC]"
+            >
+              <X className="h-4 w-4" strokeWidth={1.5} />
+            </button>
+          </SmartTooltip>
         </div>
       </div>
 
@@ -130,24 +139,24 @@ export function OnboardingChecklist({
             <Link
               key={step.id}
               href={step.href}
-              className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs transition ${
+              className={`flex items-center justify-between gap-2 rounded-[5px] border px-3 py-2 text-xs transition-colors ${
                 step.done
-                  ? 'border-status-paid/25 bg-status-paid-bg/40 text-status-paid'
-                  : 'border-border-subtle bg-surface-frame/50 text-text-primary hover:border-avelonn-violet/40 hover:bg-white'
+                  ? 'border-[#1F7A54]/25 bg-[#ECF6F1] text-[#1F5E42]'
+                  : 'border-[#E4E2DC] bg-[#F7F6F2]/60 text-[#0B1320] hover:bg-[#FFFFFF]'
               }`}
             >
               <span className="flex items-center gap-2 font-medium">
                 {step.done ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-status-paid" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1F7A54]" strokeWidth={1.5} />
                 ) : (
-                  <Circle className="h-4 w-4 shrink-0 text-text-secondary" />
+                  <Circle className="h-4 w-4 shrink-0 text-[#7B8794]" strokeWidth={1.5} />
                 )}
                 <span className={step.done ? 'line-through opacity-80' : ''}>{step.label}</span>
               </span>
               {!step.done && (
-                <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-avelonn-violet">
+                <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#1E4D7B]">
                   {step.cta}
-                  <ArrowRight className="h-3 w-3" />
+                  <ArrowRight className="h-3 w-3" strokeWidth={1.5} />
                 </span>
               )}
             </Link>

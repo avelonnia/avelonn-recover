@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Zap, Mail, Loader2 } from 'lucide-react';
+import { Mail, Loader2 } from 'lucide-react';
 import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
 
 export default function ForgotPasswordPage() {
@@ -37,28 +37,28 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-avelonn-violet p-4">
-      <div className="w-full max-w-md rounded-3xl border border-border-subtle bg-surface-card p-8 shadow-2xl">
+    <div className="flex min-h-screen items-center justify-center bg-[#F7F6F2] p-4">
+      <div className="w-full max-w-md rounded-[6px] border border-[#E4E2DC] bg-white p-8">
         <Link href="/" className="mb-6 inline-flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-avelonn-violet text-white">
-            <Zap className="h-4 w-4" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-[5px] bg-[#0B1320] text-xs font-bold tracking-tight text-white">
+            AR
           </div>
-          <span className="text-base font-bold text-text-primary">Avelonn Recover</span>
+          <span className="text-base font-bold text-[#0B1320]">Avelonn Recover</span>
         </Link>
 
-        <h1 className="text-2xl font-bold text-text-primary">Réinitialiser le mot de passe</h1>
-        <p className="mt-1 text-sm text-text-secondary">
+        <h1 className="text-2xl font-bold text-[#0B1320]">Réinitialiser le mot de passe</h1>
+        <p className="mt-1 text-sm text-[#526071]">
           Recevez un lien de connexion sécurisé par email.
         </p>
 
         {sent ? (
-          <div className="mt-6 rounded-2xl bg-status-paid-bg p-4 text-sm text-status-paid">
+          <div className="mt-6 rounded-[6px] border border-[#1F7A54]/30 bg-[#ECF6F1] p-4 text-sm text-[#1F5E42]">
             Si un compte correspond à <strong>{email}</strong>, un lien vient d’être envoyé.
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-text-secondary">
+              <label className="mb-1.5 block text-xs font-semibold text-[#526071]">
                 Email professionnel
               </label>
               <input
@@ -66,27 +66,27 @@ export default function ForgotPasswordPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3.5 py-2.5 text-sm outline-none focus:border-avelonn-violet focus:bg-white"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3.5 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               />
             </div>
             {error && (
-              <p className="rounded-xl bg-status-overdue-bg px-3.5 py-2.5 text-xs font-medium text-status-overdue">
+              <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3.5 py-2.5 text-xs font-medium text-[#9B2C2C]">
                 {error}
               </p>
             )}
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-avelonn-ink px-5 py-3 text-sm font-semibold text-white hover:bg-avelonn-violet disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#0B1320] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" strokeWidth={1.5} />}
               Envoyer le lien
             </button>
           </form>
         )}
 
-        <p className="mt-6 text-center text-xs text-text-secondary">
-          <Link href="/login" className="font-semibold text-avelonn-violet hover:underline">
+        <p className="mt-6 text-center text-xs text-[#526071]">
+          <Link href="/login" className="font-semibold text-[#1E4D7B] hover:underline">
             Retour à la connexion
           </Link>
         </p>

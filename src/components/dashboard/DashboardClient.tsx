@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -25,9 +25,15 @@ import {
   Check,
   CalendarClock,
   SlidersHorizontal,
+  Mail,
+  Info,
+  MessageSquare,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
+import { SmartTooltip } from '@/components/ui/SmartTooltip';
+import { HoverCard } from '@/components/ui/HoverCard';
+import { HelpTip } from '@/components/ui/HelpTip';
 import { TrialBanner } from '@/components/billing/TrialBanner';
 import { OnboardingChecklist } from '@/components/dashboard/OnboardingChecklist';
 import { ContactContextModal } from '@/components/contacts/ContactContextModal';
@@ -81,6 +87,7 @@ interface DashboardClientProps {
   problemLogsByReceivable: Record<string, ReminderLogRow>;
   followupStatsByReceivable?: Record<string, FollowupStat>;
   emailConnections?: EmailConnectionPublicRow[];
+  initialSearchQuery?: string;
   hasCustomEmailOrVerifiedReplyTo?: boolean;
   hasAnyDocument?: boolean;
   hasSentReminder?: boolean;
@@ -115,37 +122,64 @@ function getToneLabel(tone?: ContactRelationTone | null): string {
 
 function getDocumentStatusBadge(rec: DashboardReceivable, todayISO: string): {
   label: string;
+  dotClass: string;
   className: string;
 } {
   const daysDelta = diffDaysISO(rec.due_date, todayISO);
   if (rec.status === 'PAID' || rec.status === 'WON' || rec.status === 'CONVERTED') {
-    return { label: rec.doc_type === 'INVOICE' ? 'Payée' : 'Accepté', className: 'bg-status-paid-bg text-status-paid' };
+    return {
+      label: rec.doc_type === 'INVOICE' ? 'Payée' : 'Accepté',
+      dotClass: 'bg-[#1F7A54]',
+      className: 'bg-[#ECF6F1] text-[#1F5E42]',
+    };
   }
   if (rec.amount_paid_cents > 0 && rec.balance_due_cents > 0) {
-    return { label: 'Partiellement payée', className: 'bg-avelonn-amber-soft text-status-warn' };
+    return {
+      label: 'Partiellement payée',
+      dotClass: 'bg-[#D97706]',
+      className: 'bg-[#FDF6E9] text-[#8A5300]',
+    };
   }
   if (rec.status === 'REPLIED' || rec.status === 'DISPUTED') {
-    return { label: rec.status === 'DISPUTED' ? 'Litige signalé' : 'Réponse reçue', className: 'bg-rose-50 text-rose-700 border border-rose-200' };
+    return {
+      label: rec.status === 'DISPUTED' ? 'Litige signalé' : 'Réponse reçue',
+      dotClass: 'bg-[#C24136]',
+      className: 'bg-[#FCEEEA] text-[#9B2C2C]',
+    };
   }
   if (rec.status === 'SNOOZED' || rec.reminders_paused) {
-    return { label: 'En pause', className: 'bg-slate-100 text-slate-700' };
+    return {
+      label: 'En pause',
+      dotClass: 'bg-[#64748B]',
+      className: 'bg-[#F2F4F7] text-[#475467]',
+    };
   }
   if (rec.status === 'STOPPED_MAX_ATTEMPTS') {
-    return { label: 'Plafond atteint', className: 'bg-slate-800 text-white' };
+    return {
+      label: 'Plafond atteint',
+      dotClass: 'bg-[#0B1320]',
+      className: 'bg-[#F2F4F7] text-[#0B1320]',
+    };
   }
   if (rec.status === 'OVERDUE' || (rec.doc_type === 'INVOICE' && daysDelta > 0)) {
     return {
       label: daysDelta > 0 ? `En retard (+${daysDelta}\u00A0j)` : 'En retard',
-      className: 'bg-rose-50 text-rose-700 border border-rose-200',
+      dotClass: 'bg-[#C24136]',
+      className: 'bg-[#FCEEEA] text-[#9B2C2C]',
     };
   }
   if (rec.doc_type === 'QUOTE' && daysDelta > 0) {
     return {
       label: `Expiré (+${daysDelta}\u00A0j)`,
-      className: 'bg-amber-50 text-amber-800 border border-amber-200',
+      dotClass: 'bg-[#D97706]',
+      className: 'bg-[#FDF6E9] text-[#8A5300]',
     };
   }
-  return { label: 'En attente', className: 'bg-slate-100 text-slate-700' };
+  return {
+    label: 'En attente',
+    dotClass: 'bg-[#64748B]',
+    className: 'bg-[#F2F4F7] text-[#475467]',
+  };
 }
 
 function getFollowupStatusBadge(
@@ -154,49 +188,60 @@ function getFollowupStatusBadge(
   maxAttempts: number,
   hasDraft: boolean,
   hasProblem: boolean
-): { label: string; className: string } {
+): { label: string; dotClass: string; className: string } {
   if (hasProblem || rec.status === 'REPLIED' || rec.status === 'DISPUTED' || rec.contact?.email_bounced) {
     return {
       label: 'Réponse reçue — À vérifier',
-      className: 'bg-rose-100 text-rose-800 border border-rose-200',
+      dotClass: 'bg-[#C24136]',
+      className: 'bg-[#FCEEEA] text-[#9B2C2C]',
     };
   }
   if (rec.status === 'STOPPED_MAX_ATTEMPTS') {
     return {
       label: 'Escalade appel recommandée',
-      className: 'bg-slate-900 text-white',
+      dotClass: 'bg-[#0B1320]',
+      className: 'bg-[#F2F4F7] text-[#0B1320]',
     };
   }
   if (rec.status === 'SNOOZED' && rec.snoozed_until) {
     return {
       label: `En pause jusqu’au ${formatDateISO(rec.snoozed_until, 'fr')}`,
-      className: 'bg-slate-100 text-slate-600',
+      dotClass: 'bg-[#64748B]',
+      className: 'bg-[#F2F4F7] text-[#475467]',
     };
   }
   if (rec.reminders_paused) {
-    return { label: 'Relances en pause', className: 'bg-slate-100 text-slate-600' };
+    return {
+      label: 'Relances en pause',
+      dotClass: 'bg-[#64748B]',
+      className: 'bg-[#F2F4F7] text-[#475467]',
+    };
   }
   if (hasDraft && sentCount === 0) {
     return {
-      label: `Jamais relancé · 0/${maxAttempts} · En attente d’approbation`,
-      className: 'bg-avelonn-violet-soft text-avelonn-violet border border-avelonn-violet/25',
+      label: `Jamais relancé · 0/${maxAttempts} · À approuver`,
+      dotClass: 'bg-[#1E4D7B]',
+      className: 'bg-[#EDF3F8] text-[#1E4D7B]',
     };
   }
   if (hasDraft) {
     return {
-      label: `Relance en attente d’approbation (${sentCount}/${maxAttempts})`,
-      className: 'bg-avelonn-violet-soft text-avelonn-violet border border-avelonn-violet/25',
+      label: `À approuver (${sentCount}/${maxAttempts})`,
+      dotClass: 'bg-[#1E4D7B]',
+      className: 'bg-[#EDF3F8] text-[#1E4D7B]',
     };
   }
   if (sentCount === 0) {
     return {
       label: `Jamais relancé · 0/${maxAttempts}`,
-      className: 'bg-amber-100 text-amber-900 border border-amber-300',
+      dotClass: 'bg-[#D97706]',
+      className: 'bg-[#FDF6E9] text-[#8A5300]',
     };
   }
   return {
     label: `Relancé · ${sentCount}/${maxAttempts}`,
-    className: 'bg-sky-50 text-sky-800 border border-sky-200',
+    dotClass: 'bg-[#1E4D7B]',
+    className: 'bg-[#EDF3F8] text-[#1E4D7B]',
   };
 }
 
@@ -213,6 +258,7 @@ export function DashboardClient({
   problemLogsByReceivable,
   followupStatsByReceivable = {},
   emailConnections = [],
+  initialSearchQuery = '',
   hasCustomEmailOrVerifiedReplyTo = false,
   hasAnyDocument = true,
   hasSentReminder = false,
@@ -234,7 +280,7 @@ export function DashboardClient({
 
   const [focusFilter, setFocusFilter] = useState<FocusFilter>('ALL');
   const [playbookFilter, setPlaybookFilter] = useState<string>('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [sortMode, setSortMode] = useState<SortMode>('PRIORITY');
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({
     WAITING: true,
@@ -243,6 +289,7 @@ export function DashboardClient({
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [expandedKeys, setExpandedKeys] = useState<string[]>([]);
   const [externalOpenKeys, setExternalOpenKeys] = useState<string[]>([]);
+  const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const [draftConnOverrides, setDraftConnOverrides] = useState<Record<string, string | null>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
@@ -470,38 +517,38 @@ export function DashboardClient({
   }> = [
     {
       id: 'REVIEW',
-      title: 'Priorité haute — À vérifier / Réponses clients',
-      subtitle: 'Réponses détectées, litiges ou adresses email invalides : envois suspendus automatiquement.',
-      borderClass: 'border-l-4 border-l-rose-500',
-      dotClass: 'bg-rose-500',
+      title: 'À vérifier — Réponses clients',
+      subtitle: 'Envois suspendus automatiquement',
+      borderClass: 'border-l-2 border-l-[#C24136]',
+      dotClass: 'bg-[#C24136]',
     },
     {
       id: 'UNREMINDED',
-      title: 'Jamais relancés — Première action requise',
-      subtitle: 'Documents émis ou échus sans aucune relance envoyée à ce jour.',
-      borderClass: 'border-l-4 border-l-amber-500',
-      dotClass: 'bg-amber-500',
+      title: 'Jamais relancés',
+      subtitle: 'Première action requise',
+      borderClass: 'border-l-2 border-l-[#D97706]',
+      dotClass: 'bg-[#D97706]',
     },
     {
       id: 'APPROVE',
       title: 'À approuver aujourd’hui',
-      subtitle: 'Relances Co-pilote prêtes à partir dès votre validation en 1 clic.',
-      borderClass: 'border-l-4 border-l-avelonn-violet',
-      dotClass: 'bg-avelonn-violet',
+      subtitle: 'Prêtes au départ en 1 clic',
+      borderClass: 'border-l-2 border-l-[#1E4D7B]',
+      dotClass: 'bg-[#1E4D7B]',
     },
     {
       id: 'ESCALATION',
       title: 'Escalade téléphonique',
-      subtitle: 'Plafond d’emails atteint sans réponse — un appel direct est recommandé.',
-      borderClass: 'border-l-4 border-l-slate-800',
-      dotClass: 'bg-slate-800',
+      subtitle: 'Plafond d’emails atteint',
+      borderClass: 'border-l-2 border-l-[#0B1320]',
+      dotClass: 'bg-[#0B1320]',
     },
     {
       id: 'WAITING',
       title: 'En attente / Suivi programmé',
-      subtitle: 'Dossiers déjà relancés en attente de la prochaine échéance ou mis en pause.',
-      borderClass: 'border-l-4 border-l-slate-300',
-      dotClass: 'bg-slate-400',
+      subtitle: 'Prochaine échéance ou en pause',
+      borderClass: 'border-l-2 border-l-[#E4E2DC]',
+      dotClass: 'bg-[#64748B]',
     },
   ];
 
@@ -954,6 +1001,108 @@ export function DashboardClient({
     );
   };
 
+  const visibleEntries = useMemo(() => {
+    const out: ToDoEntry[] = [];
+    for (const sec of sectionsMeta) {
+      if (collapsedSections[sec.id]) continue;
+      for (const e of filteredAndSorted) {
+        if (e.section === sec.id) out.push(e);
+      }
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredAndSorted, collapsedSections]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (editingDraft || contextContact) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (visibleEntries.length === 0) return;
+
+      const key = e.key.toLowerCase();
+      const currentIdx = focusedKey ? visibleEntries.findIndex((x) => x.key === focusedKey) : -1;
+
+      if (key === 'j' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const nextIdx = currentIdx < visibleEntries.length - 1 ? currentIdx + 1 : 0;
+        setFocusedKey(visibleEntries[nextIdx].key);
+        return;
+      }
+      if (key === 'k' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prevIdx = currentIdx > 0 ? currentIdx - 1 : visibleEntries.length - 1;
+        setFocusedKey(visibleEntries[prevIdx].key);
+        return;
+      }
+
+      const activeEntry = currentIdx >= 0 ? visibleEntries[currentIdx] : visibleEntries[0];
+      if (!activeEntry) return;
+
+      if (e.key === ' ') {
+        if (activeEntry.draft) {
+          e.preventDefault();
+          setFocusedKey(activeEntry.key);
+          toggleExpandKey(activeEntry.key);
+        }
+        return;
+      }
+      if (key === 'r') {
+        e.preventDefault();
+        setFocusedKey(activeEntry.key);
+        void handleReceivableAction(
+          activeEntry.receivable,
+          { action: 'SNOOZE', days: 7 },
+          `${activeEntry.receivable.doc_number} reporté de 7 jours`,
+          true
+        );
+        return;
+      }
+      if (key === 'p') {
+        e.preventDefault();
+        setFocusedKey(activeEntry.key);
+        const isInv = activeEntry.receivable.doc_type === 'INVOICE';
+        void handleReceivableAction(
+          activeEntry.receivable,
+          { action: 'RESOLVE', newStatus: isInv ? 'PAID' : 'WON' },
+          isInv
+            ? `${activeEntry.receivable.doc_number} marquée payée — relances stoppées`
+            : `${activeEntry.receivable.doc_number} marqué accepté`,
+          true
+        );
+        return;
+      }
+      if (key === 'e' && activeEntry.draft) {
+        e.preventDefault();
+        const pb =
+          (activeEntry.receivable.playbook_id
+            ? playbookMap.get(activeEntry.receivable.playbook_id)
+            : undefined) ?? playbookByType.get(DOC_TYPE_TO_PLAYBOOK[activeEntry.receivable.doc_type]);
+        const effConn =
+          draftConnOverrides[activeEntry.draft.id] !== undefined
+            ? draftConnOverrides[activeEntry.draft.id]
+            : activeEntry.draft.email_connection_id ?? pb?.email_connection_id ?? null;
+        setFocusedKey(activeEntry.key);
+        setEditingDraft(activeEntry.draft);
+        setEditSubject(activeEntry.draft.subject_rendered);
+        setEditBody(activeEntry.draft.body_rendered ?? '');
+        setEditConnId(effConn);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   const countLabel = (n: number) => `${n}\u00A0${n > 1 ? 'sélectionnées' : 'sélectionnée'}`;
 
   return (
@@ -979,27 +1128,34 @@ export function DashboardClient({
       {/* Page Header & Daily Progress */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-text-primary">
-            Tableau de bord &amp; file d’actions
-          </h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Priorisez vos dossiers jamais relancés, approuvez les départs Co-pilote et suivez vos retours clients.
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-[#0B1320]">
+              Tableau de bord
+            </h1>
+            <HelpTip
+              title="File d’actions priorisées"
+              description="Traitez d’abord les réponses clients à vérifier, puis les dossiers jamais relancés et les départs Co-pilote. Raccourcis : ↑↓ / J K naviguer, Espace déplier, R reporter +7 j, P payée, E modifier."
+              guideHref="/aide"
+            />
+          </div>
+          <p className="mt-1 text-sm text-[#526071]">
+            File d’actions priorisées
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-white px-4 py-2 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-3 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] px-3.5 py-2">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
-                Progression du jour
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[#7B8794]">
+                Aujourd’hui
               </div>
-              <div className="text-xs font-bold text-text-primary">
-                {handledTodayCount} / {dailyTotal} actions traitées aujourd’hui
+              <div className="tabular-nums text-xs font-semibold text-[#0B1320]">
+                {handledTodayCount} / {dailyTotal} traitées
               </div>
             </div>
-            <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-[2px] w-24 overflow-hidden bg-[#F1F0EC]">
               <div
-                className="h-full rounded-full bg-avelonn-violet transition-all duration-300"
+                className="h-full bg-[#1E4D7B] transition-all duration-200 ease-out"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -1007,51 +1163,92 @@ export function DashboardClient({
 
           <Link
             href="/import"
-            className="inline-flex items-center gap-2 rounded-full bg-avelonn-ink px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-avelonn-violet"
+            className="inline-flex items-center gap-2 rounded-[5px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B]"
           >
-            <FileUp className="h-4 w-4" />
+            <FileUp className="h-4 w-4" strokeWidth={1.5} />
             Importer (PDF / CSV)
           </Link>
         </div>
       </div>
 
       {/* Reassuring Reply Detection Banner */}
-      <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs text-emerald-900">
-        <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+      <div className="flex items-center gap-2.5 rounded-[6px] border border-[#E4E2DC] border-l-2 border-l-[#1F7A54] bg-[#ECF6F1] px-4 py-2.5 text-xs text-[#1F5E42]">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-[#1F7A54]" strokeWidth={1.5} />
         <span>
           <strong>Protection anti-doublon :</strong> toute réponse client détectée place automatiquement le dossier en{' '}
-          <span className="font-semibold">Réponse reçue — À vérifier</span> afin d’éviter toute relance après un paiement annoncé.
+          <span className="font-semibold">Réponse reçue — À vérifier</span>.
         </span>
       </div>
 
       {/* 3 Primary KPI Cards */}
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-3xl border border-border-subtle bg-surface-card p-5 shadow-xs">
-          <div className="text-xs font-semibold uppercase tracking-wide text-text-muted">En retard</div>
-          <div className="mt-2 text-3xl font-extrabold tracking-tight text-text-primary">
+        <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#526071]">
+              En retard
+            </span>
+            <SmartTooltip
+              content="Somme des soldes restants sur les factures échues en attente de règlement."
+              clickToToggle
+            >
+              <button
+                type="button"
+                aria-label="Règle de calcul En retard"
+                className="text-[#7B8794] hover:text-[#1E4D7B]"
+              >
+                <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </button>
+            </SmartTooltip>
+          </div>
+          <div className="mt-2 tabular-nums text-3xl font-bold tracking-tight text-[#0B1320]">
             <AnimatedCounter value={kpis.overdueInvoicesCents} format={(v) => formatMoney(v, currency, 'fr')} />
           </div>
-          <div className="mt-1 text-xs text-text-secondary">Factures échues en attente de règlement</div>
         </div>
 
-        <div className="rounded-3xl border border-border-subtle bg-surface-card p-5 shadow-xs">
-          <div className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            Devis &amp; leads en jeu
+        <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#526071]">
+              Devis en jeu
+            </span>
+            <SmartTooltip
+              content="Montant total des devis dormants, leads et suivis post-RDV encore ouverts."
+              clickToToggle
+            >
+              <button
+                type="button"
+                aria-label="Règle de calcul Devis en jeu"
+                className="text-[#7B8794] hover:text-[#1E4D7B]"
+              >
+                <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </button>
+            </SmartTooltip>
           </div>
-          <div className="mt-2 text-3xl font-extrabold tracking-tight text-text-primary">
+          <div className="mt-2 tabular-nums text-3xl font-bold tracking-tight text-[#0B1320]">
             <AnimatedCounter value={kpis.quotesAndLeadsCents} format={(v) => formatMoney(v, currency, 'fr')} />
           </div>
-          <div className="mt-1 text-xs text-text-secondary">Propositions commerciales et suivis RDV ouverts</div>
         </div>
 
-        <div className="rounded-3xl border border-border-subtle bg-surface-card p-5 shadow-xs">
-          <div className="text-xs font-semibold uppercase tracking-wide text-status-paid">
-            Récupéré via Recover
+        <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#1F5E42]">
+              Récupéré
+            </span>
+            <SmartTooltip
+              content="Cumul des factures réglées et devis acceptés après au moins une relance Avelonn Recover."
+              clickToToggle
+            >
+              <button
+                type="button"
+                aria-label="Règle de calcul Récupéré"
+                className="text-[#1F7A54] hover:text-[#1F5E42]"
+              >
+                <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </button>
+            </SmartTooltip>
           </div>
-          <div className="mt-2 text-3xl font-extrabold tracking-tight text-status-paid">
+          <div className="mt-2 tabular-nums text-3xl font-bold tracking-tight text-[#1F5E42]">
             <AnimatedCounter value={kpis.recoveredCents} format={(v) => formatMoney(v, currency, 'fr')} />
           </div>
-          <div className="mt-1 text-xs text-text-secondary">Factures payées et devis gagnés après suivi</div>
         </div>
       </div>
 
@@ -1060,19 +1257,22 @@ export function DashboardClient({
         <button
           type="button"
           onClick={() => setFocusFilter('UNREMINDED')}
-          className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
+          className={`flex items-center justify-between rounded-[6px] border px-4 py-3 text-left transition-colors ${
             focusFilter === 'UNREMINDED'
-              ? 'border-amber-400 bg-amber-50'
-              : 'border-border-subtle bg-white hover:border-amber-300'
+              ? 'border-[#D97706] bg-[#FDF6E9]'
+              : 'border-[#E4E2DC] bg-[#FFFFFF] hover:bg-[#F1F0EC]/60'
           }`}
         >
           <div>
-            <div className="text-xs font-semibold text-amber-900">Factures jamais relancées</div>
-            <div className="mt-0.5 text-lg font-extrabold text-text-primary">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#8A5300]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+              Factures jamais relancées
+            </div>
+            <div className="mt-1 tabular-nums text-base font-bold text-[#0B1320]">
               {kpis.unremindedInvoicesCount} · {formatMoney(kpis.unremindedInvoicesCents, currency, 'fr')}
             </div>
           </div>
-          <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-900">
+          <span className="rounded-[5px] bg-[#FDF6E9] px-2 py-1 text-[11px] font-semibold text-[#8A5300]">
             Voir
           </span>
         </button>
@@ -1080,19 +1280,22 @@ export function DashboardClient({
         <button
           type="button"
           onClick={() => setFocusFilter('UNREMINDED')}
-          className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
+          className={`flex items-center justify-between rounded-[6px] border px-4 py-3 text-left transition-colors ${
             focusFilter === 'UNREMINDED'
-              ? 'border-amber-400 bg-amber-50'
-              : 'border-border-subtle bg-white hover:border-amber-300'
+              ? 'border-[#D97706] bg-[#FDF6E9]'
+              : 'border-[#E4E2DC] bg-[#FFFFFF] hover:bg-[#F1F0EC]/60'
           }`}
         >
           <div>
-            <div className="text-xs font-semibold text-amber-900">Devis jamais relancés</div>
-            <div className="mt-0.5 text-lg font-extrabold text-text-primary">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#8A5300]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+              Devis jamais relancés
+            </div>
+            <div className="mt-1 tabular-nums text-base font-bold text-[#0B1320]">
               {kpis.unremindedQuotesCount} · {formatMoney(kpis.unremindedQuotesCents, currency, 'fr')}
             </div>
           </div>
-          <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-900">
+          <span className="rounded-[5px] bg-[#FDF6E9] px-2 py-1 text-[11px] font-semibold text-[#8A5300]">
             Voir
           </span>
         </button>
@@ -1100,15 +1303,18 @@ export function DashboardClient({
         <button
           type="button"
           onClick={() => setFocusFilter('ALL')}
-          className="flex items-center justify-between rounded-2xl border border-border-subtle bg-white px-4 py-3 text-left transition hover:border-sky-300"
+          className="flex items-center justify-between rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] px-4 py-3 text-left transition-colors hover:bg-[#F1F0EC]/60"
         >
           <div>
-            <div className="text-xs font-semibold text-sky-900">Relances en cours sans réponse</div>
-            <div className="mt-0.5 text-lg font-extrabold text-text-primary">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1E4D7B]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1E4D7B]" />
+              Relances sans réponse
+            </div>
+            <div className="mt-1 tabular-nums text-base font-bold text-[#0B1320]">
               {kpis.activeNoReplyCount} · {formatMoney(kpis.activeNoReplyCents, currency, 'fr')}
             </div>
           </div>
-          <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-800">
+          <span className="rounded-[5px] bg-[#EDF3F8] px-2 py-1 text-[11px] font-semibold text-[#1E4D7B]">
             Suivi
           </span>
         </button>
@@ -1116,27 +1322,27 @@ export function DashboardClient({
 
       {/* Zero-State for completely blank real accounts */}
       {receivables.length === 0 && draftLogs.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-border-subtle bg-surface-card p-10 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-avelonn-violet-soft text-avelonn-violet">
-            <FilePlus2 className="h-6 w-6" />
+        <div className="rounded-[6px] border border-dashed border-[#E4E2DC] bg-[#FFFFFF] p-10 text-center">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] text-[#1E4D7B]">
+            <FilePlus2 className="h-5 w-5" strokeWidth={1.5} />
           </div>
-          <h2 className="mt-4 text-lg font-bold text-text-primary">
-            Votre espace Avelonn Recover est prêt
+          <h2 className="mt-3 text-base font-bold text-[#0B1320]">
+            Aucun dossier en cours
           </h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-text-secondary">
-            Importez votre première facture ou devis PDF (extraction IA Vision), ou créez un document dans Devis &amp; Factures pour démarrer vos relances.
+          <p className="mx-auto mt-1 max-w-md text-xs text-[#526071]">
+            Déposez un PDF ou créez un document pour démarrer vos relances.
           </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
             <Link
               href="/import"
-              className="inline-flex items-center gap-2 rounded-full bg-avelonn-ink px-5 py-2.5 text-xs font-semibold text-white hover:bg-avelonn-violet"
+              className="inline-flex items-center gap-2 rounded-[5px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1E4D7B]"
             >
-              <FileUp className="h-4 w-4" />
-              Importer un premier PDF
+              <FileUp className="h-4 w-4" strokeWidth={1.5} />
+              Importer un PDF
             </Link>
             <Link
               href="/quick-docs"
-              className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-white px-5 py-2.5 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+              className="inline-flex items-center gap-2 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
             >
               Créer un devis ou une facture
             </Link>
@@ -1145,41 +1351,57 @@ export function DashboardClient({
       ) : (
         <>
           {/* Filters & Sort Toolbar */}
-          <div className="space-y-3 rounded-3xl border border-border-subtle bg-surface-card p-4 shadow-2xs">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'ALL', label: 'Tout' },
-                  { id: 'UNREMINDED', label: 'Non relancés' },
-                  { id: 'TO_APPROVE', label: 'À approuver' },
-                  { id: 'OVERDUE', label: 'En retard' },
-                  { id: 'CALLS', label: 'Appels' },
-                  { id: 'REVIEW', label: 'À vérifier' },
-                ] as Array<{ id: FocusFilter; label: string }>
-              ).map((pill) => (
-                <button
-                  key={pill.id}
-                  type="button"
-                  onClick={() => setFocusFilter(pill.id)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                    focusFilter === pill.id
-                      ? 'bg-avelonn-ink text-white'
-                      : 'bg-surface-frame text-text-secondary hover:bg-surface-hover'
-                  }`}
-                >
-                  {pill.label}
-                </button>
-              ))}
+          <div className="space-y-3 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: 'ALL', label: 'Tout' },
+                    { id: 'UNREMINDED', label: 'Non relancés' },
+                    { id: 'TO_APPROVE', label: 'À approuver' },
+                    { id: 'OVERDUE', label: 'En retard' },
+                    { id: 'CALLS', label: 'Appels' },
+                    { id: 'REVIEW', label: 'À vérifier' },
+                  ] as Array<{ id: FocusFilter; label: string }>
+                ).map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setFocusFilter(pill.id)}
+                    className={`rounded-[5px] px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      focusFilter === pill.id
+                        ? 'bg-[#0B1320] text-[#FFFFFF]'
+                        : 'border border-[#E4E2DC] bg-[#F7F6F2] text-[#526071] hover:bg-[#F1F0EC] hover:text-[#0B1320]'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+              <span className="hidden items-center gap-1.5 text-[11px] text-[#7B8794] lg:inline-flex">
+                <kbd className="rounded-[3px] border border-[#E4E2DC] bg-[#F7F6F2] px-1 py-0.5 font-mono text-[10px]">
+                  J/K
+                </kbd>
+                <span>naviguer</span>
+                <kbd className="rounded-[3px] border border-[#E4E2DC] bg-[#F7F6F2] px-1 py-0.5 font-mono text-[10px]">
+                  Espace
+                </kbd>
+                <span>aperçu</span>
+                <kbd className="rounded-[3px] border border-[#E4E2DC] bg-[#F7F6F2] px-1 py-0.5 font-mono text-[10px]">
+                  P
+                </kbd>
+                <span>payée</span>
+              </span>
             </div>
 
             <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B8794]" strokeWidth={1.5} />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Rechercher par client, email ou n° (ex. FA-2026-048)…"
-                  className="w-full rounded-xl border border-border-subtle bg-surface-frame py-2 pl-9 pr-3 text-xs text-text-primary outline-none focus:border-avelonn-violet"
+                  className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] py-2 pl-9 pr-3 text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-[#FFFFFF]"
                 />
               </div>
 
@@ -1187,7 +1409,7 @@ export function DashboardClient({
                 value={playbookFilter}
                 onChange={(e) => setPlaybookFilter(e.target.value)}
                 aria-label="Filtrer par playbook"
-                className="rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-xs font-medium text-text-primary"
+                className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs font-medium text-[#0B1320]"
               >
                 <option value="ALL">Tous les playbooks</option>
                 {playbooks.map((pb) => (
@@ -1198,12 +1420,12 @@ export function DashboardClient({
               </select>
 
               <div className="flex items-center gap-1.5">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-text-muted" />
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#7B8794]" strokeWidth={1.5} />
                 <select
                   value={sortMode}
                   onChange={(e) => setSortMode(e.target.value as SortMode)}
                   aria-label="Trier les actions"
-                  className="rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-xs font-medium text-text-primary"
+                  className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs font-medium text-[#0B1320]"
                 >
                   <option value="PRIORITY">Tri : Priorité</option>
                   <option value="AMOUNT_DESC">Tri : Montant décroissant</option>
@@ -1216,15 +1438,15 @@ export function DashboardClient({
 
           {/* Empty filtered state */}
           {filteredAndSorted.length === 0 ? (
-            <div className="rounded-3xl border border-border-subtle bg-surface-card p-10 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                <Check className="h-6 w-6" />
+            <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-10 text-center">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-[#ECF6F1] text-[#1F7A54]">
+                <Check className="h-5 w-5" strokeWidth={1.5} />
               </div>
-              <h3 className="mt-3 text-base font-bold text-text-primary">
+              <h3 className="mt-3 text-base font-bold text-[#0B1320]">
                 Tout est à jour pour aujourd’hui
               </h3>
-              <p className="mt-1 text-xs text-text-secondary">
-                Aucune action ne correspond à vos filtres actuels.
+              <p className="mt-1 text-xs text-[#526071]">
+                Aucune action pour ces filtres.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 {focusFilter !== 'ALL' || searchQuery || playbookFilter !== 'ALL' ? (
@@ -1235,14 +1457,14 @@ export function DashboardClient({
                       setSearchQuery('');
                       setPlaybookFilter('ALL');
                     }}
-                    className="rounded-full border border-border-subtle bg-white px-4 py-2 text-xs font-semibold text-text-primary"
+                    className="rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
                   >
                     Réinitialiser les filtres
                   </button>
                 ) : null}
                 <Link
                   href="/import"
-                  className="rounded-full bg-avelonn-ink px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet"
+                  className="rounded-[5px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1E4D7B]"
                 >
                   Importer un document
                 </Link>
@@ -1264,40 +1486,40 @@ export function DashboardClient({
                 return (
                   <section
                     key={sec.id}
-                    className={`overflow-hidden rounded-3xl border border-border-subtle bg-surface-card shadow-2xs ${sec.borderClass}`}
+                    className={`overflow-hidden rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] ${sec.borderClass}`}
                   >
                     <button
                       type="button"
                       onClick={() => toggleSection(sec.id)}
-                      className="flex w-full flex-wrap items-center justify-between gap-3 bg-surface-frame/60 px-5 py-3.5 text-left transition hover:bg-surface-hover"
+                      className="flex w-full flex-wrap items-center justify-between gap-3 bg-[#F7F6F2] px-5 py-3 text-left transition-colors hover:bg-[#F1F0EC]"
                     >
                       <div className="flex items-center gap-2.5">
-                        <span className={`h-2.5 w-2.5 rounded-full ${sec.dotClass}`} />
+                        <span className={`h-1.5 w-1.5 rounded-full ${sec.dotClass}`} />
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-bold text-text-primary">{sec.title}</span>
-                            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-text-primary shadow-2xs">
+                            <span className="text-sm font-bold text-[#0B1320]">{sec.title}</span>
+                            <span className="rounded-[4px] border border-[#E4E2DC] bg-[#FFFFFF] px-1.5 py-0.5 tabular-nums text-[11px] font-semibold text-[#0B1320]">
                               {items.length}
                             </span>
                           </div>
-                          <p className="text-xs text-text-secondary">{sec.subtitle}</p>
+                          <p className="text-xs text-[#526071]">{sec.subtitle}</p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <span className="text-sm font-extrabold text-text-primary">
+                        <span className="tabular-nums text-sm font-bold text-[#0B1320]">
                           {formatMoney(sectionTotalCents, currency, 'fr')}
                         </span>
                         {isCollapsed ? (
-                          <ChevronDown className="h-4 w-4 text-text-secondary" />
+                          <ChevronDown className="h-4 w-4 text-[#526071]" strokeWidth={1.5} />
                         ) : (
-                          <ChevronUp className="h-4 w-4 text-text-secondary" />
+                          <ChevronUp className="h-4 w-4 text-[#526071]" strokeWidth={1.5} />
                         )}
                       </div>
                     </button>
 
                     {!isCollapsed && (
-                      <div className="divide-y divide-border-subtle">
+                      <div className="divide-y divide-[#E4E2DC]">
                         {items.map((entry) => {
                           const rec = entry.receivable;
                           const draft = entry.draft;
@@ -1331,10 +1553,18 @@ export function DashboardClient({
                             selectedConnectionId: effectiveDraftConnId,
                           });
 
+                          const isFocusedRow = focusedKey === entry.key;
+
                           return (
                             <div
                               key={entry.key}
-                              className={`p-4 transition sm:px-5 ${isChecked ? 'bg-avelonn-violet-soft/30' : 'bg-white'}`}
+                              className={`p-4 transition-colors sm:px-5 ${
+                                isChecked
+                                  ? 'bg-[#EDF3F8]/70'
+                                  : isFocusedRow
+                                  ? 'bg-[#EDF3F8]/40'
+                                  : 'bg-[#FFFFFF]'
+                              }`}
                             >
                               <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                                 {/* Left: checkbox + summary */}
@@ -1344,20 +1574,60 @@ export function DashboardClient({
                                     checked={isChecked}
                                     onChange={() => toggleSelectKey(entry.key)}
                                     aria-label={`Sélectionner ${rec.doc_number}`}
-                                    className="mt-1 h-4 w-4 rounded border-border-subtle accent-avelonn-violet"
+                                    className="mt-1 h-4 w-4 rounded-[3px] border-[#E4E2DC] accent-[#1E4D7B]"
                                   />
 
                                   <div className="min-w-0 space-y-1.5">
                                     <div className="flex flex-wrap items-center gap-2">
-                                      <span className={`h-2 w-2 rounded-full ${sec.dotClass}`} />
-                                      <span className="text-sm font-extrabold text-text-primary">
-                                        {formatDocTypeLabel(rec.doc_type, 'fr')} {rec.doc_number}
-                                      </span>
-                                      <span className="text-sm font-semibold text-text-secondary">
-                                        · {contactName}
-                                      </span>
+                                      <span className={`h-1.5 w-1.5 rounded-full ${sec.dotClass}`} />
+                                      <HoverCard
+                                        trigger={
+                                          <button
+                                            type="button"
+                                            onClick={() => setFocusedKey(entry.key)}
+                                            className="inline-flex flex-wrap items-center gap-1.5 text-left hover:text-[#1E4D7B]"
+                                          >
+                                            <span className="tabular-nums text-sm font-bold text-[#0B1320]">
+                                              {formatDocTypeLabel(rec.doc_type, 'fr')} {rec.doc_number}
+                                            </span>
+                                            <span className="text-sm font-medium text-[#526071]">
+                                              · {contactName}
+                                            </span>
+                                          </button>
+                                        }
+                                      >
+                                        <div className="space-y-2 text-xs">
+                                          <div className="flex items-start justify-between gap-2">
+                                            <div>
+                                              <div className="font-bold text-[#0B1320]">{contactName}</div>
+                                              <div className="tabular-nums text-[11px] text-[#7B8794]">
+                                                {rec.doc_number} · Échéance {formatDateISO(rec.due_date, 'fr')}
+                                              </div>
+                                            </div>
+                                            <span className="tabular-nums font-bold text-[#0B1320]">
+                                              {formatMoney(rec.balance_due_cents, rec.currency, 'fr')}
+                                            </span>
+                                          </div>
+                                          <div className="flex flex-wrap items-center gap-1.5">
+                                            <span
+                                              className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[11px] font-semibold ${followupBadge.className}`}
+                                            >
+                                              <span className={`h-1.5 w-1.5 rounded-full ${followupBadge.dotClass}`} />
+                                              {followupBadge.label}
+                                            </span>
+                                            <span className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-2 py-0.5 text-[11px] text-[#526071]">
+                                              {getToneLabel(rec.contact?.relation_tone)}
+                                            </span>
+                                          </div>
+                                          {(rec.contact?.relationship_context || rec.context_note) && (
+                                            <p className="border-t border-[#E4E2DC] pt-2 text-[11px] leading-relaxed text-[#526071]">
+                                              {rec.contact?.relationship_context || rec.context_note}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </HoverCard>
                                       {preferredName && (
-                                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-text-secondary">
+                                        <span className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-1.5 py-0.5 text-[11px] font-medium text-[#526071]">
                                           {preferredName} · {getToneLabel(rec.contact?.relation_tone)}
                                         </span>
                                       )}
@@ -1365,21 +1635,27 @@ export function DashboardClient({
 
                                     {/* Distinct Document Badge + Follow-up Badge + Cycle */}
                                     <div className="flex flex-wrap items-center gap-1.5">
-                                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${docBadge.className}`}>
+                                      <span
+                                        className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[11px] font-semibold ${docBadge.className}`}
+                                      >
+                                        <span className={`h-1.5 w-1.5 rounded-full ${docBadge.dotClass}`} />
                                         {docBadge.label}
                                       </span>
-                                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${followupBadge.className}`}>
+                                      <span
+                                        className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[11px] font-semibold ${followupBadge.className}`}
+                                      >
+                                        <span className={`h-1.5 w-1.5 rounded-full ${followupBadge.dotClass}`} />
                                         {followupBadge.label}
                                       </span>
                                       {draft?.cycle_key && (
-                                        <span className="rounded-full bg-surface-frame px-2.5 py-0.5 text-[11px] font-medium text-text-secondary">
+                                        <span className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-2 py-0.5 text-[11px] font-medium text-[#526071]">
                                           {formatCycleBadge(draft.cycle_key)}
                                         </span>
                                       )}
                                       {(rec.contact?.tags ?? []).map((t) => (
                                         <span
                                           key={t}
-                                          className="rounded-full border border-border-subtle bg-white px-2 py-0.5 text-[10px] font-medium text-text-muted"
+                                          className="rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-2 py-0.5 text-[10px] font-medium text-[#7B8794]"
                                         >
                                           {t}
                                         </span>
@@ -1387,34 +1663,34 @@ export function DashboardClient({
                                     </div>
 
                                     {/* Dates row */}
-                                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-text-muted">
+                                    <div className="flex flex-wrap items-center gap-3 tabular-nums text-[11px] text-[#7B8794]">
                                       <span>Échéance : {formatDateISO(rec.due_date, 'fr')}</span>
                                       {entry.lastSentAt && (
-                                        <span>Dernière relance : {formatDateISO(entry.lastSentAt.slice(0, 10), 'fr')}</span>
+                                        <span>Dernière : {formatDateISO(entry.lastSentAt.slice(0, 10), 'fr')}</span>
                                       )}
                                       {rec.next_action_at && !rec.reminders_paused && (
-                                        <span>Prochaine action : {formatDateISO(rec.next_action_at, 'fr')}</span>
+                                        <span>Suivante : {formatDateISO(rec.next_action_at, 'fr')}</span>
                                       )}
                                     </div>
 
                                     {/* Relationship context or Problem alert */}
                                     {(problemLog || rec.contact?.email_bounced) && (
-                                      <div className="flex items-center gap-1.5 text-xs font-medium text-rose-700">
-                                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                                      <div className="flex items-center gap-1.5 text-xs font-medium text-[#9B2C2C]">
+                                        <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#C24136]" strokeWidth={1.5} />
                                         {problemLog?.error_message ||
-                                          'Adresse email signalée en rebond ou réponse client reçue — vérifiez avant toute relance.'}
+                                          'Adresse email en rebond ou réponse reçue — vérifiez avant relance.'}
                                       </div>
                                     )}
 
                                     {(rec.contact?.relationship_context || rec.context_note) && (
-                                      <p className="text-xs text-text-secondary">
+                                      <p className="text-xs text-[#526071]">
                                         {rec.contact?.relationship_context || rec.context_note}
                                       </p>
                                     )}
 
                                     {/* Expandable draft email preview */}
                                     {draft && (
-                                      <div className="mt-2 space-y-2.5 rounded-2xl border border-border-subtle bg-surface-frame p-3">
+                                      <div className="mt-2 space-y-2.5 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-3">
                                         <SendTransparencyBanner
                                           workspace={workspace}
                                           connections={emailConnections}
@@ -1427,19 +1703,19 @@ export function DashboardClient({
                                           compact
                                         />
                                         <div className="flex items-center justify-between gap-2">
-                                          <div className="text-xs font-semibold text-text-primary">
+                                          <div className="text-xs font-semibold text-[#0B1320]">
                                             Objet : {draft.subject_rendered}
                                           </div>
                                           <button
                                             type="button"
                                             onClick={() => toggleExpandKey(entry.key)}
-                                            className="shrink-0 text-[11px] font-semibold text-avelonn-violet hover:underline"
+                                            className="shrink-0 text-[11px] font-semibold text-[#1E4D7B] hover:underline"
                                           >
                                             {isExpanded ? 'Réduire' : 'Voir le message'}
                                           </button>
                                         </div>
                                         <p
-                                          className={`whitespace-pre-line text-xs text-text-secondary ${
+                                          className={`whitespace-pre-line text-xs text-[#526071] ${
                                             isExpanded ? '' : 'line-clamp-2'
                                           }`}
                                         >
@@ -1462,33 +1738,45 @@ export function DashboardClient({
 
                                 {/* Right: Amount + Action buttons */}
                                 <div className="flex flex-col items-start gap-2.5 lg:items-end">
-                                  <div className="text-lg font-extrabold text-text-primary">
+                                  <div className="tabular-nums text-lg font-bold text-[#0B1320]">
                                     {formatMoney(rec.balance_due_cents, rec.currency, 'fr')}
                                   </div>
 
                                   <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
                                     {/* Contextual Primary Action */}
                                     {entry.section === 'APPROVE' && draft ? (
-                                      <div className="flex flex-wrap items-center gap-1.5">
-                                        <button
-                                          type="button"
-                                          disabled={batchBusy}
-                                          onClick={() => void handleApproveDrafts([draft.id])}
-                                          className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-ink px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-avelonn-violet disabled:opacity-60"
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <SmartTooltip
+                                          content={
+                                            <div className="space-y-0.5">
+                                              <div>
+                                                De : {draftSenderInfo.senderEmail} → À : {draft.recipient_email}
+                                              </div>
+                                              {draftSenderInfo.pill.isPlatform && (
+                                                <div className="text-[11px] text-[#FCD34D]">
+                                                  Boîte pro non liée — envoi via Avelonn
+                                                </div>
+                                              )}
+                                            </div>
+                                          }
                                         >
-                                          <Send className="h-3.5 w-3.5" />
-                                          {draftSenderInfo.connection &&
-                                          draftSenderInfo.connection.channel_type !== 'PLATFORM'
-                                            ? `Envoyer depuis ${draftSenderInfo.senderEmail}`
-                                            : 'Envoyer via Avelonn'}
-                                        </button>
+                                          <button
+                                            type="button"
+                                            disabled={batchBusy}
+                                            onClick={() => void handleApproveDrafts([draft.id])}
+                                            className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B1320] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B] disabled:opacity-60"
+                                          >
+                                            <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                            Approuver
+                                          </button>
+                                        </SmartTooltip>
                                         {(!draftSenderInfo.connection ||
                                           draftSenderInfo.connection.channel_type === 'PLATFORM') && (
                                           <Link
                                             href="/settings#boites-mail"
-                                            className="text-[11px] font-semibold text-avelonn-violet hover:underline"
+                                            className="text-[11px] font-semibold text-[#1E4D7B] hover:underline"
                                           >
-                                            Connecter ma boîte mail
+                                            Lier boîte
                                           </Link>
                                         )}
                                       </div>
@@ -1497,14 +1785,14 @@ export function DashboardClient({
                                         type="button"
                                         disabled={isBusy}
                                         onClick={() => void handlePrepareFirstDraft(rec)}
-                                        className="inline-flex items-center gap-1.5 rounded-full bg-amber-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:opacity-60"
+                                        className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B1320] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B] disabled:opacity-60"
                                       >
                                         {isBusy ? (
                                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                         ) : (
-                                          <Sparkles className="h-3.5 w-3.5" />
+                                          <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
                                         )}
-                                        Préparer la 1re relance
+                                        Préparer
                                       </button>
                                     ) : entry.section === 'REVIEW' ? (
                                       <button
@@ -1517,10 +1805,10 @@ export function DashboardClient({
                                             'Dossier vérifié et remis en suivi normal.'
                                           )
                                         }
-                                        className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-60"
+                                        className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B1320] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B] disabled:opacity-60"
                                       >
-                                        <UserCheck className="h-3.5 w-3.5" />
-                                        Marquer vérifié
+                                        <UserCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                        Vérifier
                                       </button>
                                     ) : entry.section === 'ESCALATION' ? (
                                       <button
@@ -1533,137 +1821,158 @@ export function DashboardClient({
                                             'Appel téléphonique enregistré.'
                                           )
                                         }
-                                        className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700 disabled:opacity-60"
+                                        className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B1320] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B] disabled:opacity-60"
                                       >
-                                        <PhoneCall className="h-3.5 w-3.5" />
-                                        Appel effectué
+                                        <PhoneCall className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                        Appel fait
                                       </button>
                                     ) : (
                                       <button
                                         type="button"
                                         disabled={isBusy}
                                         onClick={() => void handlePrepareFirstDraft(rec)}
-                                        className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-white px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+                                        className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
                                       >
-                                        <Send className="h-3.5 w-3.5" />
+                                        <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
                                         Relancer
                                       </button>
                                     )}
 
+                                    <SmartTooltip content={isInvoice ? 'Marquer payée' : 'Marquer accepté'} shortcut="P">
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        aria-label={isInvoice ? 'Marquer payée' : 'Marquer accepté'}
+                                        onClick={() =>
+                                          void handleReceivableAction(
+                                            rec,
+                                            { action: 'RESOLVE', newStatus: isInvoice ? 'PAID' : 'WON' },
+                                            isInvoice
+                                              ? `${rec.doc_number} marquée payée — relances stoppées`
+                                              : `${rec.doc_number} marqué accepté`,
+                                            true
+                                          )
+                                        }
+                                        className="inline-flex items-center gap-1 rounded-[5px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-2.5 py-1.5 text-xs font-semibold text-[#1F5E42] hover:bg-[#ECF6F1]/75"
+                                      >
+                                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                        {isInvoice ? 'Payée' : 'Accepté'}
+                                      </button>
+                                    </SmartTooltip>
+
                                     {draft && (
                                       <>
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            setExternalOpenKeys((prev) =>
-                                              prev.includes(entry.key)
-                                                ? prev.filter((k) => k !== entry.key)
-                                                : [...prev, entry.key]
-                                            )
-                                          }
-                                          className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
-                                        >
-                                          Messagerie externe
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setEditingDraft(draft);
-                                            setEditSubject(draft.subject_rendered);
-                                            setEditBody(draft.body_rendered ?? '');
-                                            setEditConnId(effectiveDraftConnId ?? null);
-                                          }}
-                                          className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
-                                        >
-                                          <Edit3 className="h-3.5 w-3.5" />
-                                          Modifier
-                                        </button>
+                                        <SmartTooltip content="Envoyer depuis votre messagerie externe">
+                                          <button
+                                            type="button"
+                                            aria-label="Messagerie externe"
+                                            onClick={() =>
+                                              setExternalOpenKeys((prev) =>
+                                                prev.includes(entry.key)
+                                                  ? prev.filter((k) => k !== entry.key)
+                                                  : [...prev, entry.key]
+                                              )
+                                            }
+                                            className={`inline-flex items-center justify-center rounded-[5px] border p-1.5 transition-colors ${
+                                              isExternalOpen
+                                                ? 'border-[#1E4D7B] bg-[#EDF3F8] text-[#1E4D7B]'
+                                                : 'border-[#E4E2DC] bg-[#FFFFFF] text-[#526071] hover:bg-[#F1F0EC] hover:text-[#0B1320]'
+                                            }`}
+                                          >
+                                            <Mail className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                          </button>
+                                        </SmartTooltip>
+                                        <SmartTooltip content="Modifier avant envoi" shortcut="E">
+                                          <button
+                                            type="button"
+                                            aria-label="Modifier avant envoi"
+                                            onClick={() => {
+                                              setEditingDraft(draft);
+                                              setEditSubject(draft.subject_rendered);
+                                              setEditBody(draft.body_rendered ?? '');
+                                              setEditConnId(effectiveDraftConnId ?? null);
+                                            }}
+                                            className="inline-flex items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-1.5 text-[#526071] transition-colors hover:bg-[#F1F0EC] hover:text-[#0B1320]"
+                                          >
+                                            <Edit3 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                          </button>
+                                        </SmartTooltip>
                                       </>
                                     )}
 
                                     {rec.contact && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setContextContact(rec.contact)}
-                                        className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
-                                      >
-                                        Contexte
-                                      </button>
+                                      <SmartTooltip content="Contexte & familiarité client">
+                                        <button
+                                          type="button"
+                                          aria-label="Contexte client"
+                                          onClick={() => setContextContact(rec.contact)}
+                                          className="inline-flex items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-1.5 text-[#526071] transition-colors hover:bg-[#F1F0EC] hover:text-[#0B1320]"
+                                        >
+                                          <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                        </button>
+                                      </SmartTooltip>
                                     )}
 
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() =>
-                                        void handleReceivableAction(
-                                          rec,
-                                          { action: 'RESOLVE', newStatus: isInvoice ? 'PAID' : 'WON' },
-                                          isInvoice
-                                            ? `${rec.doc_number} marquée payée — relances stoppées`
-                                            : `${rec.doc_number} marqué accepté`,
-                                          true
-                                        )
-                                      }
-                                      className="inline-flex items-center gap-1 rounded-full bg-status-paid-bg px-2.5 py-1.5 text-xs font-semibold text-status-paid hover:brightness-95"
-                                    >
-                                      <CheckCircle2 className="h-3.5 w-3.5" />
-                                      {isInvoice ? 'Marquer payée' : 'Accepté'}
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() =>
-                                        void handleReceivableAction(
-                                          rec,
-                                          { action: 'SNOOZE', days: 3 },
-                                          `${rec.doc_number} reporté de 3 jours`,
-                                          true
-                                        )
-                                      }
-                                      className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
-                                    >
-                                      <CalendarClock className="h-3.5 w-3.5" />
-                                      +3&nbsp;j
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() =>
-                                        void handleReceivableAction(
-                                          rec,
-                                          { action: 'SNOOZE', days: 7 },
-                                          `${rec.doc_number} reporté de 7 jours`,
-                                          true
-                                        )
-                                      }
-                                      className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover"
-                                    >
-                                      <Clock className="h-3.5 w-3.5" />
-                                      +7&nbsp;j
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() => {
-                                        if (draft) {
-                                          void handleDiscardDraft(draft.id);
-                                        } else {
+                                    <SmartTooltip content="Reporter de 3 jours">
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        aria-label="Reporter de 3 jours"
+                                        onClick={() =>
                                           void handleReceivableAction(
                                             rec,
-                                            { action: 'RESOLVE', newStatus: 'ARCHIVED' },
-                                            `${rec.doc_number} ignoré`,
+                                            { action: 'SNOOZE', days: 3 },
+                                            `${rec.doc_number} reporté de 3 jours`,
                                             true
-                                          );
+                                          )
                                         }
-                                      }}
-                                      className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-muted hover:text-text-primary"
-                                    >
-                                      <EyeOff className="h-3.5 w-3.5" />
-                                      Ignorer
-                                    </button>
+                                        className="inline-flex items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-1.5 text-[#526071] transition-colors hover:bg-[#F1F0EC] hover:text-[#0B1320]"
+                                      >
+                                        <CalendarClock className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                      </button>
+                                    </SmartTooltip>
+
+                                    <SmartTooltip content="Reporter de 7 jours" shortcut="R">
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        aria-label="Reporter de 7 jours"
+                                        onClick={() =>
+                                          void handleReceivableAction(
+                                            rec,
+                                            { action: 'SNOOZE', days: 7 },
+                                            `${rec.doc_number} reporté de 7 jours`,
+                                            true
+                                          )
+                                        }
+                                        className="inline-flex items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-1.5 text-[#526071] transition-colors hover:bg-[#F1F0EC] hover:text-[#0B1320]"
+                                      >
+                                        <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                      </button>
+                                    </SmartTooltip>
+
+                                    <SmartTooltip content="Ignorer cette relance">
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        aria-label="Ignorer cette relance"
+                                        onClick={() => {
+                                          if (draft) {
+                                            void handleDiscardDraft(draft.id);
+                                          } else {
+                                            void handleReceivableAction(
+                                              rec,
+                                              { action: 'RESOLVE', newStatus: 'ARCHIVED' },
+                                              `${rec.doc_number} ignoré`,
+                                              true
+                                            );
+                                          }
+                                        }}
+                                        className="inline-flex items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-1.5 text-[#7B8794] transition-colors hover:bg-[#F1F0EC] hover:text-[#0B1320]"
+                                      >
+                                        <EyeOff className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                      </button>
+                                    </SmartTooltip>
                                   </div>
                                 </div>
                               </div>
@@ -1684,23 +1993,24 @@ export function DashboardClient({
       <AnimatePresence>
         {selectedKeys.length > 0 && (
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 24 }}
-            className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-full border border-slate-700 bg-avelonn-ink px-4 py-2.5 text-xs text-white shadow-2xl"
+            exit={{ opacity: 0, y: 18 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-[6px] border border-[#1E4D7B]/40 bg-[#0B1320] px-4 py-2.5 text-xs text-[#FFFFFF]"
           >
-            <span className="font-bold">{countLabel(selectedKeys.length)}</span>
-            <span className="text-slate-400">·</span>
+            <span className="tabular-nums font-bold">{countLabel(selectedKeys.length)}</span>
+            <span className="text-[#7B8794]">·</span>
 
             {selectedDraftLogIds.length > 0 && (
               <button
                 type="button"
                 disabled={batchBusy}
                 onClick={() => void handleApproveDrafts(selectedDraftLogIds)}
-                className="inline-flex items-center gap-1 rounded-full bg-avelonn-violet px-3 py-1 font-semibold text-white hover:brightness-110"
+                className="inline-flex items-center gap-1 rounded-[5px] bg-[#1E4D7B] px-3 py-1 font-semibold text-[#FFFFFF] hover:bg-[#163B5F]"
               >
-                <Send className="h-3 w-3" />
-                Approuver &amp; envoyer ({selectedDraftLogIds.length})
+                <Send className="h-3 w-3" strokeWidth={1.5} />
+                Approuver ({selectedDraftLogIds.length})
               </button>
             )}
 
@@ -1708,7 +2018,7 @@ export function DashboardClient({
               type="button"
               disabled={batchBusy}
               onClick={() => void handleBulkSnooze()}
-              className="rounded-full bg-white/10 px-3 py-1 font-semibold hover:bg-white/20"
+              className="rounded-[5px] bg-white/10 px-3 py-1 font-semibold hover:bg-white/20"
             >
               Reporter (+7&nbsp;j)
             </button>
@@ -1717,15 +2027,15 @@ export function DashboardClient({
               type="button"
               disabled={batchBusy}
               onClick={() => void handleBulkMarkPaid()}
-              className="rounded-full bg-emerald-600 px-3 py-1 font-semibold text-white hover:bg-emerald-500"
+              className="rounded-[5px] bg-[#1F7A54] px-3 py-1 font-semibold text-[#FFFFFF] hover:bg-[#1F5E42]"
             >
-              Marquer payée
+              Payée
             </button>
 
             <button
               type="button"
               onClick={() => setSelectedKeys([])}
-              className="rounded-full px-2.5 py-1 text-slate-300 hover:text-white"
+              className="rounded-[5px] px-2.5 py-1 text-[#7B8794] hover:text-[#FFFFFF]"
             >
               Désélectionner
             </button>
@@ -1754,7 +2064,7 @@ export function DashboardClient({
           return (
             <div className="fixed inset-0 z-50 flex justify-end">
               <div
-                className="fixed inset-0 bg-avelonn-ink/40 backdrop-blur-xs"
+                className="fixed inset-0 bg-[#0B1320]/35"
                 onClick={() => setEditingDraft(null)}
               />
               <motion.div
@@ -1762,18 +2072,19 @@ export function DashboardClient({
                 initial="hidden"
                 animate="visible"
                 exit="exit"
-                className="relative z-10 flex h-full w-full max-w-xl flex-col justify-between bg-surface-card p-6 shadow-2xl"
+                className="relative z-10 flex h-full w-full max-w-xl flex-col justify-between border-l border-[#E4E2DC] bg-[#FFFFFF] p-6"
               >
                 <form onSubmit={handleSaveEditedDraft} className="flex h-full flex-col justify-between">
                   <div className="space-y-4 overflow-y-auto pr-1">
-                    <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-                      <h2 className="text-lg font-bold text-text-primary">Modifier avant envoi</h2>
+                    <div className="flex items-center justify-between border-b border-[#E4E2DC] pb-3">
+                      <h2 className="text-lg font-bold text-[#0B1320]">Modifier avant envoi</h2>
                       <button
                         type="button"
                         onClick={() => setEditingDraft(null)}
-                        className="rounded-lg p-1 text-text-secondary hover:bg-surface-hover"
+                        aria-label="Fermer"
+                        className="rounded-[5px] p-1 text-[#526071] hover:bg-[#F1F0EC]"
                       >
-                        <X className="h-5 w-5" />
+                        <X className="h-5 w-5" strokeWidth={1.5} />
                       </button>
                     </div>
 
@@ -1787,23 +2098,23 @@ export function DashboardClient({
                     />
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-text-secondary">Objet</label>
+                      <label className="mb-1 block text-xs font-semibold text-[#526071]">Objet</label>
                       <input
                         required
                         value={editSubject}
                         onChange={(e) => setEditSubject(e.target.value)}
-                        className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+                        className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-[#FFFFFF]"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-text-secondary">Message</label>
+                      <label className="mb-1 block text-xs font-semibold text-[#526071]">Message</label>
                       <textarea
                         required
                         rows={10}
                         value={editBody}
                         onChange={(e) => setEditBody(e.target.value)}
-                        className="w-full rounded-xl border border-border-subtle bg-surface-frame p-3 text-sm leading-relaxed"
+                        className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] p-3 text-sm leading-relaxed text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-[#FFFFFF]"
                       />
                     </div>
 
@@ -1819,36 +2130,36 @@ export function DashboardClient({
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E2DC] pt-4">
                     {(!editSender.connection || editSender.connection.channel_type === 'PLATFORM') ? (
                       <Link
                         href="/settings#boites-mail"
-                        className="text-xs font-semibold text-avelonn-violet hover:underline"
+                        className="text-xs font-semibold text-[#1E4D7B] hover:underline"
                       >
                         Connecter ma boîte mail
                       </Link>
                     ) : (
-                      <span className="text-[11px] text-text-muted">
+                      <span className="text-[11px] text-[#7B8794]">
                         {editSender.pill.label}
                       </span>
                     )}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                       <button
                         type="button"
                         onClick={() => setEditingDraft(null)}
-                        className="rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-secondary"
+                        className="rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#526071] hover:bg-[#F1F0EC]"
                       >
                         Annuler
                       </button>
                       <button
                         type="submit"
                         disabled={batchBusy}
-                        className="inline-flex items-center gap-2 rounded-full bg-avelonn-ink px-5 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet"
+                        className="inline-flex items-center gap-2 rounded-[5px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1E4D7B]"
                       >
                         {batchBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <Send className="h-3.5 w-3.5" />
+                          <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
                         )}
                         {editSender.connection && editSender.connection.channel_type !== 'PLATFORM'
                           ? `Envoyer depuis ${editSender.senderEmail}`

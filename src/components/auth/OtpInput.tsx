@@ -124,7 +124,7 @@ export function OtpInput({
             onChange={(e) => setDigitAt(idx, e.target.value)}
             onKeyDown={(e) => handleKeyDown(idx, e)}
             onPaste={handlePaste}
-            className="h-12 w-10 rounded-xl border border-border-subtle bg-surface-frame text-center font-mono text-lg font-bold text-text-primary outline-none transition focus:border-avelonn-violet focus:bg-white focus:ring-2 focus:ring-avelonn-violet/20 disabled:opacity-50 sm:w-11"
+            className="h-12 w-10 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] text-center font-mono text-lg font-bold tabular-nums text-[#0B1320] outline-none transition-colors focus:border-[#1E4D7B] focus:bg-white focus:ring-2 focus:ring-[#1E4D7B]/20 disabled:opacity-50 sm:w-11"
           />
         ))}
       </div>
@@ -135,12 +135,12 @@ export function OtpInput({
             type="button"
             disabled={cooldown > 0 || resending || disabled}
             onClick={handleResendClick}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-avelonn-violet hover:underline disabled:text-text-secondary disabled:no-underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E4D7B] hover:underline disabled:text-[#526071] disabled:no-underline"
           >
             {resending ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
             )}
             {cooldown > 0 ? `${resendLabel} (${cooldown}\u00A0s)` : resendLabel}
           </button>

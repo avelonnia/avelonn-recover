@@ -14,7 +14,13 @@ import type { ContactRow, PlaybookRow, ReceivableRow, ReminderLogRow } from '@/l
 
 export const dynamic = 'force-dynamic';
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ q?: string }>;
+}) {
+  const sp = searchParams ? await searchParams : undefined;
+  const initialSearchQuery = sp?.q ?? '';
   const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail } = await requireWorkspaceContext();
 
   if (isDemo) {
@@ -35,6 +41,7 @@ export default async function DashboardPage() {
           problemLogsByReceivable={demo.problemLogsByReceivable}
           followupStatsByReceivable={demo.sentFollowupCountsByReceivable}
           emailConnections={demo.emailConnections}
+          initialSearchQuery={initialSearchQuery}
           hasCustomEmailOrVerifiedReplyTo
           hasAnyDocument
           hasSentReminder
@@ -159,6 +166,7 @@ export default async function DashboardPage() {
         problemLogsByReceivable={problemLogsByReceivable}
         followupStatsByReceivable={followupStatsByReceivable}
         emailConnections={emailConnections}
+        initialSearchQuery={initialSearchQuery}
         hasCustomEmailOrVerifiedReplyTo={hasCustomEmailOrVerifiedReplyTo}
         hasAnyDocument={hasAnyDocument}
         hasSentReminder={hasSentReminder}

@@ -143,24 +143,24 @@ export function AssistantClient({
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-violet-soft px-3 py-1 text-xs font-semibold text-avelonn-violet">
-            <Bot className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#E4E2DC] bg-[#EDF3F8] px-2.5 py-1 text-xs font-semibold text-[#1E4D7B]">
+            <Bot className="h-3.5 w-3.5" strokeWidth={1.5} />
             Assistant IA · Factures, relances &amp; conseils
           </span>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-text-primary">
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0B1320]">
             Assistant IA Avelonn
           </h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Priorisez vos retards, reformulez un email délicat ou vérifiez vos mentions B2B à partir de votre activité.
+          <p className="mt-1 text-sm text-[#526071]">
+            Priorités, reformulations et rappels B2B.
           </p>
         </div>
 
         {!isLocked && (
-          <div className="rounded-2xl border border-border-subtle bg-white px-4 py-2 text-right shadow-2xs">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+          <div className="rounded-[6px] border border-[#E4E2DC] bg-white px-4 py-2 text-right">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-[#7B8794]">
               Quota mensuel ({planTier === 'PRO' ? 'Pro' : 'Solo'})
             </div>
-            <div className="text-sm font-extrabold text-text-primary">
+            <div className="text-sm font-bold tabular-nums text-[#0B1320]">
               {Math.max(0, monthlyLimit - usedThisMonth)} / {monthlyLimit} messages restants
             </div>
           </div>
@@ -168,8 +168,8 @@ export function AssistantClient({
       </div>
 
       {/* Permanent Legal/Accounting Disclaimer Banner */}
-      <div className="flex items-center gap-2.5 rounded-2xl border border-border-subtle bg-surface-frame px-4 py-2.5 text-xs text-text-secondary">
-        <ShieldAlert className="h-4 w-4 shrink-0 text-text-muted" />
+      <div className="flex items-center gap-2.5 rounded-[6px] border border-[#E4E2DC] bg-[#F1F0EC] px-4 py-2.5 text-xs text-[#526071]">
+        <ShieldAlert className="h-4 w-4 shrink-0 text-[#7B8794]" strokeWidth={1.5} />
         <span>
           Aide à la rédaction et à la gestion — ne remplace pas un expert-comptable ou un conseil juridique. Aucun email n’est envoyé sans votre validation.
         </span>
@@ -178,22 +178,23 @@ export function AssistantClient({
       {isLocked ? (
         /* Locked Vitrine Showcase (0 EUR API cost in Demo & Trial) */
         <div className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-4 rounded-3xl border border-border-subtle bg-surface-card p-6 shadow-xs lg:col-span-5">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
-              <Lock className="h-3.5 w-3.5" />
+          <div className="space-y-4 rounded-[6px] border border-[#E4E2DC] bg-white p-6 lg:col-span-5">
+            <div className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#FDF6E9] px-2.5 py-1 text-xs font-bold text-[#8A5300]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+              <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
               Inclus dès Solo (100/mois) &amp; Pro (500/mois)
             </div>
-            <h2 className="text-xl font-extrabold text-text-primary">
-              Votre copilote de recouvrement &amp; rédaction
+            <h2 className="text-xl font-bold text-[#0B1320]">
+              Votre co-pilote de recouvrement &amp; rédaction
             </h2>
-            <p className="text-xs leading-relaxed text-text-secondary">
+            <p className="text-xs leading-relaxed text-[#526071]">
               {isDemoMode
                 ? 'En mode Démo, testez ci-contre des exemples de questions pour découvrir l’Assistant IA. Passez à Solo ou Pro pour l’utiliser sur vos propres factures et clients.'
                 : 'L’Assistant IA est désactivé pendant l’essai gratuit de 7 jours. Passez à Solo ou Pro pour analyser vos impayés en temps réel et rédiger vos relances sur-mesure.'}
             </p>
 
             <div className="space-y-2 pt-1">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-[#7B8794]">
                 Questions d’exemple cliquables
               </div>
               {SAMPLE_PROMPTS.map((sample, idx) => (
@@ -201,14 +202,14 @@ export function AssistantClient({
                   key={sample.label}
                   type="button"
                   onClick={() => setSelectedSampleIdx(idx)}
-                  className={`flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left text-xs font-semibold transition ${
+                  className={`flex w-full items-center justify-between rounded-[6px] border px-3.5 py-2.5 text-left text-xs font-semibold transition-colors ${
                     selectedSampleIdx === idx
-                      ? 'border-avelonn-violet bg-avelonn-violet-soft/40 text-avelonn-violet'
-                      : 'border-border-subtle bg-surface-frame text-text-primary hover:bg-surface-hover'
+                      ? 'border-[#1E4D7B] border-l-2 bg-[#EDF3F8] text-[#1E4D7B]'
+                      : 'border-[#E4E2DC] bg-[#F7F6F2] text-[#0B1320] hover:bg-[#F1F0EC]'
                   }`}
                 >
                   <span>{sample.label}</span>
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                 </button>
               ))}
             </div>
@@ -216,44 +217,44 @@ export function AssistantClient({
             <div className="pt-2">
               <Link
                 href="/pricing"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-avelonn-ink px-5 py-3 text-xs font-bold text-white transition hover:bg-avelonn-violet"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#0B1320] px-5 py-2.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
               >
                 Débloquer avec Solo / Pro
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
               </Link>
-              <p className="mt-2 text-center text-[11px] text-text-muted">
+              <p className="mt-2 text-center text-[11px] text-[#7B8794]">
                 Facturé dès aujourd’hui — sans engagement
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-3xl border border-border-subtle bg-white p-6 shadow-xs lg:col-span-7">
+          <div className="flex flex-col justify-between rounded-[6px] border border-[#E4E2DC] bg-white p-6 lg:col-span-7">
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-text-primary">
-                  <Bot className="h-4 w-4 text-avelonn-violet" />
+              <div className="flex items-center justify-between border-b border-[#E4E2DC] pb-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#0B1320]">
+                  <Bot className="h-4 w-4 text-[#1E4D7B]" strokeWidth={1.5} />
                   Aperçu de l’Assistant IA
                 </div>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                <span className="rounded-[5px] bg-[#F2F4F7] px-2.5 py-0.5 text-[11px] font-semibold text-[#475467]">
                   Vitrine interactive
                 </span>
               </div>
 
               <div className="flex justify-end">
-                <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-avelonn-ink px-4 py-2.5 text-xs font-medium text-white">
+                <div className="max-w-[85%] rounded-[6px] bg-[#0B1320] px-4 py-2.5 text-xs font-medium text-white">
                   {SAMPLE_PROMPTS[selectedSampleIdx].label}
                 </div>
               </div>
 
               <div className="flex justify-start">
-                <div className="max-w-[90%] whitespace-pre-line rounded-2xl rounded-tl-sm border border-border-subtle bg-surface-frame px-4 py-3 text-xs leading-relaxed text-text-primary">
+                <div className="max-w-[90%] whitespace-pre-line rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-4 py-3 text-xs leading-relaxed text-[#0B1320]">
                   {SAMPLE_PROMPTS[selectedSampleIdx].previewAnswer}
                 </div>
               </div>
             </div>
 
-            <div className="mt-6 flex items-center gap-2 rounded-2xl border border-dashed border-border-subtle bg-surface-frame/70 px-4 py-3 text-xs text-text-muted">
-              <Lock className="h-4 w-4 shrink-0" />
+            <div className="mt-6 flex items-center gap-2 rounded-[6px] border border-dashed border-[#E4E2DC] bg-[#F7F6F2] px-4 py-3 text-xs text-[#7B8794]">
+              <Lock className="h-4 w-4 shrink-0" strokeWidth={1.5} />
               <span>Champ de saisie verrouillé — débloquez avec un abonnement Solo ou Pro.</span>
             </div>
           </div>
@@ -262,29 +263,29 @@ export function AssistantClient({
         /* Active Chat UI for Solo / Pro */
         <div className="grid gap-5 lg:grid-cols-12">
           {/* Threads Sidebar */}
-          <aside className="space-y-3 rounded-3xl border border-border-subtle bg-surface-card p-4 shadow-xs lg:col-span-4">
+          <aside className="space-y-3 rounded-[6px] border border-[#E4E2DC] bg-white p-4 lg:col-span-4">
             <button
               type="button"
               onClick={handleNewThread}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-avelonn-ink px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-avelonn-violet"
+              className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#0B1320] px-4 py-2.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" strokeWidth={1.5} />
               Nouvelle conversation
             </button>
 
             <div className="space-y-1.5">
               {threads.length === 0 ? (
-                <p className="py-6 text-center text-xs text-text-muted">
+                <p className="py-6 text-center text-xs text-[#7B8794]">
                   Aucune conversation enregistrée.
                 </p>
               ) : (
                 threads.map((t) => (
                   <div
                     key={t.id}
-                    className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2 text-xs transition ${
+                    className={`flex items-center justify-between gap-2 rounded-[6px] px-3 py-2 text-xs transition-colors ${
                       activeThreadId === t.id
-                        ? 'bg-avelonn-violet-soft/60 font-semibold text-avelonn-violet'
-                        : 'text-text-secondary hover:bg-surface-hover'
+                        ? 'border-l-2 border-[#1E4D7B] bg-[#EDF3F8] font-semibold text-[#1E4D7B]'
+                        : 'text-[#526071] hover:bg-[#F1F0EC]'
                     }`}
                   >
                     <button
@@ -292,16 +293,17 @@ export function AssistantClient({
                       onClick={() => void loadThread(t.id)}
                       className="flex min-w-0 flex-1 items-center gap-2 text-left"
                     >
-                      <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                      <MessageSquare className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                       <span className="truncate">{t.title}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleDeleteThread(t.id)}
+                      aria-label="Supprimer la conversation"
                       title="Supprimer"
-                      className="rounded-lg p-1 text-text-muted hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-[5px] p-1 text-[#7B8794] transition-colors hover:bg-[#FCEEEA] hover:text-[#9B2C2C]"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                     </button>
                   </div>
                 ))
@@ -310,18 +312,18 @@ export function AssistantClient({
           </aside>
 
           {/* Main Conversation Area */}
-          <section className="flex min-h-[520px] flex-col justify-between rounded-3xl border border-border-subtle bg-white p-5 shadow-xs lg:col-span-8">
+          <section className="flex min-h-[520px] flex-col justify-between rounded-[6px] border border-[#E4E2DC] bg-white p-5 lg:col-span-8">
             <div className="flex-1 space-y-4 overflow-y-auto pb-4">
               {messages.length === 0 ? (
                 <div className="space-y-4 py-8 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-avelonn-violet-soft text-avelonn-violet">
-                    <Bot className="h-6 w-6" />
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-[#EDF3F8] text-[#1E4D7B]">
+                    <Bot className="h-5 w-5" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <h2 className="text-base font-bold text-text-primary">
+                    <h2 className="text-base font-bold text-[#0B1320]">
                       Comment puis-je vous aider aujourd’hui ?
                     </h2>
-                    <p className="mt-1 text-xs text-text-secondary">
+                    <p className="mt-1 text-xs text-[#526071]">
                       Posez une question sur vos impayés, vos relances ou vos obligations de facturation.
                     </p>
                   </div>
@@ -332,7 +334,7 @@ export function AssistantClient({
                         type="button"
                         disabled={sending}
                         onClick={() => void handleSend(s.label)}
-                        className="rounded-full border border-border-subtle bg-surface-frame px-3.5 py-1.5 text-xs font-semibold text-text-primary hover:border-avelonn-violet hover:text-avelonn-violet"
+                        className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3.5 py-1.5 text-xs font-semibold text-[#0B1320] transition-colors hover:border-[#1E4D7B] hover:text-[#1E4D7B]"
                       >
                         {s.label}
                       </button>
@@ -346,10 +348,10 @@ export function AssistantClient({
                     className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+                      className={`max-w-[85%] whitespace-pre-line rounded-[6px] px-4 py-3 text-xs leading-relaxed ${
                         m.role === 'user'
-                          ? 'rounded-tr-sm bg-avelonn-ink text-white'
-                          : 'rounded-tl-sm border border-border-subtle bg-surface-frame text-text-primary'
+                          ? 'bg-[#0B1320] text-white'
+                          : 'border border-[#E4E2DC] bg-[#F7F6F2] text-[#0B1320]'
                       }`}
                     >
                       {m.content}
@@ -364,21 +366,21 @@ export function AssistantClient({
                 e.preventDefault();
                 void handleSend();
               }}
-              className="flex items-center gap-2 border-t border-border-subtle pt-4"
+              className="flex items-center gap-2 border-t border-[#E4E2DC] pt-4"
             >
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Demandez une priorité, une reformulation ou un rappel B2B…"
                 disabled={sending}
-                className="flex-1 rounded-full border border-border-subtle bg-surface-frame px-4 py-2.5 text-xs outline-none focus:border-avelonn-violet"
+                className="flex-1 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-4 py-2.5 text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               />
               <button
                 type="submit"
                 disabled={sending || input.trim().length < 2}
-                className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-violet px-4 py-2.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0B1320] px-4 py-2.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               >
-                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" strokeWidth={1.5} />}
                 Envoyer
               </button>
             </form>

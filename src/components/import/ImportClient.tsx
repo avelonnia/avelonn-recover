@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Papa from 'papaparse';
 import { Sparkles, FileSpreadsheet, PlusCircle, CheckCircle2, Save, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { VisionImportFlow } from './VisionImportFlow';
+import { HelpTip } from '@/components/ui/HelpTip';
 import { parseAmountToCents } from '@/lib/billing/money';
 import { isValidISODate } from '@/lib/billing/dates';
 import type { DocType } from '@/lib/recover/default-templates';
@@ -190,12 +191,26 @@ export function ImportClient({
     }
   };
 
+  useEffect(() => {
+    const onPdfDropped = () => {
+      setTab('vision');
+    };
+    window.addEventListener('avelonn:pdf-dropped', onPdfDropped);
+    return () => window.removeEventListener('avelonn:pdf-dropped', onPdfDropped);
+  }, []);
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-text-primary">Importer des dossiers à suivre</h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          Factures échues, devis dormants, leads ou suivis post-appel — sans changer de logiciel comptable.
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-[#0B1320]">Importer des dossiers</h1>
+          <HelpTip
+            title="Importer sans changer de logiciel"
+            description="Factures échues, devis dormants, leads ou suivis post-appel — sans changer de logiciel comptable."
+          />
+        </div>
+        <p className="mt-1 text-sm text-[#526071]">
+          PDF, CSV ou saisie rapide.
         </p>
       </div>
 
@@ -212,13 +227,13 @@ export function ImportClient({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id as 'vision' | 'csv' | 'quick')}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${
+              className={`inline-flex items-center gap-2 rounded-[6px] px-4 py-2 text-sm font-semibold transition-colors ${
                 active
-                  ? 'bg-avelonn-ink text-white'
-                  : 'border border-border-subtle bg-surface-card text-text-secondary hover:bg-surface-hover'
+                  ? 'bg-[#0B1320] text-white'
+                  : 'border border-[#E4E2DC] bg-white text-[#526071] hover:bg-[#F1F0EC]'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4 w-4" strokeWidth={1.5} />
               {item.label}
             </button>
           );
@@ -238,15 +253,15 @@ export function ImportClient({
       )}
 
       {tab === 'csv' && (
-        <div className="space-y-5 rounded-3xl border border-border-subtle bg-surface-card p-6">
+        <div className="space-y-5 rounded-[6px] border border-[#E4E2DC] bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-bold text-text-primary">Importer un export CSV</h2>
-              <p className="text-xs text-text-secondary">
+              <h2 className="text-base font-bold text-[#0B1320]">Importer un export CSV</h2>
+              <p className="text-xs text-[#526071]">
                 Compatible Tiime, Pennylane, Stripe, HubSpot, Excel (dates YYYY-MM-DD).
               </p>
             </div>
-            <label className="cursor-pointer rounded-full bg-avelonn-violet px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet-deep">
+            <label className="cursor-pointer rounded-[6px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90">
               Choisir un fichier CSV
               <input
                 type="file"
@@ -262,11 +277,11 @@ export function ImportClient({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Playbook / Type</label>
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">Playbook / Type</label>
               <select
                 value={csvDocType}
                 onChange={(e) => setCsvDocType(e.target.value as DocType)}
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               >
                 <option value="INVOICE">Factures (Impayés)</option>
                 <option value="QUOTE">Devis dormants</option>
@@ -278,14 +293,14 @@ export function ImportClient({
 
             {(['docNumber', 'contactName', 'contactEmail', 'dueDate', 'totalAmount'] as const).map((field) => (
               <div key={field}>
-                <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                <label className="mb-1 block text-xs font-semibold text-[#526071]">
                   Colonne {field}
                 </label>
                 {csvHeaders.length > 0 ? (
                   <select
                     value={mapping[field] || ''}
                     onChange={(e) => setMapping({ ...mapping, [field]: e.target.value })}
-                    className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+                    className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
                   >
                     <option value="">-- Sélectionner --</option>
                     {csvHeaders.map((h) => (
@@ -298,7 +313,7 @@ export function ImportClient({
                   <input
                     value={mapping[field] || ''}
                     onChange={(e) => setMapping({ ...mapping, [field]: e.target.value })}
-                    className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2 text-sm"
+                    className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
                   />
                 )}
               </div>
@@ -309,18 +324,18 @@ export function ImportClient({
             <button
               type="button"
               onClick={handleSaveCsvProfile}
-              className="inline-flex items-center gap-2 rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+              className="inline-flex items-center gap-2 rounded-[6px] border border-[#E4E2DC] bg-white px-4 py-2 text-xs font-semibold text-[#0B1320] transition-colors hover:bg-[#F1F0EC]"
             >
-              <Save className="h-3.5 w-3.5" />
+              <Save className="h-3.5 w-3.5" strokeWidth={1.5} />
               Sauvegarder ce profil de colonnes
             </button>
             <button
               type="button"
               disabled={csvRows.length === 0 || csvImporting}
               onClick={handleCsvImport}
-              className="inline-flex items-center gap-2 rounded-full bg-avelonn-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-avelonn-violet disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-[6px] bg-[#0B1320] px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             >
-              {csvImporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              {csvImporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />}
               Importer {csvRows.length > 0 ? `(${csvRows.length} lignes)` : ''}
             </button>
           </div>
@@ -328,14 +343,14 @@ export function ImportClient({
       )}
 
       {tab === 'quick' && (
-        <form onSubmit={handleQuickSubmit} className="space-y-4 rounded-3xl border border-border-subtle bg-surface-card p-6">
+        <form onSubmit={handleQuickSubmit} className="space-y-4 rounded-[6px] border border-[#E4E2DC] bg-white p-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Type de dossier *</label>
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">Type de dossier *</label>
               <select
                 value={qType}
                 onChange={(e) => setQType(e.target.value as DocType)}
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2.5 text-sm"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               >
                 <option value="INVOICE">Facture impayée</option>
                 <option value="QUOTE">Devis dormant</option>
@@ -345,49 +360,49 @@ export function ImportClient({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Numéro / Référence *</label>
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">Numéro / Référence *</label>
               <input
                 required
                 value={qDocNumber}
                 onChange={(e) => setQDocNumber(e.target.value)}
                 placeholder="Ex. FA-2026-089 ou Appel Démo"
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2.5 text-sm"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Nom du client *</label>
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">Nom du client *</label>
               <input
                 required
                 value={qContactName}
                 onChange={(e) => setQContactName(e.target.value)}
                 placeholder="Studio Horizon"
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2.5 text-sm"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">Email du contact *</label>
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">Email du contact *</label>
               <input
                 type="email"
                 required
                 value={qContactEmail}
                 onChange={(e) => setQContactEmail(e.target.value)}
                 placeholder="compta@horizon.fr"
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2.5 text-sm"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">
                 Montant ({defaultCurrency})
               </label>
               <input
                 value={qAmount}
                 onChange={(e) => setQAmount(e.target.value)}
                 placeholder="1200.00"
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2.5 font-mono text-sm tabular-nums"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2.5 font-mono text-sm tabular-nums text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text-secondary">
+              <label className="mb-1 block text-xs font-semibold text-[#526071]">
                 Date d’échéance / d’envoi *
               </label>
               <input
@@ -395,26 +410,26 @@ export function ImportClient({
                 required
                 value={qDueDate}
                 onChange={(e) => setQDueDate(e.target.value)}
-                className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2.5 font-mono text-sm"
+                className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2.5 font-mono text-sm tabular-nums text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
               />
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-text-secondary">Note de contexte</label>
+            <label className="mb-1 block text-xs font-semibold text-[#526071]">Note de contexte</label>
             <input
               value={qNote}
               onChange={(e) => setQNote(e.target.value)}
               placeholder="Ex. Envoi du devis suite à notre visio de mardi"
-              className="w-full rounded-xl border border-border-subtle bg-surface-frame px-3 py-2.5 text-sm"
+              className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
             />
           </div>
           <div className="flex justify-end">
             <button
               type="submit"
               disabled={qSaving}
-              className="inline-flex items-center gap-2 rounded-full bg-avelonn-ink px-6 py-2.5 text-sm font-semibold text-white hover:bg-avelonn-violet disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-[6px] bg-[#0B1320] px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {qSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              {qSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />}
               Activer le suivi
             </button>
           </div>

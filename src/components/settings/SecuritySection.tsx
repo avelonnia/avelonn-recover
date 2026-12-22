@@ -164,49 +164,51 @@ export function SecuritySection({
   };
 
   return (
-    <div className="rounded-3xl border border-border-subtle bg-surface-card p-6 space-y-5">
+    <div className="rounded-[6px] border border-[#E4E2DC] bg-white p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-status-paid" />
-          <h2 className="text-base font-bold text-text-primary">Sécurité, 2FA &amp; Sessions</h2>
+          <ShieldCheck className="h-4 w-4 text-[#1F7A54]" strokeWidth={1.5} />
+          <h2 className="text-base font-bold text-[#0B1320]">Sécurité, 2FA &amp; Sessions</h2>
         </div>
         <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-            totpFactorId ? 'bg-status-paid-bg text-status-paid' : 'bg-surface-frame text-text-secondary'
+          className={`inline-flex items-center gap-1.5 rounded-[5px] px-2.5 py-1 text-xs font-semibold ${
+            totpFactorId ? 'bg-[#ECF6F1] text-[#1F5E42]' : 'bg-[#F2F4F7] text-[#475467]'
           }`}
         >
+          <span className={`h-1.5 w-1.5 rounded-full ${totpFactorId ? 'bg-[#1F7A54]' : 'bg-[#64748B]'}`} />
           {totpFactorId ? '2FA activée' : 'Non activée'}
         </span>
       </div>
 
       {/* Email & linked providers */}
-      <div className="grid gap-3 rounded-2xl border border-border-subtle bg-surface-frame/60 p-4 text-xs sm:grid-cols-2">
+      <div className="grid gap-3 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-4 text-xs sm:grid-cols-2">
         <div>
-          <span className="font-semibold text-text-secondary">Adresse vérifiée :</span>{' '}
-          <span className="font-semibold text-text-primary">{userEmail}</span>{' '}
+          <span className="font-semibold text-[#526071]">Adresse vérifiée :</span>{' '}
+          <span className="font-semibold text-[#0B1320]">{userEmail}</span>{' '}
           {emailVerified && (
-            <span className="ml-1 rounded-full bg-status-paid-bg px-2 py-0.5 text-[10px] font-bold text-status-paid">
+            <span className="ml-1 inline-flex items-center gap-1 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-[10px] font-bold text-[#1F5E42]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
               Vérifiée
             </span>
           )}
         </div>
         <div>
-          <span className="font-semibold text-text-secondary">Méthodes liées :</span>{' '}
-          <span className="font-semibold text-text-primary">
+          <span className="font-semibold text-[#526071]">Méthodes liées :</span>{' '}
+          <span className="font-semibold text-[#0B1320]">
             {providers.map(formatProvider).join(', ')}
           </span>
         </div>
       </div>
 
       {/* New device OTP option */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#E4E2DC] p-4">
         <div className="flex items-start gap-2.5">
-          <Smartphone className="mt-0.5 h-4 w-4 text-avelonn-violet shrink-0" />
+          <Smartphone className="mt-0.5 h-4 w-4 text-[#1E4D7B] shrink-0" strokeWidth={1.5} />
           <div>
-            <div className="text-xs font-bold text-text-primary">
+            <div className="text-xs font-bold text-[#0B1320]">
               Demander un code email à chaque nouvelle connexion / nouvel appareil
             </div>
-            <p className="text-[11px] text-text-secondary">
+            <p className="text-[11px] text-[#526071]">
               Un appareil vérifié reste mémorisé 30 jours via cookie sécurisé.
             </p>
           </div>
@@ -215,20 +217,20 @@ export function SecuritySection({
           type="checkbox"
           checked={requireOtpNewDevice}
           onChange={(e) => onToggleOtpNewDevice(e.target.checked)}
-          className="h-4 w-4 rounded accent-avelonn-violet cursor-pointer"
+          className="h-4 w-4 rounded accent-[#1E4D7B] cursor-pointer"
         />
       </div>
 
       {/* TOTP 2FA enrollment / status */}
-      <div className="rounded-2xl border border-border-subtle p-4 space-y-3">
+      <div className="rounded-[6px] border border-[#E4E2DC] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <KeyRound className="mt-0.5 h-4 w-4 text-avelonn-violet shrink-0" />
+            <KeyRound className="mt-0.5 h-4 w-4 text-[#1E4D7B] shrink-0" strokeWidth={1.5} />
             <div>
-              <div className="text-xs font-bold text-text-primary">
+              <div className="text-xs font-bold text-[#0B1320]">
                 Double authentification 2FA (Google Authenticator, 1Password, Apple Mots de passe…)
               </div>
-              <p className="text-[11px] text-text-secondary">
+              <p className="text-[11px] text-[#526071]">
                 Protège vos coordonnées IBAN, secrets webhooks et la suppression du compte.
               </p>
             </div>
@@ -239,9 +241,9 @@ export function SecuritySection({
               type="button"
               disabled={enrolling}
               onClick={handleStartEnroll}
-              className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-ink px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {enrolling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <QrCode className="h-3.5 w-3.5" />}
+              {enrolling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <QrCode className="h-3.5 w-3.5" strokeWidth={1.5} />}
               Activer la 2FA
             </button>
           )}
@@ -251,7 +253,7 @@ export function SecuritySection({
               type="button"
               disabled={disabling2fa}
               onClick={handleDisable2fa}
-              className="rounded-full border border-status-overdue/30 bg-status-overdue-bg px-4 py-2 text-xs font-semibold text-status-overdue"
+              className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-4 py-2 text-xs font-semibold text-[#9B2C2C] transition-opacity hover:opacity-90"
             >
               {disabling2fa ? 'Désactivation…' : 'Désactiver la 2FA'}
             </button>
@@ -259,22 +261,22 @@ export function SecuritySection({
         </div>
 
         {qrCodeUri && (
-          <div className="mt-3 grid gap-4 rounded-2xl border border-border-subtle bg-surface-frame p-4 sm:grid-cols-12">
+          <div className="mt-3 grid gap-4 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-4 sm:grid-cols-12">
             <div className="flex flex-col items-center justify-center sm:col-span-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={qrCodeUri}
                 alt="QR Code 2FA TOTP"
-                className="h-36 w-36 rounded-xl border border-border-subtle bg-white p-2"
+                className="h-36 w-36 rounded-[6px] border border-[#E4E2DC] bg-white p-2"
               />
               {totpSecret && (
-                <code className="mt-2 break-all text-center text-[10px] text-text-secondary">
+                <code className="mt-2 break-all text-center text-[10px] text-[#526071]">
                   Clé manuelle : {totpSecret}
                 </code>
               )}
             </div>
             <div className="flex flex-col justify-center space-y-3 sm:col-span-8">
-              <p className="text-xs font-medium text-text-primary">
+              <p className="text-xs font-medium text-[#0B1320]">
                 1. Scannez ce QR code avec votre application d’authentification.
                 <br />
                 2. Saisissez le code à 6 chiffres généré pour confirmer l’activation :
@@ -293,7 +295,7 @@ export function SecuritySection({
                     setPendingFactorId(null);
                     setVerifyCode('');
                   }}
-                  className="rounded-full border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-secondary"
+                  className="rounded-[6px] border border-[#E4E2DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#526071] hover:bg-[#F1F0EC]"
                 >
                   Annuler
                 </button>
@@ -301,7 +303,7 @@ export function SecuritySection({
                   type="button"
                   disabled={verifying || verifyCode.length !== 6}
                   onClick={() => void handleVerifyEnroll()}
-                  className="rounded-full bg-avelonn-violet px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                  className="rounded-[6px] bg-[#0B1320] px-4 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
                   {verifying ? 'Vérification…' : 'Valider la 2FA'}
                 </button>
@@ -313,16 +315,16 @@ export function SecuritySection({
 
       {/* Revoke other sessions */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <span className="text-xs text-text-secondary">
+        <span className="text-xs text-[#526071]">
           Fermer toutes les sessions actives sur d’autres navigateurs ou téléphones.
         </span>
         <button
           type="button"
           disabled={revokingSessions}
           onClick={handleRevokeOtherSessions}
-          className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+          className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E4E2DC] bg-white px-4 py-2 text-xs font-semibold text-[#0B1320] transition-colors hover:bg-[#F1F0EC]"
         >
-          {revokingSessions ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogOut className="h-3.5 w-3.5" />}
+          {revokingSessions ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />}
           Déconnecter toutes les autres sessions
         </button>
       </div>

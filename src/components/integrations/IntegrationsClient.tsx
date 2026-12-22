@@ -3,8 +3,6 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
-  Copy,
-  Check,
   Mail,
   Sparkles,
   FileSpreadsheet,
@@ -16,9 +14,12 @@ import {
   RefreshCw,
   ShieldAlert,
   Inbox,
+  Info,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { HelpTip } from '@/components/ui/HelpTip';
+import { SmartTooltip } from '@/components/ui/SmartTooltip';
+import { CopyButton } from '@/components/ui/CopyButton';
 import { ReauthModal } from '@/components/settings/ReauthModal';
 import { EmailChannelSection } from '@/components/settings/EmailChannelSection';
 import type { EmailConnectionPublicRow, IntegrationRow, WorkspaceRow } from '@/lib/types';
@@ -48,7 +49,6 @@ export function IntegrationsClient({
   isDemo = false,
 }: IntegrationsClientProps) {
   const [integrations, setIntegrations] = useState(initialIntegrations);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [showSecret, setShowSecret] = useState(false);
   const [secret, setSecret] = useState(initialInboundSecret);
   const [regenerating, setRegenerating] = useState(false);
@@ -65,13 +65,6 @@ export function IntegrationsClient({
   const partners = integrations.filter((i) =>
     ['TIIME', 'PENNYLANE', 'QUICKBOOKS', 'STRIPE'].includes(i.provider)
   );
-
-  const copyValue = async (key: string, value: string, msg: string) => {
-    await navigator.clipboard.writeText(value);
-    setCopiedKey(key);
-    toast.success(msg);
-    setTimeout(() => setCopiedKey(null), 2000);
-  };
 
   const handleRegenerateSecret = async () => {
     if (isDemo) {
@@ -153,15 +146,15 @@ export function IntegrationsClient({
     <div className="space-y-8">
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold text-text-primary">Intégrations &amp; Sources</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[#0B1320]">Intégrations &amp; Sources</h1>
           <HelpTip
             title="Webhook entrant, BCC & Sortie Pro"
             description="L’URL entrante alimente Recover automatiquement depuis votre CRM/ERP (authentifiée par x-inbound-secret). Le webhook sortant Make/Zapier (inclus Pro) notifie vos outils externes."
             guideHref="/aide"
           />
         </div>
-        <p className="mt-1 text-sm text-text-secondary">
-          Alimentez Avelonn Recover automatiquement depuis vos outils actuels et reliez vos boîtes mail d’expédition.
+        <p className="mt-1 text-sm text-[#526071]">
+          Sources automatiques et boîtes
         </p>
       </div>
 
@@ -177,87 +170,91 @@ export function IntegrationsClient({
 
       {/* Palier 1 : Actifs dès MVP */}
       <section className="space-y-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-text-secondary">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[#526071]">
           1. Actifs dès maintenant
         </h2>
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-3xl border border-border-subtle bg-surface-card p-5">
+          <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
             <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-avelonn-violet-soft text-avelonn-violet">
-                <Mail className="h-5 w-5" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[#EDF3F8] text-[#1E4D7B]">
+                <Mail className="h-4 w-4" strokeWidth={1.5} />
               </div>
-              <span className="rounded-full bg-status-paid-bg px-2.5 py-0.5 text-xs font-semibold text-status-paid">
+              <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-[11px] font-semibold text-[#1F5E42]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
                 Actif
               </span>
             </div>
-            <h3 className="mt-3 text-base font-bold text-text-primary">Transfert email / BCC</h3>
-            <p className="mt-1 text-xs text-text-secondary">
-              Mettez cette adresse unique en copie cachée (BCC) lors de l’envoi d’une facture ou transférez un PDF.
+            <div className="mt-3 flex items-center gap-1.5">
+              <h3 className="text-sm font-bold text-[#0B1320]">Transfert email / BCC</h3>
+              <SmartTooltip
+                content="Placez cette adresse en copie cachée (BCC) à l’envoi d’une facture ou transférez un PDF."
+                clickToToggle
+              >
+                <button type="button" aria-label="Astuce BCC" className="text-[#7B8794] hover:text-[#1E4D7B]">
+                  <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </button>
+              </SmartTooltip>
+            </div>
+            <p className="mt-1 text-xs text-[#526071]">
+              Copie cachée BCC ou transfert PDF.
             </p>
-            <div className="mt-4 flex items-center gap-2 rounded-xl border border-border-subtle bg-surface-frame p-2">
-              <code className="flex-1 truncate font-mono text-xs text-text-primary">
+            <div className="mt-4 flex items-center gap-2 rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] p-2">
+              <code className="flex-1 truncate font-mono text-xs text-[#0B1320]">
                 {inbound?.inbound_alias_email ?? 'suivi@in.avelonn.com'}
               </code>
-              <button
-                type="button"
-                onClick={() =>
-                  copyValue('alias', inbound?.inbound_alias_email ?? '', 'Adresse BCC copiée\u00A0!')
-                }
-                className="rounded-lg bg-white p-1.5 text-text-primary shadow-xs hover:bg-avelonn-violet-soft"
-                aria-label="Copier adresse BCC"
-              >
-                {copiedKey === 'alias' ? (
-                  <Check className="h-4 w-4 text-status-paid" />
-                ) : (
-                  <Copy className="h-4 w-4" />
-                )}
-              </button>
+              <CopyButton
+                value={inbound?.inbound_alias_email ?? 'suivi@in.avelonn.com'}
+                tooltip="Copier l’adresse BCC"
+                iconOnly
+              />
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-3xl border border-border-subtle bg-surface-card p-5">
+          <div className="flex flex-col justify-between rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
             <div>
               <div className="flex items-center justify-between">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-avelonn-violet-soft text-avelonn-violet">
-                  <Sparkles className="h-5 w-5" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[#EDF3F8] text-[#1E4D7B]">
+                  <Sparkles className="h-4 w-4" strokeWidth={1.5} />
                 </div>
-                <span className="rounded-full bg-status-paid-bg px-2.5 py-0.5 text-xs font-semibold text-status-paid">
+                <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-[11px] font-semibold text-[#1F5E42]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
                   Actif
                 </span>
               </div>
-              <h3 className="mt-3 text-base font-bold text-text-primary">Import PDF IA Vision</h3>
-              <p className="mt-1 text-xs text-text-secondary">
-                Déposez un PDF ou une photo de facture/devis : l’IA extrait client, échéance et montant.
+              <h3 className="mt-3 text-sm font-bold text-[#0B1320]">Import PDF IA Vision</h3>
+              <p className="mt-1 text-xs text-[#526071]">
+                Extraction automatique des factures et devis.
               </p>
             </div>
             <Link
               href="/import"
-              className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-avelonn-violet hover:underline"
+              className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E4D7B] hover:underline"
             >
-              Ouvrir l’import IA Vision <ArrowRight className="h-3.5 w-3.5" />
+              Ouvrir l’import <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Link>
           </div>
 
-          <div className="flex flex-col justify-between rounded-3xl border border-border-subtle bg-surface-card p-5">
+          <div className="flex flex-col justify-between rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
             <div>
               <div className="flex items-center justify-between">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-avelonn-violet-soft text-avelonn-violet">
-                  <FileSpreadsheet className="h-5 w-5" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[#EDF3F8] text-[#1E4D7B]">
+                  <FileSpreadsheet className="h-4 w-4" strokeWidth={1.5} />
                 </div>
-                <span className="rounded-full bg-status-paid-bg px-2.5 py-0.5 text-xs font-semibold text-status-paid">
+                <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-[11px] font-semibold text-[#1F5E42]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
                   Actif
                 </span>
               </div>
-              <h3 className="mt-3 text-base font-bold text-text-primary">Profils CSV sauvegardés</h3>
-              <p className="mt-1 text-xs text-text-secondary">
-                Importez vos exports CSV (Freebe, Indy, Excel…) et mémorisez votre mapping de colonnes.
+              <h3 className="mt-3 text-sm font-bold text-[#0B1320]">Profils CSV sauvegardés</h3>
+              <p className="mt-1 text-xs text-[#526071]">
+                Imports Freebe, Indy et Excel mémorisés.
               </p>
             </div>
             <Link
               href="/import"
-              className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-avelonn-violet hover:underline"
+              className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E4D7B] hover:underline"
             >
-              Importer un CSV <ArrowRight className="h-3.5 w-3.5" />
+              Importer un CSV <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Link>
           </div>
         </div>
@@ -265,24 +262,24 @@ export function IntegrationsClient({
 
       {/* Palier 2 : Automatisation Make / Zapier (Pro) */}
       <section className="space-y-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-text-secondary">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[#526071]">
           2. Automatisation Make / Zapier
         </h2>
-        <div className="rounded-3xl border border-border-subtle bg-surface-card p-6 space-y-5">
+        <div className="space-y-5 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-status-info-bg text-status-info">
-                <Webhook className="h-5 w-5" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[#EDF3F8] text-[#1E4D7B]">
+                <Webhook className="h-4 w-4" strokeWidth={1.5} />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-text-primary">Webhooks Make / Zapier</h3>
-                  <span className="rounded-full bg-avelonn-violet px-2.5 py-0.5 text-[11px] font-bold text-white">
+                  <h3 className="text-sm font-bold text-[#0B1320]">Webhooks Make / Zapier</h3>
+                  <span className="rounded-[4px] border border-[#1E4D7B]/25 bg-[#EDF3F8] px-2 py-0.5 text-[10px] font-bold text-[#1E4D7B]">
                     Pro
                   </span>
                 </div>
-                <p className="text-xs text-text-secondary">
-                  Connectez vos scénarios no-code pour injecter vos factures ou recevoir les événements Recover.
+                <p className="text-xs text-[#526071]">
+                  Synchronisation no-code entrante et sortante.
                 </p>
               </div>
             </div>
@@ -290,18 +287,23 @@ export function IntegrationsClient({
             {planTier !== 'PRO' ? (
               <Link
                 href="/checkout?plan=PRO"
-                className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-violet px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet-deep"
+                className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B]"
               >
-                Débloquer avec Pro <ArrowRight className="h-3.5 w-3.5" />
+                Débloquer avec Pro <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
               </Link>
             ) : (
               <span
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                className={`inline-flex items-center gap-1.5 rounded-[5px] px-2.5 py-1 text-xs font-semibold ${
                   webhook?.status === 'ACTIVE'
-                    ? 'bg-status-paid-bg text-status-paid'
-                    : 'bg-status-draft-bg text-status-draft'
+                    ? 'bg-[#ECF6F1] text-[#1F5E42]'
+                    : 'bg-[#F2F4F7] text-[#475467]'
                 }`}
               >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    webhook?.status === 'ACTIVE' ? 'bg-[#1F7A54]' : 'bg-[#64748B]'
+                  }`}
+                />
                 {webhook?.status === 'ACTIVE' ? 'Actif' : 'Inactif'}
               </span>
             )}
@@ -309,91 +311,81 @@ export function IntegrationsClient({
 
           <div className="grid gap-5 md:grid-cols-2">
             {/* Block A: Webhook entrant */}
-            <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface-frame p-4">
-              <div className="text-xs font-bold text-text-primary">
-                Webhook entrant (alimenter Recover)
+            <div className="space-y-3 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-4">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#0B1320]">
+                <span>Webhook entrant (alimenter Recover)</span>
+                <SmartTooltip content="Envoyez un POST JSON authentifié par x-inbound-secret." clickToToggle>
+                  <button type="button" aria-label="Détails webhook entrant" className="text-[#7B8794] hover:text-[#1E4D7B]">
+                    <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </button>
+                </SmartTooltip>
               </div>
-              <p className="text-xs text-text-secondary">
-                Envoyez un <code className="font-mono">POST</code> JSON depuis Make ou Zapier vers cette URL :
-              </p>
-              <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-white p-2">
-                <code className="flex-1 truncate font-mono text-xs text-text-primary">
+              <div className="flex items-center gap-2 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-2">
+                <code className="flex-1 truncate font-mono text-xs text-[#0B1320]">
                   {inboundEndpointUrl}
                 </code>
-                <button
-                  type="button"
-                  onClick={() => copyValue('url', inboundEndpointUrl, 'URL du webhook copiée\u00A0!')}
-                  className="rounded-lg bg-surface-frame p-1.5 text-text-primary hover:bg-avelonn-violet-soft"
-                  aria-label="Copier URL webhook"
-                >
-                  {copiedKey === 'url' ? (
-                    <Check className="h-3.5 w-3.5 text-status-paid" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                </button>
+                <CopyButton value={inboundEndpointUrl} tooltip="Copier l’URL du webhook" iconOnly />
               </div>
 
-              <div className="text-xs font-semibold text-text-secondary">
+              <div className="text-xs font-semibold text-[#526071]">
                 En-tête <code className="font-mono">x-inbound-secret</code>
               </div>
-              <div className="flex items-center gap-1.5 rounded-xl border border-border-subtle bg-white p-2">
-                <code className="flex-1 truncate font-mono text-xs text-text-primary">
+              <div className="flex items-center gap-1.5 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-2">
+                <code className="flex-1 truncate font-mono text-xs text-[#0B1320]">
                   {showSecret ? secret || 'Non généré' : '••••••••••••••••••••••••'}
                 </code>
-                <button
-                  type="button"
-                  onClick={() => setShowSecret((s) => !s)}
-                  className="rounded-lg p-1.5 text-text-secondary hover:bg-surface-frame"
-                  aria-label="Afficher ou masquer le secret"
-                >
-                  {showSecret ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => copyValue('secret', secret, 'Secret copié\u00A0!')}
-                  className="rounded-lg p-1.5 text-text-secondary hover:bg-surface-frame"
-                  aria-label="Copier le secret"
-                >
-                  {copiedKey === 'secret' ? (
-                    <Check className="h-3.5 w-3.5 text-status-paid" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  disabled={regenerating}
-                  onClick={handleRegenerateSecret}
-                  className="inline-flex items-center gap-1 rounded-lg bg-surface-frame px-2 py-1 text-[11px] font-semibold text-text-primary hover:bg-avelonn-violet-soft"
-                >
-                  <RefreshCw className={`h-3 w-3 ${regenerating ? 'animate-spin' : ''}`} />
-                  Régénérer
-                </button>
+                <SmartTooltip content={showSecret ? 'Masquer le secret' : 'Afficher le secret'}>
+                  <button
+                    type="button"
+                    onClick={() => setShowSecret((s) => !s)}
+                    className="rounded-[5px] p-1.5 text-[#526071] hover:bg-[#F1F0EC]"
+                    aria-label="Afficher ou masquer le secret"
+                  >
+                    {showSecret ? <EyeOff className="h-3.5 w-3.5" strokeWidth={1.5} /> : <Eye className="h-3.5 w-3.5" strokeWidth={1.5} />}
+                  </button>
+                </SmartTooltip>
+                <CopyButton value={secret} tooltip="Copier le secret" iconOnly />
+                <SmartTooltip content="Régénérer un nouveau secret">
+                  <button
+                    type="button"
+                    disabled={regenerating}
+                    onClick={handleRegenerateSecret}
+                    aria-label="Régénérer le secret"
+                    className="inline-flex items-center gap-1 rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-2 py-1 text-[11px] font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${regenerating ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+                    Régénérer
+                  </button>
+                </SmartTooltip>
               </div>
             </div>
 
             {/* Block B: Webhook sortant / Callback */}
-            <div className="flex flex-col justify-between space-y-3 rounded-2xl border border-border-subtle bg-surface-frame p-4">
+            <div className="flex flex-col justify-between space-y-3 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-4">
               <div className="space-y-2">
-                <div className="text-xs font-bold text-text-primary">
-                  Webhook sortant / Callback (notifier Make / Zapier)
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#0B1320]">
+                  <span>Webhook sortant / Callback</span>
+                  <SmartTooltip
+                    content="URL appelée lorsqu’un dossier change de statut (facture payée, réponse détectée)."
+                    clickToToggle
+                  >
+                    <button type="button" aria-label="Détails webhook sortant" className="text-[#7B8794] hover:text-[#1E4D7B]">
+                      <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                  </SmartTooltip>
                 </div>
-                <p className="text-xs text-text-secondary">
-                  URL appelée lorsqu’un dossier change de statut (facture marquée payée, réponse détectée).
-                </p>
                 <input
                   value={webhookUrl}
                   onChange={(e) => setWebhookUrl(e.target.value)}
-                  placeholder="https://hook.eu1.make.com/..."
-                  className="w-full rounded-xl border border-border-subtle bg-white px-3 py-2 text-xs"
+                  placeholder="https://hook.eu1.make.com/…"
+                  className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#0B1320]"
                 />
               </div>
               <div className="flex justify-end">
                 <button
                   type="button"
                   onClick={handleSaveWebhook}
-                  className="rounded-full bg-avelonn-ink px-4 py-2 text-xs font-semibold text-white hover:bg-avelonn-violet"
+                  className="rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
                 >
                   Enregistrer &amp; activer
                 </button>
@@ -402,8 +394,8 @@ export function IntegrationsClient({
           </div>
 
           {planTier !== 'PRO' && (
-            <div className="flex items-center gap-2 rounded-xl bg-avelonn-amber-soft px-3.5 py-2 text-xs font-medium text-status-warn">
-              <ShieldAlert className="h-4 w-4 shrink-0" />
+            <div className="flex items-center gap-2 rounded-[5px] border border-[#D97706]/30 bg-[#FDF6E9] px-3.5 py-2 text-xs font-medium text-[#8A5300]">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-[#D97706]" strokeWidth={1.5} />
               Les webhooks automatisés Make / Zapier sont réservés au plan Pro.
             </div>
           )}
@@ -412,54 +404,54 @@ export function IntegrationsClient({
 
       {/* Palier 3 : Connecteurs à venir */}
       <section className="space-y-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-text-secondary">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[#526071]">
           3. Connecteurs directs &amp; boîte mail à venir
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {/* Mail & SPF/DKIM/DMARC card */}
-          <div className="flex flex-col justify-between rounded-3xl border border-border-subtle bg-surface-card p-5">
+          <div className="flex flex-col justify-between rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-text-primary flex items-center gap-1.5">
-                  <Inbox className="h-4 w-4 text-avelonn-violet shrink-0" />
-                  Expédition pro &amp; OAuth
+                <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#0B1320]">
+                  <Inbox className="h-4 w-4 shrink-0 text-[#1E4D7B]" strokeWidth={1.5} />
+                  Expédition pro
                 </h3>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-status-paid-bg px-2 py-0.5 text-[11px] font-semibold text-status-paid">
-                  SMTP / DNS actif
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-[10px] font-semibold text-[#1F5E42]">
+                  SMTP / DNS
                 </span>
               </div>
-              <p className="mt-2 text-xs text-text-secondary">
-                SMTP personnalisé &amp; domaine authentifié (SPF / DKIM / DMARC) actifs. OAuth Gmail / Outlook : bientôt.
+              <p className="mt-2 text-xs text-[#526071]">
+                SMTP &amp; domaine authentifié actifs.
               </p>
             </div>
             <Link
               href="/settings"
-              className="mt-4 inline-flex w-full items-center justify-center rounded-full border border-border-subtle px-3 py-2 text-xs font-semibold text-text-primary hover:bg-avelonn-violet-soft"
+              className="mt-4 inline-flex w-full items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
             >
-              Configurer dans Paramètres
+              Configurer
             </Link>
           </div>
 
           {partners.map((p) => (
             <div
               key={p.id}
-              className="flex flex-col justify-between rounded-3xl border border-border-subtle bg-surface-card p-5"
+              className="flex flex-col justify-between rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-text-primary">{p.display_name}</h3>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-avelonn-amber-soft px-2 py-0.5 text-[11px] font-semibold text-status-warn">
-                    <Clock className="h-3 w-3" /> Bientôt
+                  <h3 className="text-sm font-bold text-[#0B1320]">{p.display_name}</h3>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-[#FDF6E9] px-2 py-0.5 text-[10px] font-semibold text-[#8A5300]">
+                    <Clock className="h-3 w-3 text-[#D97706]" strokeWidth={1.5} /> Bientôt
                   </span>
                 </div>
-                <p className="mt-2 text-xs text-text-secondary">
-                  Connecteur API direct en préparation. En attendant, utilisez l’import PDF IA, le transfert BCC ou le CSV.
+                <p className="mt-2 text-xs text-[#526071]">
+                  Connecteur API en préparation. En attendant : PDF IA, BCC ou CSV.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => handleRequestPartner(p.provider, p.display_name)}
-                className="mt-4 w-full rounded-full border border-border-subtle px-3 py-2 text-xs font-semibold text-text-primary hover:bg-avelonn-violet-soft"
+                className="mt-4 w-full rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
               >
                 Demander la connexion
               </button>

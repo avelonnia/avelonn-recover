@@ -43,15 +43,15 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-violet-soft px-3 py-1 text-xs font-semibold text-avelonn-violet">
-            <BookOpen className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#E4E2DC] bg-[#EDF3F8] px-2.5 py-1 text-xs font-semibold text-[#1E4D7B]">
+            <BookOpen className="h-3.5 w-3.5" strokeWidth={1.5} />
             Centre d’aide &amp; tutoriels
           </span>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-text-primary">
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0B1320]">
             Guide &amp; Vidéos
           </h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            5 capsules courtes et guides pas-à-pas pour maîtriser vos relances, votre expédition email et vos devis/factures.
+          <p className="mt-1 text-sm text-[#526071]">
+            5 capsules courtes et guides pratiques.
           </p>
         </div>
 
@@ -61,14 +61,15 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
               type="button"
               disabled={reopening}
               onClick={() => void handleReopenChecklist()}
-              className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-white px-4 py-2 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+              className="inline-flex items-center gap-2 rounded-[6px] border border-[#E4E2DC] bg-white px-4 py-2 text-xs font-semibold text-[#0B1320] transition-colors hover:bg-[#F1F0EC]"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
               Réafficher la checklist sur le Tableau de bord
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800">
-              <CheckCircle2 className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-3 py-1.5 text-xs font-semibold text-[#1F5E42]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
+              <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
               Checklist de démarrage active
             </span>
           )}
@@ -82,19 +83,19 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
           return (
             <article
               key={cap.id}
-              className="flex flex-col justify-between overflow-hidden rounded-3xl border border-border-subtle bg-surface-card p-5 shadow-xs"
+              className="flex flex-col justify-between overflow-hidden rounded-[6px] border border-[#E4E2DC] bg-white p-5"
             >
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-avelonn-violet">
+                    <span className="text-[11px] font-bold uppercase tracking-wider tabular-nums text-[#1E4D7B]">
                       Capsule {cap.order} · {cap.durationLabel}
                     </span>
-                    <h2 className="mt-1 text-base font-bold text-text-primary">{cap.title}</h2>
+                    <h2 className="mt-1 text-base font-bold text-[#0B1320]">{cap.title}</h2>
                   </div>
                 </div>
 
-                <p className="text-xs leading-relaxed text-text-secondary">{cap.summary}</p>
+                <p className="text-xs leading-relaxed text-[#526071]">{cap.summary}</p>
 
                 {/* Video Player or Placeholder */}
                 {embedUrl ? (
@@ -103,10 +104,10 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
                       src={embedUrl}
                       controls
                       preload="metadata"
-                      className="aspect-video w-full rounded-2xl border border-border-subtle bg-black"
+                      className="aspect-video w-full rounded-[6px] border border-[#E4E2DC] bg-[#0B1320]"
                     />
                   ) : (
-                    <div className="aspect-video w-full overflow-hidden rounded-2xl border border-border-subtle bg-black">
+                    <div className="aspect-video w-full overflow-hidden rounded-[6px] border border-[#E4E2DC] bg-[#0B1320]">
                       <iframe
                         src={embedUrl}
                         title={cap.title}
@@ -117,29 +118,29 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
                     </div>
                   )
                 ) : (
-                  <div className="flex aspect-video w-full flex-col items-center justify-center rounded-2xl border border-dashed border-border-subtle bg-surface-frame p-6 text-center">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-avelonn-violet-soft text-avelonn-violet">
-                      <Film className="h-5 w-5" />
+                  <div className="flex aspect-video w-full flex-col items-center justify-center rounded-[6px] border border-dashed border-[#E4E2DC] bg-[#F7F6F2] p-6 text-center">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-white text-[#1E4D7B]">
+                      <Film className="h-5 w-5" strokeWidth={1.5} />
                     </div>
-                    <div className="mt-2.5 flex items-center gap-1.5 text-xs font-bold text-text-primary">
-                      <PlayCircle className="h-4 w-4 text-avelonn-violet" />
+                    <div className="mt-2.5 flex items-center gap-1.5 text-xs font-bold text-[#0B1320]">
+                      <PlayCircle className="h-4 w-4 text-[#1E4D7B]" strokeWidth={1.5} />
                       Vidéo bientôt disponible
                     </div>
-                    <p className="mt-1 max-w-xs text-[11px] text-text-muted">
-                      Consultez le guide pas-à-pas ci-dessous en attendant la mise en ligne de cette capsule vidéo.
+                    <p className="mt-1 max-w-xs text-[11px] text-[#7B8794]">
+                      Consultez le guide pas-à-pas ci-dessous en attendant la mise en ligne.
                     </p>
                   </div>
                 )}
 
                 {/* Step-by-step written guide */}
-                <div className="rounded-2xl border border-border-subtle bg-surface-frame/60 p-4">
-                  <div className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
+                <div className="rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-4">
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-[#7B8794]">
                     Guide pas-à-pas
                   </div>
-                  <ol className="mt-2 space-y-2 text-xs text-text-secondary">
+                  <ol className="mt-2 space-y-2 text-xs text-[#526071]">
                     {cap.steps.map((step, idx) => (
                       <li key={idx} className="flex items-start gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-avelonn-ink shadow-2xs">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-white text-[11px] font-bold tabular-nums text-[#0B1320]">
                           {idx + 1}
                         </span>
                         <span className="leading-relaxed">{step}</span>
@@ -149,13 +150,13 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
                 </div>
               </div>
 
-              <div className="mt-4 flex justify-end border-t border-border-subtle pt-3">
+              <div className="mt-4 flex justify-end border-t border-[#E4E2DC] pt-3">
                 <Link
                   href={cap.targetHref}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-avelonn-ink px-4 py-2 text-xs font-semibold text-white transition hover:bg-avelonn-violet"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90"
                 >
                   {cap.targetLabel}
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Link>
               </div>
             </article>

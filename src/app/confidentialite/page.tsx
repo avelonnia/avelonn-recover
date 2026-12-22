@@ -3,21 +3,21 @@ import { ArrowLeft, Zap } from 'lucide-react';
 
 export default function ConfidentialitePage() {
   return (
-    <div className="min-h-screen bg-avelonn-violet p-4 sm:p-8">
-      <div className="mx-auto max-w-3xl rounded-[28px] bg-surface-card p-6 shadow-2xl sm:p-10">
-        <div className="flex items-center justify-between border-b border-border-subtle pb-4">
-          <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-text-secondary hover:text-text-primary">
-            <ArrowLeft className="h-4 w-4" /> Retour à l’accueil
+    <div className="min-h-screen bg-[#F7F6F2] p-4 sm:p-8">
+      <div className="mx-auto max-w-3xl rounded-[6px] border border-[#E4E2DC] bg-white p-6 sm:p-10">
+        <div className="flex items-center justify-between border-b border-[#E4E2DC] pb-4">
+          <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-[#526071] hover:text-[#0B1320]">
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} /> Retour à l’accueil
           </Link>
-          <div className="flex items-center gap-2 font-bold text-text-primary">
-            <Zap className="h-4 w-4 text-avelonn-violet" /> Avelonn Recover
+          <div className="flex items-center gap-2 font-bold text-[#0B1320]">
+            <Zap className="h-4 w-4 text-[#1E4D7B]" strokeWidth={1.5} /> Avelonn Recover
           </div>
         </div>
 
-        <h1 className="mt-6 text-2xl font-extrabold text-text-primary">Politique de confidentialité (RGPD)</h1>
-        <div className="mt-6 space-y-5 text-sm leading-relaxed text-text-secondary">
+        <h1 className="mt-6 text-2xl font-extrabold text-[#0B1320]">Politique de confidentialité (RGPD)</h1>
+        <div className="mt-6 space-y-5 text-sm leading-relaxed text-[#526071]">
           <section>
-            <h2 className="font-bold text-text-primary">1. Responsable de traitement</h2>
+            <h2 className="font-bold text-[#0B1320]">1. Responsable de traitement</h2>
             <p className="mt-1">
               Les données collectées sur Avelonn Recover sont traitées par <strong>[RAISON SOCIALE]</strong>, joignable à l’adresse [EMAIL DPO / CONTACT RGPD].
             </p>
