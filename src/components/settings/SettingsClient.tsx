@@ -253,11 +253,11 @@ export function SettingsClient({
 
   const badgeStyles =
     statusBadge.tone === 'paid'
-      ? 'bg-[#10261F] text-[#34D399]'
+      ? 'bg-[#ECF6F1] text-[#1F5E42]'
       : statusBadge.tone === 'overdue'
-      ? 'bg-[#2A1419] text-[#F87171]'
+      ? 'bg-[#FCEEEA] text-[#9B2C2C]'
       : statusBadge.tone === 'warn'
-      ? 'bg-[#261E0F] text-[#FBBF24]'
+      ? 'bg-[#FDF6E9] text-[#8A5300]'
       : 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]';
 
   const inputClass =
@@ -286,8 +286,8 @@ export function SettingsClient({
             <div
               className={`flex h-9 w-9 items-center justify-center rounded-[5px] ${
                 ws.reminders_global_enabled
-                  ? 'bg-[#10261F] text-[#34D399]'
-                  : 'bg-[#1A1E2E] text-[var(--ink-muted)]'
+                  ? 'bg-[#ECF6F1] text-[#1F5E42]'
+                  : 'bg-[#F2F4F7] text-[var(--ink-muted)]'
               }`}
             >
               <Power className="h-4 w-4" strokeWidth={1.5} />
@@ -318,7 +318,7 @@ export function SettingsClient({
             />
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                ws.reminders_global_enabled ? 'animate-pulse-slow bg-[#10B981]' : 'bg-[#64748B]'
+                ws.reminders_global_enabled ? 'animate-pulse-slow bg-[#1F7A54]' : 'bg-[#64748B]'
               }`}
             />
             {ws.reminders_global_enabled ? 'Relances ON' : 'Relances OFF'}
@@ -562,7 +562,7 @@ export function SettingsClient({
               <div className="mb-1 flex items-center justify-between text-xs font-semibold text-[var(--ink-secondary)]">
                 <span>IBAN</span>
                 {ibanRaw && (
-                  <span className={`inline-flex items-center gap-1 ${ibanValid ? 'text-[#34D399]' : 'text-[#F87171]'}`}>
+                  <span className={`inline-flex items-center gap-1 ${ibanValid ? 'text-[#1F5E42]' : 'text-[#9B2C2C]'}`}>
                     {ibanValid ? <CheckCircle2 className="h-3 w-3" strokeWidth={1.5} /> : <AlertCircle className="h-3 w-3" strokeWidth={1.5} />}
                     {ibanValid ? 'Valide' : 'Invalide'}
                   </span>
@@ -582,7 +582,7 @@ export function SettingsClient({
               <div className="mb-1 flex items-center justify-between text-xs font-semibold text-[var(--ink-secondary)]">
                 <span>BIC</span>
                 {bicRaw && (
-                  <span className={`inline-flex items-center gap-1 ${bicValid ? 'text-[#34D399]' : 'text-[#F87171]'}`}>
+                  <span className={`inline-flex items-center gap-1 ${bicValid ? 'text-[#1F5E42]' : 'text-[#9B2C2C]'}`}>
                     {bicValid ? <CheckCircle2 className="h-3 w-3" strokeWidth={1.5} /> : <AlertCircle className="h-3 w-3" strokeWidth={1.5} />}
                     {bicValid ? 'Valide' : 'Invalide'}
                   </span>
@@ -789,7 +789,7 @@ export function SettingsClient({
                   {isDemo ? (
                     <>
                       Abonnement :{' '}
-                      <span className="text-[#FBBF24]">Mode Démo</span>
+                      <span className="text-[#8A5300]">Mode Démo</span>
                     </>
                   ) : (
                     <>
@@ -891,7 +891,7 @@ export function SettingsClient({
       {/* RGPD */}
       <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[#34D399]" strokeWidth={1.5} />
+          <ShieldCheck className="h-4 w-4 text-[#1F5E42]" strokeWidth={1.5} />
           <h2 className="text-base font-bold text-[var(--ink-primary)]">Données RGPD &amp; Compte</h2>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -908,7 +908,7 @@ export function SettingsClient({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="inline-flex items-center gap-2 rounded-[5px] border border-[#5C242C] bg-[#2A1419] px-4 py-2 text-xs font-semibold text-[#F87171] hover:bg-[#2A1419]/80"
+              className="inline-flex items-center gap-2 rounded-[5px] border border-[#C24136]/30 bg-[#FCEEEA] px-4 py-2 text-xs font-semibold text-[#9B2C2C] hover:bg-[#FCEEEA]/80"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
               Supprimer mon compte
@@ -919,7 +919,7 @@ export function SettingsClient({
                 type="button"
                 disabled={deleting}
                 onClick={handleDeleteAccount}
-                className="rounded-[5px] bg-[#DC2626] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
+                className="rounded-[5px] bg-[#C24136] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
               >
                 {deleting ? 'Suppression…' : 'Confirmer la suppression définitive'}
               </button>

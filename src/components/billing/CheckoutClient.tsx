@@ -126,7 +126,7 @@ export function CheckoutClient({
             <BrandMark size={28} />
             <span className="text-sm font-bold text-[var(--ink-primary)]">Avelonn Recover</span>
           </div>
-          <div className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#10261F] px-3 py-1 text-xs font-semibold text-[#34D399]">
+          <div className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-3 py-1 text-xs font-semibold text-[#1F5E42]">
             <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
             Paiement SaaS sécurisé Stripe
           </div>
@@ -145,7 +145,7 @@ export function CheckoutClient({
             </div>
 
             {canceled && (
-              <div className="rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[#F59E0B] bg-[#261E0F] px-4 py-3 text-xs font-medium text-[#FBBF24]">
+              <div className="rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[#D97706] bg-[#FDF6E9] px-4 py-3 text-xs font-medium text-[#8A5300]">
                 Le paiement Stripe a été annulé. Vous pouvez ajuster votre formule ci-dessous à tout moment.
               </div>
             )}
@@ -156,7 +156,7 @@ export function CheckoutClient({
                   type="button"
                   onClick={() => setInterval('month')}
                   className={`rounded-[5px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    activeInterval === 'month' ? 'bg-[#F8FAFC] text-[#090A14]' : 'text-[var(--ink-secondary)]'
+                    activeInterval === 'month' ? 'bg-[#111018] text-white' : 'text-[var(--ink-secondary)]'
                   }`}
                 >
                   Mensuel
@@ -165,11 +165,11 @@ export function CheckoutClient({
                   type="button"
                   onClick={() => setInterval('year')}
                   className={`inline-flex items-center gap-1.5 rounded-[5px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    activeInterval === 'year' ? 'bg-[#F8FAFC] text-[#090A14]' : 'text-[var(--ink-secondary)]'
+                    activeInterval === 'year' ? 'bg-[#111018] text-white' : 'text-[var(--ink-secondary)]'
                   }`}
                 >
                   Annuel
-                  <span className="rounded-[5px] bg-[#10261F] px-2 py-0.5 text-xs font-bold text-[#34D399]">
+                  <span className="rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-xs font-bold text-[#1F5E42]">
                     -20&nbsp;%
                   </span>
                 </button>
@@ -213,7 +213,7 @@ export function CheckoutClient({
                     <ul className="mt-4 space-y-2">
                       {p.features.map((f) => (
                         <li key={f} className="flex items-start gap-2 text-xs text-[var(--ink-primary)]">
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#34D399]" strokeWidth={1.5} />
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F5E42]" strokeWidth={1.5} />
                           <span>{f}</span>
                         </li>
                       ))}
@@ -292,7 +292,7 @@ export function CheckoutClient({
 
               <div className="space-y-2 pt-1 text-xs text-[var(--ink-secondary)]">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#34D399]" strokeWidth={1.5} />
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#1F5E42]" strokeWidth={1.5} />
                   <span>Résiliation en 1 clic depuis Paramètres &amp; Facturation</span>
                 </div>
                 <div className="flex items-center gap-2">

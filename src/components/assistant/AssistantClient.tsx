@@ -186,8 +186,8 @@ export function AssistantClient({
         /* Locked Vitrine Showcase (0 EUR API cost in Demo & Trial) */
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 lg:col-span-5">
-            <div className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#261E0F] px-2.5 py-1 text-xs font-bold text-[#FBBF24]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
+            <div className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#FDF6E9] px-2.5 py-1 text-xs font-bold text-[#8A5300]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
               <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
               Inclus dès Solo (100/mois) &amp; Pro (500/mois)
             </div>
@@ -242,13 +242,13 @@ export function AssistantClient({
                   <Bot className="h-4 w-4 text-[var(--brand-accent-text)]" strokeWidth={1.5} />
                   Aperçu de l’Assistant IA
                 </div>
-                <span className="rounded-[5px] bg-[#1A1E2E] px-2.5 py-0.5 text-xs font-semibold text-[var(--ink-secondary)]">
+                <span className="rounded-[5px] bg-[#F2F4F7] px-2.5 py-0.5 text-xs font-semibold text-[var(--ink-secondary)]">
                   Vitrine interactive
                 </span>
               </div>
 
               <div className="flex justify-end">
-                <div className="max-w-[85%] rounded-[6px] bg-[var(--ink-primary)] px-4 py-2.5 text-xs font-medium text-[#090A14]">
+                <div className="max-w-[85%] rounded-[6px] bg-[var(--ink-primary)] px-4 py-2.5 text-xs font-medium text-white">
                   {SAMPLE_PROMPTS[selectedSampleIdx].label}
                 </div>
               </div>
@@ -308,7 +308,7 @@ export function AssistantClient({
                       onClick={() => void handleDeleteThread(t.id)}
                       aria-label="Supprimer la conversation"
                       title="Supprimer"
-                      className="rounded-[5px] p-1 text-[var(--ink-muted)] transition-colors hover:bg-[#2A1419] hover:text-[#F87171]"
+                      className="rounded-[5px] p-1 text-[var(--ink-muted)] transition-colors hover:bg-[#FCEEEA] hover:text-[#9B2C2C]"
                     >
                       <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                     </button>
@@ -364,7 +364,7 @@ export function AssistantClient({
                       <div
                         className={`max-w-[85%] whitespace-pre-line rounded-[6px] px-4 py-3 text-xs leading-relaxed ${
                           m.role === 'user'
-                            ? 'bg-[var(--ink-primary)] text-[#090A14]'
+                            ? 'bg-[var(--ink-primary)] text-white'
                             : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]'
                         }`}
                       >

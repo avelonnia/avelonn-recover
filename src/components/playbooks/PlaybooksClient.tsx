@@ -135,12 +135,12 @@ export function PlaybooksClient({
         <div
           className={`flex items-center gap-2 rounded-[6px] border px-4 py-2 text-xs font-semibold ${
             totalActiveCap > planLimit.dailySendCapTotal
-              ? 'border-[#544019] bg-[#261E0F] text-[#FBBF24]'
+              ? 'border-[#D97706]/30 bg-[#FDF6E9] text-[#8A5300]'
               : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)]'
           }`}
         >
           {totalActiveCap > planLimit.dailySendCapTotal && (
-            <AlertTriangle className="h-4 w-4 text-[#FBBF24]" strokeWidth={1.5} />
+            <AlertTriangle className="h-4 w-4 text-[#8A5300]" strokeWidth={1.5} />
           )}
           <span>
             Cumul actif :{' '}
@@ -210,12 +210,12 @@ export function PlaybooksClient({
                     />
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-xs font-semibold ${
-                        pb.is_enabled ? 'bg-[#10261F] text-[#34D399]' : 'bg-[#1A1E2E] text-[var(--ink-secondary)]'
+                        pb.is_enabled ? 'bg-[#ECF6F1] text-[#1F5E42]' : 'bg-[#F2F4F7] text-[var(--ink-secondary)]'
                       }`}
                     >
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
-                          pb.is_enabled ? 'bg-[#10B981]' : 'bg-[#64748B]'
+                          pb.is_enabled ? 'bg-[#1F7A54]' : 'bg-[#64748B]'
                         }`}
                       />
                       {pb.is_enabled ? 'Actif' : 'Inactif'}

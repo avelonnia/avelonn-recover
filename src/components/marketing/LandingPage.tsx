@@ -374,7 +374,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             <div className="animate-float hidden lg:block absolute -left-4 top-20 z-30 w-44 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
               <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-muted)]">
                 <span>{locale === 'fr' ? 'Récupéré ce mois' : 'Recovered this month'}</span>
-                <span className="h-2 w-2 shrink-0 rounded-full bg-[#10B981]" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#1F7A54]" />
               </div>
               <div className="mt-2 font-mono text-xl font-bold tabular-nums text-[var(--ink-primary)]">
                 <AnimatedCounter value={2548000} format={(v) => formatMoney(v, 'EUR', locale)} />
@@ -405,7 +405,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                         background:
                           idx === 1
                             ? 'linear-gradient(180deg, #7870FF 0%, #635BFF 100%)'
-                            : '#262B45',
+                            : '#EAE8F4',
                       }}
                     />
                   </div>
@@ -416,7 +416,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                   <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-accent)]" /> Payées
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" /> Relances
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" /> Relances
                 </span>
               </div>
             </div>
@@ -485,7 +485,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                         ref: 'FA-2026-042',
                         client: 'Maison Claire',
                         status: 'Jamais relancé',
-                        tone: 'bg-[#261E0F] text-[#FBBF24]',
+                        tone: 'bg-[#FDF6E9] text-[#8A5300]',
                         amount: '4 800,00 €',
                       },
                       {
@@ -499,14 +499,14 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                         ref: 'FA-2026-038',
                         client: 'BatiPlus SARL',
                         status: 'Payée · Récupéré',
-                        tone: 'bg-[#10261F] text-[#34D399]',
+                        tone: 'bg-[#ECF6F1] text-[#1F5E42]',
                         amount: '6 120,00 €',
                       },
                       {
                         ref: 'FA-2026-035',
                         client: 'Krea Digital',
                         status: 'Réponse reçue',
-                        tone: 'bg-[#2A1419] text-[#F87171]',
+                        tone: 'bg-[#FCEEEA] text-[#9B2C2C]',
                         amount: '1 950,00 €',
                       },
                     ].map((row) => (
@@ -538,7 +538,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         </motion.div>
 
         {/* Subtle Compatibility Marquee Strip (pauses on hover) */}
-        <div className="group mx-auto mt-10 max-w-5xl overflow-hidden border-y border-[var(--border-hairline)] bg-[#121526]/80 py-3">
+        <div className="group mx-auto mt-10 max-w-5xl overflow-hidden border-y border-[var(--border-hairline)] bg-[#FFFFFF]/80 py-3">
           <div className="flex w-max items-center gap-10 animate-marquee-slow">
             {[...marqueeLogos, ...marqueeLogos, ...marqueeLogos].map((brand, idx) => (
               <span
@@ -563,7 +563,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
 
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5">
-              <div className="text-xs font-bold uppercase tracking-wide text-[#34D399]">
+              <div className="text-xs font-bold uppercase tracking-wide text-[#1F5E42]">
                 {t.compatActiveTitle}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -578,7 +578,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     key={item}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)]"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#34D399]" strokeWidth={1.6} />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#1F5E42]" strokeWidth={1.6} />
                     {item}
                   </span>
                 ))}
@@ -586,7 +586,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             </div>
 
             <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5">
-              <div className="text-xs font-bold uppercase tracking-wide text-[#FBBF24]">
+              <div className="text-xs font-bold uppercase tracking-wide text-[#8A5300]">
                 {t.compatSoonTitle}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -595,7 +595,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     key={tool}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)]"
                   >
-                    <Clock className="h-3.5 w-3.5 text-[#FBBF24]" strokeWidth={1.6} />
+                    <Clock className="h-3.5 w-3.5 text-[#8A5300]" strokeWidth={1.6} />
                     {tool}
                   </span>
                 ))}
@@ -763,7 +763,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     title: 'Facture émise · FA-2026-042',
                     sub: 'Jamais relancé · 1re action prête',
                     date: 'Aujourd’hui',
-                    tint: 'bg-[#261E0F] text-[#FBBF24]',
+                    tint: 'bg-[#FDF6E9] text-[#8A5300]',
                   },
                   {
                     icon: Send,
@@ -777,7 +777,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     title: 'Réponse détectée — Pause auto',
                     sub: 'Virement annoncé · dossier bloqué pour vérif.',
                     date: 'J+5',
-                    tint: 'bg-[#10261F] text-[#34D399]',
+                    tint: 'bg-[#ECF6F1] text-[#1F5E42]',
                   },
                 ].map((ev) => {
                   const Icon = ev.icon;
@@ -934,7 +934,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 </div>
                 <div className="flex items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs">
                   <span className="font-medium text-[var(--ink-secondary)]">{t.kpiRate}</span>
-                  <span className="font-mono text-sm font-bold tabular-nums text-[#34D399]">
+                  <span className="font-mono text-sm font-bold tabular-nums text-[#1F5E42]">
                     {formatPercent(recoveryRate, locale)}
                   </span>
                 </div>
@@ -955,7 +955,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                   type="button"
                   onClick={() => setInterval('month')}
                   className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    activeInterval === 'month' ? 'bg-[#F8FAFC] text-[#090A14]' : 'text-[var(--ink-secondary)]'
+                    activeInterval === 'month' ? 'bg-[#111018] text-white' : 'text-[var(--ink-secondary)]'
                   }`}
                 >
                   {locale === 'fr' ? 'Mensuel' : 'Monthly'}
@@ -964,11 +964,11 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                   type="button"
                   onClick={() => setInterval('year')}
                   className={`inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    activeInterval === 'year' ? 'bg-[#F8FAFC] text-[#090A14]' : 'text-[var(--ink-secondary)]'
+                    activeInterval === 'year' ? 'bg-[#111018] text-white' : 'text-[var(--ink-secondary)]'
                   }`}
                 >
                   {locale === 'fr' ? 'Annuel' : 'Annual'}
-                  <span className="rounded bg-[#10261F] px-2 py-0.5 text-xs font-bold text-[#34D399]">
+                  <span className="rounded bg-[#ECF6F1] px-2 py-0.5 text-xs font-bold text-[#1F5E42]">
                     -20&nbsp;%
                   </span>
                 </button>
@@ -1050,7 +1050,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     <linearGradient id="avelonnWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                       <stop offset="0%" stopColor="#6E52F5" stopOpacity="0.48" />
                       <stop offset="55%" stopColor="#9B87FF" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="#121526" stopOpacity="0" />
+                      <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
                     </linearGradient>
                   </defs>
                   <path

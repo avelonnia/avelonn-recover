@@ -98,30 +98,30 @@ function formatStatusBadge(status: QuickDocStatus, kind: QuickDocKind): { label:
   const isQuote = kind === 'QUOTE';
   switch (status) {
     case 'DRAFT':
-      return { label: 'Brouillon', dot: 'bg-[#64748B]', cls: 'bg-[#1A1E2E] text-[var(--ink-secondary)]' };
+      return { label: 'Brouillon', dot: 'bg-[#64748B]', cls: 'bg-[#F2F4F7] text-[var(--ink-secondary)]' };
     case 'ISSUED':
     case 'SENT':
       return { label: isQuote ? 'Émis' : 'Émise', dot: 'bg-[var(--brand-accent)]', cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]' };
     case 'TRANSFERRED_TO_RECOVER':
       return { label: 'Suivi Recover', dot: 'bg-[var(--brand-accent)]', cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]' };
     case 'ACCEPTED':
-      return { label: 'Accepté', dot: 'bg-[#10B981]', cls: 'bg-[#10261F] text-[#34D399]' };
+      return { label: 'Accepté', dot: 'bg-[#1F7A54]', cls: 'bg-[#ECF6F1] text-[#1F5E42]' };
     case 'CONVERTED':
       return { label: 'Converti', dot: 'bg-[var(--brand-accent)]', cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]' };
     case 'DECLINED':
-      return { label: 'Refusé', dot: 'bg-[#DC2626]', cls: 'bg-[#2A1419] text-[#F87171]' };
+      return { label: 'Refusé', dot: 'bg-[#C24136]', cls: 'bg-[#FCEEEA] text-[#9B2C2C]' };
     case 'EXPIRED':
-      return { label: 'Expiré', dot: 'bg-[#64748B]', cls: 'bg-[#1A1E2E] text-[var(--ink-secondary)]' };
+      return { label: 'Expiré', dot: 'bg-[#64748B]', cls: 'bg-[#F2F4F7] text-[var(--ink-secondary)]' };
     case 'PARTIALLY_PAID':
-      return { label: 'Partiellement payée', dot: 'bg-[#F59E0B]', cls: 'bg-[#261E0F] text-[#FBBF24]' };
+      return { label: 'Partiellement payée', dot: 'bg-[#D97706]', cls: 'bg-[#FDF6E9] text-[#8A5300]' };
     case 'PAID':
-      return { label: 'Payée', dot: 'bg-[#10B981]', cls: 'bg-[#10261F] text-[#34D399]' };
+      return { label: 'Payée', dot: 'bg-[#1F7A54]', cls: 'bg-[#ECF6F1] text-[#1F5E42]' };
     case 'OVERDUE':
-      return { label: 'En retard', dot: 'bg-[#DC2626]', cls: 'bg-[#2A1419] text-[#F87171]' };
+      return { label: 'En retard', dot: 'bg-[#C24136]', cls: 'bg-[#FCEEEA] text-[#9B2C2C]' };
     case 'CREDITED':
-      return { label: 'Annulée par avoir', dot: 'bg-[#64748B]', cls: 'bg-[#1A1E2E] text-[var(--ink-secondary)]' };
+      return { label: 'Annulée par avoir', dot: 'bg-[#64748B]', cls: 'bg-[#F2F4F7] text-[var(--ink-secondary)]' };
     default:
-      return { label: status, dot: 'bg-[#64748B]', cls: 'bg-[#1A1E2E] text-[var(--ink-secondary)]' };
+      return { label: status, dot: 'bg-[#64748B]', cls: 'bg-[#F2F4F7] text-[var(--ink-secondary)]' };
   }
 }
 
@@ -614,17 +614,17 @@ export function QuickDocsClient({
 
   function getFollowupBadge(doc: QuickDocumentRow): { label: string; dot: string; cls: string } {
     if (doc.status === 'DRAFT') {
-      return { label: 'Brouillon non suivi', dot: 'bg-[#64748B]', cls: 'bg-[#1A1E2E] text-[var(--ink-secondary)]' };
+      return { label: 'Brouillon non suivi', dot: 'bg-[#64748B]', cls: 'bg-[#F2F4F7] text-[var(--ink-secondary)]' };
     }
     if (doc.status === 'PAID' || doc.status === 'ACCEPTED' || doc.status === 'CONVERTED' || doc.status === 'CREDITED') {
-      return { label: 'Suivi terminé', dot: 'bg-[#10B981]', cls: 'bg-[#10261F] text-[#34D399]' };
+      return { label: 'Suivi terminé', dot: 'bg-[#1F7A54]', cls: 'bg-[#ECF6F1] text-[#1F5E42]' };
     }
     const info = doc.linked_receivable_id ? followupsMap[doc.linked_receivable_id] : undefined;
     if (!info) {
-      return { label: 'Jamais relancé · 0', dot: 'bg-[#F59E0B]', cls: 'bg-[#261E0F] text-[#FBBF24]' };
+      return { label: 'Jamais relancé · 0', dot: 'bg-[#D97706]', cls: 'bg-[#FDF6E9] text-[#8A5300]' };
     }
     if (info.receivableStatus === 'REPLIED' || info.receivableStatus === 'DISPUTED') {
-      return { label: 'Réponse reçue — À vérifier', dot: 'bg-[#DC2626]', cls: 'bg-[#2A1419] text-[#F87171]' };
+      return { label: 'Réponse reçue — À vérifier', dot: 'bg-[#C24136]', cls: 'bg-[#FCEEEA] text-[#9B2C2C]' };
     }
     if (info.hasDraftPending) {
       return {
@@ -634,7 +634,7 @@ export function QuickDocsClient({
       };
     }
     if (info.sentCount === 0) {
-      return { label: 'Jamais relancé · 0', dot: 'bg-[#F59E0B]', cls: 'bg-[#261E0F] text-[#FBBF24]' };
+      return { label: 'Jamais relancé · 0', dot: 'bg-[#D97706]', cls: 'bg-[#FDF6E9] text-[#8A5300]' };
     }
     return { label: `Relancé · ${info.sentCount}×`, dot: 'bg-[var(--brand-accent)]', cls: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]' };
   }
@@ -689,8 +689,8 @@ export function QuickDocsClient({
           <span
             className={`inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 font-medium ${
               sepaReady
-                ? 'bg-[#10261F] text-[#34D399]'
-                : 'bg-[#261E0F] text-[#FBBF24]'
+                ? 'bg-[#ECF6F1] text-[#1F5E42]'
+                : 'bg-[#FDF6E9] text-[#8A5300]'
             }`}
           >
             <QrCode className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -728,12 +728,12 @@ export function QuickDocsClient({
       )}
 
       {errorMsg && (
-        <div className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-4 py-3 text-sm text-[#F87171]">
+        <div className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-4 py-3 text-sm text-[#9B2C2C]">
           {errorMsg}
         </div>
       )}
       {successMsg && (
-        <div className="rounded-[6px] border border-[#1D4D3D] bg-[#10261F] px-4 py-3 text-sm text-[#34D399]">
+        <div className="rounded-[6px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-4 py-3 text-sm text-[#1F5E42]">
           {successMsg}
         </div>
       )}
@@ -939,7 +939,7 @@ export function QuickDocsClient({
                             type="button"
                             onClick={() => removeLine(idx)}
                             aria-label="Supprimer la ligne"
-                            className="rounded-[5px] p-1.5 text-[var(--ink-secondary)] hover:bg-[#2A1419] hover:text-[#F87171]"
+                            className="rounded-[5px] p-1.5 text-[var(--ink-secondary)] hover:bg-[#FCEEEA] hover:text-[#9B2C2C]"
                           >
                             <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                           </button>
@@ -988,7 +988,7 @@ export function QuickDocsClient({
                           value={vatExempt293b ? 0 : line.vatRateBps}
                           disabled={vatExempt293b}
                           onChange={(e) => updateLine(idx, { vatRateBps: Number(e.target.value) })}
-                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--ink-primary)] disabled:bg-[#1A1E2E]"
+                          className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--ink-primary)] disabled:bg-[#F2F4F7]"
                         >
                           {ALLOWED_VAT_RATES_BPS.map((rate) => (
                             <option key={rate} value={rate}>
@@ -1040,7 +1040,7 @@ export function QuickDocsClient({
                 </span>
               </div>
               {vatExempt293b ? (
-                <p className="text-xs font-medium text-[#FBBF24]">
+                <p className="text-xs font-medium text-[#8A5300]">
                   TVA non applicable, art. 293 B du CGI.
                 </p>
               ) : (
@@ -1106,7 +1106,7 @@ export function QuickDocsClient({
                     onClick={() => setFilterKind(tab.key)}
                     className={`rounded-[5px] px-2.5 py-1 text-xs font-semibold transition-colors ${
                       filterKind === tab.key
-                        ? 'bg-[var(--ink-primary)] text-[#090A14]'
+                        ? 'bg-[var(--ink-primary)] text-white'
                         : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]'
                     }`}
                   >
@@ -1239,7 +1239,7 @@ export function QuickDocsClient({
                           {formatMoney(doc.total_cents, doc.currency, 'fr')}
                         </p>
                         {normalizedKind === 'INVOICE' && amountPaid > 0 && remaining > 0 && (
-                          <p className="tabular-nums text-xs text-[#FBBF24]">
+                          <p className="tabular-nums text-xs text-[#8A5300]">
                             Reste : {formatMoney(remaining, doc.currency, 'fr')}
                           </p>
                         )}
@@ -1349,7 +1349,7 @@ export function QuickDocsClient({
                               disabled={isBusy}
                               aria-label="Supprimer le brouillon"
                               onClick={() => deleteDraftDoc(doc)}
-                              className="inline-flex items-center justify-center rounded-[5px] border border-[#5C242C] bg-[#2A1419] p-1.5 text-[#F87171] hover:bg-[#2A1419]/80"
+                              className="inline-flex items-center justify-center rounded-[5px] border border-[#C24136]/30 bg-[#FCEEEA] p-1.5 text-[#9B2C2C] hover:bg-[#FCEEEA]/80"
                             >
                               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                             </button>
@@ -1410,7 +1410,7 @@ export function QuickDocsClient({
                                   'Devis marqué accepté.'
                                 )
                               }
-                              className="rounded-[5px] border border-[#1D4D3D] bg-[#10261F] px-2.5 py-1 font-semibold text-[#34D399] hover:bg-[#10261F]/75"
+                              className="rounded-[5px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-2.5 py-1 font-semibold text-[#1F5E42] hover:bg-[#ECF6F1]/75"
                             >
                               Accepté
                             </button>
@@ -1444,7 +1444,7 @@ export function QuickDocsClient({
                                       'Facture marquée payée et relances stoppées.'
                                     )
                                   }
-                                  className="inline-flex items-center gap-1 rounded-[5px] border border-[#1D4D3D] bg-[#10261F] px-2.5 py-1 font-semibold text-[#34D399] hover:bg-[#10261F]/75"
+                                  className="inline-flex items-center gap-1 rounded-[5px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-2.5 py-1 font-semibold text-[#1F5E42] hover:bg-[#ECF6F1]/75"
                                 >
                                   <CheckCircle2 className="h-3 w-3" strokeWidth={1.5} />
                                   Payée
@@ -1489,7 +1489,7 @@ export function QuickDocsClient({
                                     'Facture injectée dans Recover.'
                                   )
                                 }
-                                className="rounded-[5px] border border-[#544019] bg-[#261E0F] px-2.5 py-1 font-medium text-[#FBBF24] hover:bg-[#261E0F]/75"
+                                className="rounded-[5px] border border-[#D97706]/30 bg-[#FDF6E9] px-2.5 py-1 font-medium text-[#8A5300] hover:bg-[#FDF6E9]/75"
                               >
                                 Suivre
                               </button>

@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
         </p>
 
         {sent ? (
-          <div className="mt-6 rounded-[6px] border border-[#1D4D3D] bg-[#10261F] p-4 text-sm text-[#34D399]">
+          <div className="mt-6 rounded-[6px] border border-[#1F7A54]/30 bg-[#ECF6F1] p-4 text-sm text-[#1F5E42]">
             Si un compte correspond à <strong>{email}</strong>, un lien vient d’être envoyé.
           </div>
         ) : (
@@ -68,7 +68,7 @@ export default function ForgotPasswordPage() {
               />
             </div>
             {error && (
-              <p className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3.5 py-2.5 text-xs font-medium text-[#F87171]">
+              <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3.5 py-2.5 text-xs font-medium text-[#9B2C2C]">
                 {error}
               </p>
             )}

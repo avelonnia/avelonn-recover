@@ -167,13 +167,13 @@ export function formatMailboxStatusBadge(
 ): { label: string; className: string } {
   switch (status) {
     case 'CONNECTED':
-      return { label: 'Connectée', className: 'bg-[#10261F] text-[#34D399] border border-[#1D4D3D]' };
+      return { label: 'Connectée', className: 'bg-[#ECF6F1] text-[#1F5E42] border border-[#1F7A54]/30' };
     case 'TEST_REQUIRED':
-      return { label: 'Test requis', className: 'bg-[#261E0F] text-[#FBBF24] border border-[#544019]' };
+      return { label: 'Test requis', className: 'bg-[#FDF6E9] text-[#8A5300] border border-[#D97706]/30' };
     case 'ERROR':
-      return { label: 'Erreur', className: 'bg-[#2A1419] text-[#F87171] border border-[#5C242C]' };
+      return { label: 'Erreur', className: 'bg-[#FCEEEA] text-[#9B2C2C] border border-[#C24136]/30' };
     default:
-      return { label: 'Non configurée', className: 'bg-[#1A1E2E] text-[#CBD5E1] border border-[#2B3148]' };
+      return { label: 'Non configurée', className: 'bg-[#F2F4F7] text-[#475467] border border-[#E6E6EE]' };
   }
 }
 

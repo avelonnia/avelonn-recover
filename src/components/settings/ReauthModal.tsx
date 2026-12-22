@@ -84,7 +84,7 @@ export function ReauthModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05060D]/70 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111018]/35 p-4">
       <div className="w-full max-w-md rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -187,7 +187,7 @@ export function ReauthModal({
           )}
 
           {error && (
-            <p className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3 py-2 text-xs font-medium text-[#F87171]">
+            <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3 py-2 text-xs font-medium text-[#9B2C2C]">
               {error}
             </p>
           )}

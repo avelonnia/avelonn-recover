@@ -35,7 +35,7 @@ function UnsubscribeContent() {
       <div className="w-full max-w-md rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center">
         {done ? (
           <>
-            <CheckCircle2 className="mx-auto h-10 w-10 text-[#34D399]" strokeWidth={1.5} />
+            <CheckCircle2 className="mx-auto h-10 w-10 text-[#1F5E42]" strokeWidth={1.5} />
             <h1 className="mt-4 text-xl font-bold text-[var(--ink-primary)]">Désinscription confirmée</h1>
             <p className="mt-2 text-sm text-[var(--ink-secondary)]">
               Vous ne recevrez plus de messages de prospection ou de réactivation de cet expéditeur.
@@ -49,7 +49,7 @@ function UnsubscribeContent() {
               Cliquez ci-dessous pour confirmer l’arrêt des messages de suivi commercial.
             </p>
             {error && (
-              <p className="mt-4 rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3 py-2 text-xs font-medium text-[#F87171]">
+              <p className="mt-4 rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3 py-2 text-xs font-medium text-[#9B2C2C]">
                 {error}
               </p>
             )}
@@ -57,7 +57,7 @@ function UnsubscribeContent() {
               type="button"
               disabled={!token || loading}
               onClick={handleConfirm}
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#F8FAFC] px-5 py-3 text-sm font-semibold text-[#090A14] transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#111018] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               Confirmer ma désinscription

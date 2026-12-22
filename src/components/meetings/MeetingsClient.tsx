@@ -537,7 +537,7 @@ export function MeetingsClient({
                 onClick={toggleVoiceDictation}
                 className={`inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1 text-xs font-semibold transition-colors ${
                   listening
-                    ? 'bg-[#DC2626] text-white animate-pulse'
+                    ? 'bg-[#C24136] text-white animate-pulse'
                     : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]'
                 }`}
               >
@@ -596,7 +596,7 @@ export function MeetingsClient({
                   <ul className="mt-1 space-y-1 text-xs text-[var(--ink-primary)]">
                     {aiSummary.map((item, idx) => (
                       <li key={idx} className="flex items-start gap-1.5">
-                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#34D399]" strokeWidth={1.5} />
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F5E42]" strokeWidth={1.5} />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -605,11 +605,11 @@ export function MeetingsClient({
               )}
 
               {aiObjections.length > 0 && (
-                <div className="rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[#F59E0B] bg-[#261E0F] p-3">
-                  <div className="text-xs font-bold uppercase tracking-wide text-[#FBBF24]">
+                <div className="rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[#D97706] bg-[#FDF6E9] p-3">
+                  <div className="text-xs font-bold uppercase tracking-wide text-[#8A5300]">
                     Objections / Points d’attention détectés
                   </div>
-                  <ul className="mt-1 space-y-1 text-xs text-[#FBBF24]">
+                  <ul className="mt-1 space-y-1 text-xs text-[#8A5300]">
                     {aiObjections.map((obj, idx) => (
                       <li key={idx} className="flex items-start gap-1.5">
                         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
@@ -759,12 +759,12 @@ export function MeetingsClient({
                       </div>
 
                       {item.sent_to_approval ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#10261F] px-2 py-0.5 text-xs font-semibold text-[#34D399]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                        <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-xs font-semibold text-[#1F5E42]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
                           Dans file d’approbation
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#1A1E2E] px-2 py-0.5 text-xs font-medium text-[var(--ink-secondary)]">
+                        <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#F2F4F7] px-2 py-0.5 text-xs font-medium text-[var(--ink-secondary)]">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#64748B]" />
                           Note archivée
                         </span>

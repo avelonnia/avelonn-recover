@@ -88,7 +88,7 @@ export function ContactContextModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05060D]/70 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111018]/35 p-4">
       <div className="w-full max-w-lg rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">

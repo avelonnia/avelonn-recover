@@ -393,18 +393,18 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
   };
 
   return (
-    <div className="landing-obsidian-grid relative flex min-h-screen items-center justify-center overflow-hidden p-4">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg-canvas)] p-4">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(99,91,255,0.22)_0%,transparent_65%)] blur-2xl"
+        className="pointer-events-none absolute top-0 left-1/2 h-[380px] w-[680px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(99,91,255,0.1)_0%,transparent_65%)] blur-2xl"
       />
-      <div className="relative w-full max-w-md rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-8">
+      <div className="relative w-full max-w-md rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8">
         <div className="flex items-center justify-between">
           <Link href="/" className="inline-flex items-center">
-            <BrandLockup variant="dark" className="h-9 w-auto" />
+            <BrandLockup className="h-9 w-auto" />
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#1D4D3D] bg-[#10261F] px-2.5 py-1 text-xs font-bold text-[#34D399]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-2.5 py-1 text-xs font-bold text-[#1F5E42]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
             Essai {TRIAL_DURATION_DAYS}&nbsp;j
           </span>
         </div>
@@ -444,12 +444,12 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
             />
 
             {error && (
-              <p className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3.5 py-2.5 text-xs font-medium text-[#F87171]">
+              <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3.5 py-2.5 text-xs font-medium text-[#9B2C2C]">
                 {error}
               </p>
             )}
             {info && !error && (
-              <p className="rounded-[6px] border border-[#1D4D3D] bg-[#10261F] px-3.5 py-2.5 text-xs font-medium text-[#34D399]">
+              <p className="rounded-[6px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-3.5 py-2.5 text-xs font-medium text-[#1F5E42]">
                 {info}
               </p>
             )}
@@ -498,7 +498,7 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
             />
 
             {error && (
-              <p className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3.5 py-2.5 text-xs font-medium text-[#F87171]">
+              <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3.5 py-2.5 text-xs font-medium text-[#9B2C2C]">
                 {error}
               </p>
             )}
@@ -529,11 +529,11 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
             {isSignup && (
               <div className="mt-4 space-y-1.5 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--brand-accent)] bg-[var(--brand-accent-soft)] p-3.5 text-xs text-[var(--ink-primary)]">
                 <div className="flex items-center gap-2 font-semibold">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#34D399]" strokeWidth={1.5} />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1F5E42]" strokeWidth={1.5} />
                   {PLAN_LIMITS.TRIAL.maxExtractions} extractions IA · {PLAN_LIMITS.TRIAL.maxSentEmails} emails · {PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers
                 </div>
                 <div className="flex items-center gap-2 font-semibold">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#34D399]" strokeWidth={1.5} />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1F5E42]" strokeWidth={1.5} />
                   Sans carte bancaire · Sans engagement
                 </div>
               </div>
@@ -680,12 +680,12 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
               )}
 
               {error && (
-                <p className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3.5 py-2.5 text-xs font-medium text-[#F87171]">
+                <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3.5 py-2.5 text-xs font-medium text-[#9B2C2C]">
                   {error}
                 </p>
               )}
               {info && (
-                <p className="rounded-[6px] border border-[#1D4D3D] bg-[#10261F] px-3.5 py-2.5 text-xs font-medium text-[#34D399]">
+                <p className="rounded-[6px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-3.5 py-2.5 text-xs font-medium text-[#1F5E42]">
                   {info}
                 </p>
               )}

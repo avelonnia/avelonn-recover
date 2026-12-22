@@ -361,8 +361,8 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
               Réafficher la checklist sur le Tableau de bord
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#1D4D3D] bg-[#10261F] px-3 py-1.5 text-xs font-semibold text-[#34D399]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+            <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-3 py-1.5 text-xs font-semibold text-[#1F5E42]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
               <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
               Checklist de démarrage active
             </span>

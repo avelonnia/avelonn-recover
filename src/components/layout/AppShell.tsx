@@ -188,7 +188,7 @@ export function AppShell({
             <div className="flex items-center gap-1.5 text-sm font-bold tracking-tight text-[var(--ink-primary)]">
               <span>Avelonn Recover</span>
               {demoActive && (
-                <span className="rounded-[4px] border border-[#544019] bg-[#261E0F] px-1.5 py-0.5 text-xs font-bold text-[#FBBF24]">
+                <span className="rounded-[4px] border border-[#D97706]/30 bg-[#FDF6E9] px-1.5 py-0.5 text-xs font-bold text-[#8A5300]">
                   DÉMO
                 </span>
               )}
@@ -226,14 +226,14 @@ export function AppShell({
             <span
               className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-xs font-semibold ${
                 workspace.reminders_global_enabled
-                  ? 'bg-[#10261F] text-[#34D399]'
-                  : 'bg-[#1A1E2E] text-[var(--ink-secondary)]'
+                  ? 'bg-[#ECF6F1] text-[#1F5E42]'
+                  : 'bg-[#F2F4F7] text-[var(--ink-secondary)]'
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   workspace.reminders_global_enabled
-                    ? 'animate-pulse-slow bg-[#10B981]'
+                    ? 'animate-pulse-slow bg-[#1F7A54]'
                     : 'bg-[#64748B]'
                 }`}
               />
@@ -255,7 +255,7 @@ export function AppShell({
                   className={`relative flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[14px] font-medium transition-colors ${
                     active
                       ? 'bg-[var(--bg-surface)] font-semibold text-[var(--ink-primary)]'
-                      : 'text-[var(--ink-secondary)] hover:bg-[#121526]/75 hover:text-[var(--ink-primary)]'
+                      : 'text-[var(--ink-secondary)] hover:bg-[#FFFFFF]/80 hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   {active && (
@@ -290,7 +290,7 @@ export function AppShell({
                   className={`relative flex items-center justify-between gap-1.5 rounded-[6px] px-3 py-2 text-[14px] font-medium transition-colors ${
                     active
                       ? 'bg-[var(--bg-surface)] font-semibold text-[var(--ink-primary)]'
-                      : 'text-[var(--ink-secondary)] hover:bg-[#121526]/75 hover:text-[var(--ink-primary)]'
+                      : 'text-[var(--ink-secondary)] hover:bg-[#FFFFFF]/80 hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   {active && (
@@ -326,7 +326,7 @@ export function AppShell({
           <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
             <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-primary)]">
               <span>Espace découverte</span>
-              <span className="rounded-[4px] border border-[#544019] bg-[#261E0F] px-1.5 py-0.5 text-xs font-bold text-[#FBBF24]">
+              <span className="rounded-[4px] border border-[#D97706]/30 bg-[#FDF6E9] px-1.5 py-0.5 text-xs font-bold text-[#8A5300]">
                 DÉMO
               </span>
             </div>
@@ -358,7 +358,7 @@ export function AppShell({
                   <span
                     className={`rounded-[4px] px-1.5 py-0.5 text-xs font-semibold ${
                       expired
-                        ? 'bg-[#2A1419] text-[#F87171]'
+                        ? 'bg-[#FCEEEA] text-[#9B2C2C]'
                         : 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]'
                     }`}
                   >
@@ -384,13 +384,13 @@ export function AppShell({
         )}
 
         <div className="flex items-center gap-2 px-1.5 text-xs text-[var(--ink-secondary)]">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[#34D399]" strokeWidth={1.5} />
+          <ShieldCheck className="h-4 w-4 shrink-0 text-[#1F5E42]" strokeWidth={1.5} />
           <span className="truncate">{userEmail}</span>
         </div>
         <button
           type="button"
           onClick={handleSignOut}
-          className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[#2A1419] hover:text-[#F87171]"
+          className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[#FCEEEA] hover:text-[#9B2C2C]"
         >
           <LogOut className="h-4 w-4" strokeWidth={1.5} />
           <span>{demoActive ? 'Quitter la démo' : locale === 'fr' ? 'Déconnexion' : 'Sign out'}</span>
@@ -421,7 +421,7 @@ export function AppShell({
           <BrandMark size={28} />
           <span className="text-sm font-bold text-[var(--ink-primary)]">Avelonn Recover</span>
           {demoActive && (
-            <span className="rounded-[4px] border border-[#544019] bg-[#261E0F] px-1.5 py-0.5 text-xs font-bold text-[#FBBF24]">
+            <span className="rounded-[4px] border border-[#D97706]/30 bg-[#FDF6E9] px-1.5 py-0.5 text-xs font-bold text-[#8A5300]">
               DÉMO
             </span>
           )}
@@ -451,7 +451,7 @@ export function AppShell({
         <div className="fixed inset-0 z-40 flex md:hidden">
           <div className="w-[260px] border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)]">{renderSidebarBody()}</div>
           <div
-            className="flex-1 bg-[#05060D]/70"
+            className="flex-1 bg-[#111018]/35"
             onClick={() => setMobileOpen(false)}
           />
         </div>
@@ -462,13 +462,13 @@ export function AppShell({
         <div className="mx-auto max-w-[1280px] space-y-6 px-4 py-6 sm:px-8 sm:py-8">
           {/* Permanent Demo Mode Banner — strictly separated from real Trial */}
           {demoActive && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#544019] border-l-2 border-l-[#F59E0B] bg-[#261E0F] px-4 py-3 text-[var(--ink-primary)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#D97706]/30 border-l-2 border-l-[#D97706] bg-[#FDF6E9] px-4 py-3 text-[var(--ink-primary)]">
               <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] bg-[#F59E0B] text-[#090A14]">
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] bg-[#D97706] text-white">
                   <FlaskConical className="h-4 w-4" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-[#FBBF24] sm:text-sm">
+                  <div className="text-xs font-bold text-[#8A5300] sm:text-sm">
                     Mode Démo (données fictives)
                   </div>
                   <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">

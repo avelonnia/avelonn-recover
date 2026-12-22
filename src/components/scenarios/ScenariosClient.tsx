@@ -225,7 +225,7 @@ export function ScenariosClient({
               }}
               className={`rounded-[5px] px-3.5 py-2 text-xs font-semibold transition-colors ${
                 active
-                  ? 'bg-[var(--ink-primary)] text-[#090A14]'
+                  ? 'bg-[var(--ink-primary)] text-white'
                   : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]'
               }`}
             >
@@ -544,7 +544,7 @@ export function ScenariosClient({
                 </div>
               </div>
             ) : (
-              <div className="rounded-[5px] bg-[#261E0F] p-4 text-xs text-[#FBBF24]">
+              <div className="rounded-[5px] bg-[#FDF6E9] p-4 text-xs text-[#8A5300]">
                 Aperçu indisponible ({previewResult?.reason ?? 'erreur'}).
               </div>
             )}

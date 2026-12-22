@@ -30,9 +30,7 @@ describe('workspace-theme helpers', () => {
 
     expect(vars['--brand-accent']).toBe('#167953');
     expect(vars['--brand-accent-ink']).toBe('#FFFFFF');
-    expect(vars['--bg-sidebar']).toBe('#0F1B16');
-    expect(vars['--bg-canvas']).toBe('#0B0B0E');
-    expect(vars['--bg-surface']).toBe('#16161C');
-    expect(vars['--ink-primary']).toBeUndefined();
+    expect(vars['--ink-primary']).toBe('#0F1B16');
+    expect(vars['--bg-canvas']).toBe('#FFFFFF');
   });
 });

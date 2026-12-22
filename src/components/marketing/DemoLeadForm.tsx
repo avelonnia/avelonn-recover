@@ -136,7 +136,7 @@ export function DemoLeadForm({
         </label>
 
         {error && (
-          <p className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3.5 py-2.5 text-xs font-medium text-[#F87171]">
+          <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3.5 py-2.5 text-xs font-medium text-[#9B2C2C]">
             {error}
           </p>
         )}
@@ -167,7 +167,7 @@ export function DemoLeadModal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05060D]/70 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111018]/35 p-4">
       <div className="w-full max-w-md">
         <DemoLeadForm source={source} initialEmail={initialEmail} onClose={onClose} />
       </div>

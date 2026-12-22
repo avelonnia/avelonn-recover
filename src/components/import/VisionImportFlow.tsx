@@ -267,7 +267,7 @@ export function VisionImportFlow({
         />
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--brand-accent-text)]">
           {draft && !scanning ? (
-            <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#34D399]" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+            <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#1F5E42]" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
               <motion.path
                 d="M5 13l4 4L19 7"
                 initial={prefersReducedMotion ? false : { pathLength: 0 }}
@@ -299,7 +299,7 @@ export function VisionImportFlow({
       </div>
 
       {error && (
-        <div className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-4 py-3 text-xs font-medium text-[#F87171]">
+        <div className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-4 py-3 text-xs font-medium text-[#9B2C2C]">
           {error}
         </div>
       )}
@@ -319,12 +319,12 @@ export function VisionImportFlow({
           </div>
 
           {draft.warnings.length > 0 && (
-            <div className="rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[#F59E0B] bg-[#261E0F] p-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#FBBF24]">
+            <div className="rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[#D97706] bg-[#FDF6E9] p-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#8A5300]">
                 <AlertTriangle className="h-4 w-4" strokeWidth={1.5} />
                 Points à vérifier (<span className="tabular-nums">{draft.warnings.length}</span>)
               </div>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-[#FBBF24]">
+              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-[#8A5300]">
                 {draft.warnings.map((w, i) => (
                   <li key={i}>{w}</li>
                 ))}
@@ -355,7 +355,7 @@ export function VisionImportFlow({
                 onChange={(e) => setDocNumber(e.target.value)}
                 className={`w-full rounded-[6px] border px-3 py-2 font-mono text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] ${
                   isAmber('docNumber')
-                    ? 'border-[#F59E0B] bg-[#261E0F]'
+                    ? 'border-[#D97706] bg-[#FDF6E9]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] focus:bg-[var(--bg-surface)]'
                 }`}
               />
@@ -390,7 +390,7 @@ export function VisionImportFlow({
                 onChange={(e) => setContactEmail(e.target.value)}
                 className={`w-full rounded-[6px] border px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] ${
                   isAmber('contactEmail') || !contactEmail
-                    ? 'border-[#F59E0B] bg-[#261E0F]'
+                    ? 'border-[#D97706] bg-[#FDF6E9]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] focus:bg-[var(--bg-surface)]'
                 }`}
               />
@@ -405,7 +405,7 @@ export function VisionImportFlow({
                 onChange={(e) => setDueDate(e.target.value)}
                 className={`w-full rounded-[6px] border px-3 py-2 font-mono text-sm tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] ${
                   isAmber('dueDate') || !dueDate
-                    ? 'border-[#F59E0B] bg-[#261E0F]'
+                    ? 'border-[#D97706] bg-[#FDF6E9]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] focus:bg-[var(--bg-surface)]'
                 }`}
               />
@@ -420,7 +420,7 @@ export function VisionImportFlow({
                 placeholder="1250.00"
                 className={`w-full rounded-[6px] border px-3 py-2 font-mono text-sm tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] ${
                   isAmber('totalAmount') || !amountInput
-                    ? 'border-[#F59E0B] bg-[#261E0F]'
+                    ? 'border-[#D97706] bg-[#FDF6E9]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] focus:bg-[var(--bg-surface)]'
                 }`}
               />

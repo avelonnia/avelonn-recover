@@ -113,14 +113,14 @@ export function SendTransparencyBanner({
           <span
             className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-xs font-semibold ${
               info.pill.isPlatform
-                ? 'bg-[#261E0F] text-[#FBBF24]'
-                : 'border border-[var(--border-hairline)] bg-[#10261F] text-[#34D399]'
+                ? 'bg-[#FDF6E9] text-[#8A5300]'
+                : 'border border-[var(--border-hairline)] bg-[#ECF6F1] text-[#1F5E42]'
             }`}
           >
             {info.pill.isPlatform ? (
-              <ShieldAlert className="h-3 w-3 text-[#FBBF24]" strokeWidth={1.5} />
+              <ShieldAlert className="h-3 w-3 text-[#8A5300]" strokeWidth={1.5} />
             ) : (
-              <CheckCircle2 className="h-3 w-3 text-[#34D399]" strokeWidth={1.5} />
+              <CheckCircle2 className="h-3 w-3 text-[#1F5E42]" strokeWidth={1.5} />
             )}
             {info.pill.label}
           </span>
@@ -133,7 +133,7 @@ export function SendTransparencyBanner({
             </Link>
           )}
           {isDemoMode && (
-            <span className="rounded-[4px] border border-[#544019] bg-[#261E0F] px-1.5 py-0.5 text-xs font-bold text-[#FBBF24]">
+            <span className="rounded-[4px] border border-[#D97706]/30 bg-[#FDF6E9] px-1.5 py-0.5 text-xs font-bold text-[#8A5300]">
               DÉMO
             </span>
           )}
@@ -242,7 +242,7 @@ export function ExternalSendControls({
           Envoyer depuis ma messagerie externe
         </span>
         {isDemoMode && (
-          <span className="text-xs font-semibold text-[#FBBF24]">
+          <span className="text-xs font-semibold text-[#8A5300]">
             Simulation Démo
           </span>
         )}
@@ -285,13 +285,13 @@ export function ExternalSendControls({
           onClick={() => void handleCopy()}
           className={`inline-flex items-center gap-1 rounded-[5px] border px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 ${
             copied
-              ? 'border-[#1D4D3D] bg-[#10261F] text-[#34D399]'
+              ? 'border-[#1F7A54]/30 bg-[#ECF6F1] text-[#1F5E42]'
               : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]'
           }`}
         >
           {copied ? (
             <>
-              <Check className="h-3.5 w-3.5 text-[#34D399]" strokeWidth={1.75} />
+              <Check className="h-3.5 w-3.5 text-[#1F5E42]" strokeWidth={1.75} />
               <span>Copié</span>
             </>
           ) : (
@@ -308,8 +308,8 @@ export function ExternalSendControls({
           onClick={() => void onMarkExternalSent()}
           className={`inline-flex items-center gap-1 rounded-[5px] border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
             promptConfirm
-              ? 'border-[#10B981] bg-[#10B981] text-[#FFFFFF] hover:bg-[#059669]'
-              : 'border-[#1D4D3D] bg-[#10261F] text-[#34D399] hover:bg-[#10261F]/70'
+              ? 'border-[#10B981] bg-[#1F7A54] text-[#FFFFFF] hover:bg-[#1F5E42]'
+              : 'border-[#1F7A54]/30 bg-[#ECF6F1] text-[#1F5E42] hover:bg-[#ECF6F1]/70'
           }`}
         >
           <Send className="h-3 w-3" strokeWidth={1.5} />
@@ -318,7 +318,7 @@ export function ExternalSendControls({
       </div>
 
       {promptConfirm && (
-        <p className="text-xs font-medium text-[#34D399]">
+        <p className="text-xs font-medium text-[#1F5E42]">
           Une fois envoyé depuis votre messagerie, cliquez sur{' '}
           <strong>Marquer comme envoyé manuellement</strong> pour enregistrer l’historique.
         </p>

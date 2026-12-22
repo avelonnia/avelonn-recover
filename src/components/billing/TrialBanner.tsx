@@ -49,14 +49,14 @@ export function TrialBanner({
     <div
       className={`flex flex-wrap items-center justify-between gap-3 rounded-[6px] border px-4 py-3 ${
         expired
-          ? 'border-[#5C242C] border-l-2 border-l-[#EF4444] bg-[#2A1419]'
+          ? 'border-[#C24136]/30 border-l-2 border-l-[#C24136] bg-[#FCEEEA]'
           : 'border-[var(--border-hairline)] border-l-2 border-l-[var(--brand-accent)] bg-[var(--bg-surface)]'
       }`}
     >
       <div className="flex items-start gap-3">
         <div
           className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] ${
-            expired ? 'bg-[#DC2626] text-[#FFFFFF]' : 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]'
+            expired ? 'bg-[#C24136] text-[#FFFFFF]' : 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]'
           }`}
         >
           {expired ? (

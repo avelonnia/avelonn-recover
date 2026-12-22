@@ -484,7 +484,7 @@ export function EmailChannelSection({
                       {conn.sender_email || 'Via domaine Avelonn'}
                     </div>
                     {conn.last_error && (
-                      <p className="text-xs font-medium text-[#F87171]">{conn.last_error}</p>
+                      <p className="text-xs font-medium text-[#9B2C2C]">{conn.last_error}</p>
                     )}
                   </div>
 
@@ -528,7 +528,7 @@ export function EmailChannelSection({
                           type="button"
                           aria-label="Supprimer cette boîte"
                           onClick={() => void handleDeleteMailbox(conn.id!)}
-                          className="rounded-[5px] border border-transparent p-1.5 text-[var(--ink-muted)] transition-colors hover:border-[#5C242C] hover:bg-[#2A1419] hover:text-[#F87171]"
+                          className="rounded-[5px] border border-transparent p-1.5 text-[var(--ink-muted)] transition-colors hover:border-[#C24136]/30 hover:bg-[#FCEEEA] hover:text-[#9B2C2C]"
                         >
                           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                         </button>
@@ -558,11 +558,11 @@ export function EmailChannelSection({
             <span
               className={`inline-flex items-center gap-1 rounded-[5px] px-2 py-0.5 text-xs font-semibold ${
                 gmailEnabled
-                  ? 'bg-[#10261F] text-[#34D399]'
-                  : 'bg-[#261E0F] text-[#FBBF24]'
+                  ? 'bg-[#ECF6F1] text-[#1F5E42]'
+                  : 'bg-[#FDF6E9] text-[#8A5300]'
               }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${gmailEnabled ? 'bg-[#10B981]' : 'bg-[#F59E0B]'}`} />
+              <span className={`h-1.5 w-1.5 rounded-full ${gmailEnabled ? 'bg-[#1F7A54]' : 'bg-[#D97706]'}`} />
               {gmailEnabled ? 'OAuth prêt' : 'Validation en cours'}
             </span>
           </div>
@@ -606,11 +606,11 @@ export function EmailChannelSection({
             <span
               className={`inline-flex items-center gap-1 rounded-[5px] px-2 py-0.5 text-xs font-semibold ${
                 microsoftEnabled
-                  ? 'bg-[#10261F] text-[#34D399]'
-                  : 'bg-[#261E0F] text-[#FBBF24]'
+                  ? 'bg-[#ECF6F1] text-[#1F5E42]'
+                  : 'bg-[#FDF6E9] text-[#8A5300]'
               }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${microsoftEnabled ? 'bg-[#10B981]' : 'bg-[#F59E0B]'}`} />
+              <span className={`h-1.5 w-1.5 rounded-full ${microsoftEnabled ? 'bg-[#1F7A54]' : 'bg-[#D97706]'}`} />
               {microsoftEnabled ? 'OAuth prêt' : 'Validation en cours'}
             </span>
           </div>
@@ -677,7 +677,7 @@ export function EmailChannelSection({
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-[var(--ink-primary)]">Envoi via Avelonn</span>
-              <span className="rounded-[5px] bg-[#1A1E2E] px-2 py-0.5 text-xs font-semibold text-[var(--ink-secondary)]">
+              <span className="rounded-[5px] bg-[#F2F4F7] px-2 py-0.5 text-xs font-semibold text-[var(--ink-secondary)]">
                 Démarrage rapide
               </span>
             </div>
@@ -693,7 +693,7 @@ export function EmailChannelSection({
 
       {/* Platform quick-start explanation */}
       {selectedCard === 'PLATFORM' && (
-        <div className="rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[#F59E0B] bg-[#261E0F] p-4 text-xs text-[#FBBF24] space-y-1.5">
+        <div className="rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[#D97706] bg-[#FDF6E9] p-4 text-xs text-[#8A5300] space-y-1.5">
           <p className="font-bold">Mode Démarrage rapide — sans connexion</p>
           <p>
             Envoyé via le domaine Avelonn au nom de <strong>{workspace.company_name}</strong> ; les réponses clients sont redirigées vers{' '}
@@ -993,11 +993,11 @@ export function EmailChannelSection({
               <span
                 className={`inline-flex items-center gap-1.5 rounded-[5px] px-2.5 py-1 text-xs font-semibold ${
                   domainStatus === 'VERIFIED'
-                    ? 'bg-[#10261F] text-[#34D399]'
-                    : 'bg-[#261E0F] text-[#FBBF24]'
+                    ? 'bg-[#ECF6F1] text-[#1F5E42]'
+                    : 'bg-[#FDF6E9] text-[#8A5300]'
                 }`}
               >
-                <span className={`h-1.5 w-1.5 rounded-full ${domainStatus === 'VERIFIED' ? 'bg-[#10B981]' : 'bg-[#F59E0B]'}`} />
+                <span className={`h-1.5 w-1.5 rounded-full ${domainStatus === 'VERIFIED' ? 'bg-[#1F7A54]' : 'bg-[#D97706]'}`} />
                 {domainStatus === 'VERIFIED' ? 'Vérifié' : 'En attente DNS'}
               </span>
             </div>
@@ -1020,10 +1020,10 @@ export function EmailChannelSection({
                       <CopyButton value={rec.value} label="Copier" />
                       <span
                         className={`inline-flex items-center gap-1 rounded-[5px] px-2 py-0.5 text-xs font-semibold ${
-                          rec.verified ? 'bg-[#10261F] text-[#34D399]' : 'bg-[#1A1E2E] text-[var(--ink-secondary)]'
+                          rec.verified ? 'bg-[#ECF6F1] text-[#1F5E42]' : 'bg-[#F2F4F7] text-[var(--ink-secondary)]'
                         }`}
                       >
-                        {rec.verified && <CheckCircle2 className="h-3 w-3 text-[#34D399]" strokeWidth={1.5} />}
+                        {rec.verified && <CheckCircle2 className="h-3 w-3 text-[#1F5E42]" strokeWidth={1.5} />}
                         {rec.verified ? 'OK' : 'À configurer'}
                       </span>
                     </div>

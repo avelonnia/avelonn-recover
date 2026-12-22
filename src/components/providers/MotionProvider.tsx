@@ -11,9 +11,9 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
         position="bottom-right"
         toastOptions={{
           style: {
-            background: '#161A2E',
-            color: '#F8FAFC',
-            border: '1px solid #323856',
+            background: '#FFFFFF',
+            color: '#111018',
+            border: '1px solid #E6E6EE',
             borderRadius: '6px',
             boxShadow: 'none',
             fontSize: '12px',

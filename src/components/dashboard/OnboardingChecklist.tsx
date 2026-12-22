@@ -141,13 +141,13 @@ export function OnboardingChecklist({
               href={step.href}
               className={`flex items-center justify-between gap-2 rounded-[5px] border px-3 py-2 text-xs transition-colors ${
                 step.done
-                  ? 'border-[#1D4D3D] bg-[#10261F] text-[#34D399]'
+                  ? 'border-[#1F7A54]/30 bg-[#ECF6F1] text-[#1F5E42]'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]/60 text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]'
               }`}
             >
               <span className="flex items-center gap-2 font-medium">
                 {step.done ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34D399]" strokeWidth={1.5} />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1F5E42]" strokeWidth={1.5} />
                 ) : (
                   <Circle className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" strokeWidth={1.5} />
                 )}

@@ -179,8 +179,8 @@ export function IntegrationsClient({
               <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]">
                 <Mail className="h-4 w-4" strokeWidth={1.5} />
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#10261F] px-2 py-0.5 text-xs font-semibold text-[#34D399]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+              <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-xs font-semibold text-[#1F5E42]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
                 Actif
               </span>
             </div>
@@ -216,8 +216,8 @@ export function IntegrationsClient({
                 <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]">
                   <Sparkles className="h-4 w-4" strokeWidth={1.5} />
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#10261F] px-2 py-0.5 text-xs font-semibold text-[#34D399]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-xs font-semibold text-[#1F5E42]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
                   Actif
                 </span>
               </div>
@@ -240,8 +240,8 @@ export function IntegrationsClient({
                 <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]">
                   <FileSpreadsheet className="h-4 w-4" strokeWidth={1.5} />
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#10261F] px-2 py-0.5 text-xs font-semibold text-[#34D399]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-xs font-semibold text-[#1F5E42]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
                   Actif
                 </span>
               </div>
@@ -295,13 +295,13 @@ export function IntegrationsClient({
               <span
                 className={`inline-flex items-center gap-1.5 rounded-[5px] px-2.5 py-1 text-xs font-semibold ${
                   webhook?.status === 'ACTIVE'
-                    ? 'bg-[#10261F] text-[#34D399]'
-                    : 'bg-[#1A1E2E] text-[var(--ink-secondary)]'
+                    ? 'bg-[#ECF6F1] text-[#1F5E42]'
+                    : 'bg-[#F2F4F7] text-[var(--ink-secondary)]'
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    webhook?.status === 'ACTIVE' ? 'bg-[#10B981]' : 'bg-[#64748B]'
+                    webhook?.status === 'ACTIVE' ? 'bg-[#1F7A54]' : 'bg-[#64748B]'
                   }`}
                 />
                 {webhook?.status === 'ACTIVE' ? 'Actif' : 'Inactif'}
@@ -394,8 +394,8 @@ export function IntegrationsClient({
           </div>
 
           {planTier !== 'PRO' && (
-            <div className="flex items-center gap-2 rounded-[5px] border border-[#544019] bg-[#261E0F] px-3.5 py-2 text-xs font-medium text-[#FBBF24]">
-              <ShieldAlert className="h-4 w-4 shrink-0 text-[#FBBF24]" strokeWidth={1.5} />
+            <div className="flex items-center gap-2 rounded-[5px] border border-[#D97706]/30 bg-[#FDF6E9] px-3.5 py-2 text-xs font-medium text-[#8A5300]">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-[#8A5300]" strokeWidth={1.5} />
               Les webhooks automatisés Make / Zapier sont réservés au plan Pro.
             </div>
           )}
@@ -416,7 +416,7 @@ export function IntegrationsClient({
                   <Inbox className="h-4 w-4 shrink-0 text-[var(--brand-accent-text)]" strokeWidth={1.5} />
                   Expédition pro
                 </h3>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-[#10261F] px-2 py-0.5 text-xs font-semibold text-[#34D399]">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-xs font-semibold text-[#1F5E42]">
                   SMTP / DNS
                 </span>
               </div>
@@ -440,8 +440,8 @@ export function IntegrationsClient({
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-[var(--ink-primary)]">{p.display_name}</h3>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-[#261E0F] px-2 py-0.5 text-xs font-semibold text-[#FBBF24]">
-                    <Clock className="h-3 w-3 text-[#FBBF24]" strokeWidth={1.5} /> Bientôt
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-[#FDF6E9] px-2 py-0.5 text-xs font-semibold text-[#8A5300]">
+                    <Clock className="h-3 w-3 text-[#8A5300]" strokeWidth={1.5} /> Bientôt
                   </span>
                 </div>
                 <p className="mt-2 text-xs text-[var(--ink-secondary)]">

@@ -229,7 +229,7 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
             </div>
 
             {error && (
-              <p className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-3 py-2 text-xs font-medium text-[#F87171]">
+              <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3 py-2 text-xs font-medium text-[#9B2C2C]">
                 {error}
               </p>
             )}

@@ -167,15 +167,15 @@ export function SecuritySection({
     <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[#34D399]" strokeWidth={1.5} />
+          <ShieldCheck className="h-4 w-4 text-[#1F5E42]" strokeWidth={1.5} />
           <h2 className="text-base font-bold text-[var(--ink-primary)]">Sécurité, 2FA &amp; Sessions</h2>
         </div>
         <span
           className={`inline-flex items-center gap-1.5 rounded-[5px] px-2.5 py-1 text-xs font-semibold ${
-            totpFactorId ? 'bg-[#10261F] text-[#34D399]' : 'bg-[#1A1E2E] text-[var(--ink-secondary)]'
+            totpFactorId ? 'bg-[#ECF6F1] text-[#1F5E42]' : 'bg-[#F2F4F7] text-[var(--ink-secondary)]'
           }`}
         >
-          <span className={`h-1.5 w-1.5 rounded-full ${totpFactorId ? 'bg-[#10B981]' : 'bg-[#64748B]'}`} />
+          <span className={`h-1.5 w-1.5 rounded-full ${totpFactorId ? 'bg-[#1F7A54]' : 'bg-[#64748B]'}`} />
           {totpFactorId ? '2FA activée' : 'Non activée'}
         </span>
       </div>
@@ -186,8 +186,8 @@ export function SecuritySection({
           <span className="font-semibold text-[var(--ink-secondary)]">Adresse vérifiée :</span>{' '}
           <span className="font-semibold text-[var(--ink-primary)]">{userEmail}</span>{' '}
           {emailVerified && (
-            <span className="ml-1 inline-flex items-center gap-1 rounded-[5px] bg-[#10261F] px-2 py-0.5 text-xs font-bold text-[#34D399]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+            <span className="ml-1 inline-flex items-center gap-1 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-xs font-bold text-[#1F5E42]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
               Vérifiée
             </span>
           )}
@@ -253,7 +253,7 @@ export function SecuritySection({
               type="button"
               disabled={disabling2fa}
               onClick={handleDisable2fa}
-              className="rounded-[6px] border border-[#5C242C] bg-[#2A1419] px-4 py-2 text-xs font-semibold text-[#F87171] transition-opacity hover:opacity-90"
+              className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-4 py-2 text-xs font-semibold text-[#9B2C2C] transition-opacity hover:opacity-90"
             >
               {disabling2fa ? 'Désactivation…' : 'Désactiver la 2FA'}
             </button>

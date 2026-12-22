@@ -99,7 +99,7 @@ export function PricingClient({ annualEnabled, hasUsedTrial = false }: PricingCl
                 type="button"
                 onClick={() => setInterval('month')}
                 className={`rounded-[5px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                  activeInterval === 'month' ? 'bg-[#F8FAFC] text-[#090A14]' : 'text-[var(--ink-secondary)]'
+                  activeInterval === 'month' ? 'bg-[#111018] text-white' : 'text-[var(--ink-secondary)]'
                 }`}
               >
                 Mensuel
@@ -108,11 +108,11 @@ export function PricingClient({ annualEnabled, hasUsedTrial = false }: PricingCl
                 type="button"
                 onClick={() => setInterval('year')}
                 className={`inline-flex items-center gap-1.5 rounded-[5px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                  activeInterval === 'year' ? 'bg-[#F8FAFC] text-[#090A14]' : 'text-[var(--ink-secondary)]'
+                  activeInterval === 'year' ? 'bg-[#111018] text-white' : 'text-[var(--ink-secondary)]'
                 }`}
               >
                 Annuel
-                <span className="rounded-[5px] bg-[#10261F] px-2 py-0.5 text-xs font-bold text-[#34D399]">
+                <span className="rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-xs font-bold text-[#1F5E42]">
                   -20&nbsp;%
                 </span>
               </button>
@@ -137,7 +137,7 @@ export function PricingClient({ annualEnabled, hasUsedTrial = false }: PricingCl
                 <ul className="mt-5 space-y-2.5">
                   {p.perks.map((perk) => (
                     <li key={perk} className="flex items-start gap-2 text-xs text-[var(--ink-primary)]">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#34D399]" strokeWidth={1.5} />
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F5E42]" strokeWidth={1.5} />
                       <span>{perk}</span>
                     </li>
                   ))}
@@ -168,7 +168,7 @@ export function PricingClient({ annualEnabled, hasUsedTrial = false }: PricingCl
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs text-[var(--ink-secondary)]">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-[#34D399]" strokeWidth={1.5} />
+            <ShieldCheck className="h-4 w-4 text-[#1F5E42]" strokeWidth={1.5} />
             Paiement SaaS sécurisé Stripe (Solo / Pro) · Zéro commission sur vos factures
           </span>
           <span>·</span>

@@ -51,9 +51,9 @@ export function BrandThemeSection({
   const secondaryInputText = isValidHexColor(secondaryDraft) ? secondaryDraft : safeSecondary;
 
   const primaryContrast = useMemo(() => getContrastTextColor(safePrimary), [safePrimary]);
-  const primarySoftBg = useMemo(() => hexToRgba(safePrimary, 0.16), [safePrimary]);
-  const primarySoftText = useMemo(() => lightenHex(safePrimary, 0.45), [safePrimary]);
-  const primaryBorder = useMemo(() => hexToRgba(safePrimary, 0.38), [safePrimary]);
+  const primarySoftBg = useMemo(() => lightenHex(safePrimary, 0.9), [safePrimary]);
+  const primarySoftText = safePrimary;
+  const primaryBorder = useMemo(() => hexToRgba(safePrimary, 0.3), [safePrimary]);
 
   const emitUpdate = (
     nextPrimary: string,

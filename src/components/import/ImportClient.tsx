@@ -229,7 +229,7 @@ export function ImportClient({
               onClick={() => setTab(item.id as 'vision' | 'csv' | 'quick')}
               className={`inline-flex items-center gap-2 rounded-[6px] px-4 py-2 text-sm font-semibold transition-colors ${
                 active
-                  ? 'bg-[var(--ink-primary)] text-[#090A14]'
+                  ? 'bg-[var(--ink-primary)] text-white'
                   : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]'
               }`}
             >
