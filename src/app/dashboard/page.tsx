@@ -7,7 +7,6 @@ import {
 } from '@/components/dashboard/DashboardClient';
 import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
-import { buildDemoDataset } from '@/lib/demo-data';
 import { loadWorkspaceEmailConnections } from '@/lib/email/connections';
 import { todayInTimezoneISO } from '@/lib/billing/dates';
 import type { ContactRow, PlaybookRow, ReceivableRow, ReminderLogRow } from '@/lib/types';
@@ -21,37 +20,7 @@ export default async function DashboardPage({
 }) {
   const sp = searchParams ? await searchParams : undefined;
   const initialSearchQuery = sp?.q ?? '';
-  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail } = await requireWorkspaceContext();
-
-  if (isDemo) {
-    const demo = buildDemoDataset(userEmail, workspace.company_name);
-    return (
-      <AppShell
-        workspace={workspace}
-        userEmail={userEmail}
-        isDemoMode
-        hasUsedTrialForDemoEmail={hasUsedTrialForDemoEmail}
-      >
-        <DashboardClient
-          workspace={workspace}
-          todayISO={demo.todayISO}
-          playbooks={demo.playbooks}
-          initialReceivables={demo.receivables}
-          initialDraftLogs={demo.draftLogs}
-          problemLogsByReceivable={demo.problemLogsByReceivable}
-          followupStatsByReceivable={demo.sentFollowupCountsByReceivable}
-          emailConnections={demo.emailConnections}
-          initialSearchQuery={initialSearchQuery}
-          hasCustomEmailOrVerifiedReplyTo
-          hasAnyDocument
-          hasSentReminder
-          initialHandledTodayCount={3}
-          isDemoMode
-          isDemo
-        />
-      </AppShell>
-    );
-  }
+  const { workspace, userEmail } = await requireWorkspaceContext();
 
   const supabase = await createClient();
   const todayISO = todayInTimezoneISO(workspace.reminder_timezone);

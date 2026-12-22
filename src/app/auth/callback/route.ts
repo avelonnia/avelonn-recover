@@ -104,5 +104,9 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL('/login?error=oauth_failed', appUrl));
   }
 
-  return NextResponse.redirect(new URL(safeNext, appUrl));
+  const res = NextResponse.redirect(new URL(safeNext, appUrl));
+  res.cookies.delete('avelonn_demo');
+  res.cookies.delete('avelonn_demo_email');
+  res.cookies.delete('avelonn_demo_company');
+  return res;
 }

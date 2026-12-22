@@ -1,23 +1,56 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { ArrowLeft } from 'lucide-react';
+import { AppShell } from '@/components/layout/AppShell';
+import { DashboardClient } from '@/components/dashboard/DashboardClient';
 import { DemoLeadForm } from '@/components/marketing/DemoLeadForm';
 import { BrandMark } from '@/components/ui/BrandLogo';
+import { buildDemoDataset } from '@/lib/demo-data';
+import { getDemoWorkspaceContext } from '@/lib/supabase/workspace-loader';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DemoPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; email?: string }>;
+  searchParams: Promise<{ email?: string }>;
 }) {
   const params = await searchParams;
   const cookieStore = await cookies();
-  const initialEmail = params.email || cookieStore.get('avelonn_demo_email')?.value || '';
-  const nextPath =
-    params.next && params.next.startsWith('/') && !params.next.startsWith('//')
-      ? params.next
-      : '/dashboard';
+  const isDemoActive = cookieStore.get('avelonn_demo')?.value === '1';
+
+  if (isDemoActive) {
+    const { workspace, userEmail, hasUsedTrialForDemoEmail } = await getDemoWorkspaceContext();
+    const demo = buildDemoDataset(userEmail, workspace.company_name);
+
+    return (
+      <AppShell
+        workspace={workspace}
+        userEmail={userEmail}
+        isDemoMode
+        hasUsedTrialForDemoEmail={hasUsedTrialForDemoEmail}
+      >
+        <DashboardClient
+          workspace={workspace}
+          todayISO={demo.todayISO}
+          playbooks={demo.playbooks}
+          initialReceivables={demo.receivables}
+          initialDraftLogs={demo.draftLogs}
+          problemLogsByReceivable={demo.problemLogsByReceivable}
+          followupStatsByReceivable={demo.sentFollowupCountsByReceivable}
+          emailConnections={demo.emailConnections}
+          hasCustomEmailOrVerifiedReplyTo
+          hasAnyDocument
+          hasSentReminder
+          initialHandledTodayCount={3}
+          isDemoMode
+          isDemo
+        />
+      </AppShell>
+    );
+  }
+
+  const initialEmail = params.email || '';
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-canvas)] p-4">
@@ -33,7 +66,7 @@ export default async function DemoPage({
       </div>
 
       <div className="w-full max-w-md">
-        <DemoLeadForm source="demo_page" nextPath={nextPath} initialEmail={initialEmail} />
+        <DemoLeadForm source="demo_page" nextPath="/demo" initialEmail={initialEmail} />
       </div>
     </div>
   );

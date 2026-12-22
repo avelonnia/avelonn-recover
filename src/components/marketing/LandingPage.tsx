@@ -301,7 +301,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
               {t.login}
             </Link>
             <Link
-              href="/signup"
+              href="/signup?intent=trial"
               className="rounded-lg border border-white/25 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15 sm:text-sm"
             >
               {t.ctaStart}
@@ -338,7 +338,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
           <motion.div variants={heroItem} className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <motion.div {...buttonTapProps}>
               <Link
-                href="/signup"
+                href="/signup?intent=trial"
                 className="group relative inline-flex items-center gap-2 overflow-hidden rounded-lg bg-gradient-to-b from-[#7870FF] to-[#635BFF] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(99,91,255,0.42)] transition-all hover:brightness-110"
               >
                 <span
@@ -626,7 +626,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     : 'Sequential gapless numbering, VAT breakdown, 1-click quote conversion, and built-in SEPA transfer QR code.'}
                 </p>
                 <Link
-                  href="/signup"
+                  href="/signup?intent=trial"
                   className="mt-5 inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#7E63FF] to-[#6142F4] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:brightness-110"
                 >
                   <FileText className="h-3.5 w-3.5" />
@@ -1085,7 +1085,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 </p>
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <Link
-                    href="/signup"
+                    href="/signup?intent=trial"
                     className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#7E63FF] to-[#6142F4] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:brightness-110"
                   >
                     {t.ctaStart}
@@ -1153,7 +1153,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 <div className="font-semibold text-white">Accès</div>
                 <ul className="space-y-2 text-[var(--ink-muted)]">
                   <li>
-                    <Link href="/signup" className="hover:text-white">
+                    <Link href="/signup?intent=trial" className="hover:text-white">
                       Démarrer l’essai gratuit
                     </Link>
                   </li>

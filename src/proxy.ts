@@ -42,7 +42,7 @@ function isHttpsRequest(request: NextRequest): boolean {
 }
 
 export async function proxy(request: NextRequest) {
-  const { pathname, searchParams } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   const isHttps = isHttpsRequest(request);
   const requestHeaders = new Headers(request.headers);
 
@@ -50,23 +50,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
-  const wantsDemo = searchParams.get('demo') === '1';
-  const isDemoCookie = request.cookies.get('avelonn_demo')?.value === '1';
-  const allowDemoPage = !pathname.startsWith('/api/') && isDemoCookie;
-
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
-    if (allowDemoPage) {
-      requestHeaders.set('x-avelonn-demo', '1');
-      return NextResponse.next({ request: { headers: requestHeaders } });
-    }
-    if (!pathname.startsWith('/api/') && wantsDemo) {
-      const demoUrl = new URL('/demo', request.url);
-      demoUrl.searchParams.set('next', pathname);
-      return NextResponse.redirect(demoUrl);
-    }
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
@@ -100,15 +87,6 @@ export async function proxy(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    if (allowDemoPage) {
-      requestHeaders.set('x-avelonn-demo', '1');
-      return NextResponse.next({ request: { headers: requestHeaders } });
-    }
-    if (!pathname.startsWith('/api/') && wantsDemo) {
-      const demoUrl = new URL('/demo', request.url);
-      demoUrl.searchParams.set('next', pathname);
-      return NextResponse.redirect(demoUrl);
-    }
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }

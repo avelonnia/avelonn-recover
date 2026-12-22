@@ -15,7 +15,7 @@ interface DemoLeadFormProps {
 
 export function DemoLeadForm({
   source = 'web',
-  nextPath = '/dashboard',
+  nextPath = '/demo',
   initialEmail = '',
   onClose,
 }: DemoLeadFormProps) {
@@ -57,7 +57,7 @@ export function DemoLeadForm({
       }
       toast.success('Démo interactive prête\u00A0!');
       onClose?.();
-      router.push(nextPath.startsWith('/') ? nextPath : '/dashboard');
+      router.push(nextPath.startsWith('/demo') ? nextPath : '/demo');
       router.refresh();
     } catch {
       setError('Le service est momentanément indisponible. Réessayez dans quelques instants.');

@@ -71,6 +71,7 @@ export function CheckoutClient({
   const [interval, setInterval] = useState<'month' | 'year'>(annualEnabled ? initialInterval : 'month');
   const [email, setEmail] = useState(userEmail ?? '');
   const [loading, setLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const activeInterval = annualEnabled ? interval : 'month';
   const selected = PLANS[plan];
@@ -78,15 +79,18 @@ export function CheckoutClient({
   const dueTodayEur = activeInterval === 'year' ? selected.annualTotalEur : selected.monthlyEur;
 
   const handlePayWithStripe = async () => {
+    setCheckoutError(null);
     setLoading(true);
     try {
+      await fetch('/api/demo/exit', { method: 'POST' }).catch(() => undefined);
+
       if (!isLoggedIn || isDemo) {
         const cleanEmail = email.trim();
-        if (!cleanEmail || !cleanEmail.includes('@')) {
-          toast.error('Renseignez votre email professionnel pour créer votre espace et souscrire.');
-          return;
-        }
-        router.push(`/signup?email=${encodeURIComponent(cleanEmail)}&plan=${plan}`);
+        const emailParam =
+          cleanEmail && cleanEmail.includes('@') ? `&email=${encodeURIComponent(cleanEmail)}` : '';
+        router.push(
+          `/signup?intent=checkout&plan=${plan.toLowerCase()}&interval=${activeInterval}${emailParam}`
+        );
         return;
       }
 
@@ -101,10 +105,10 @@ export function CheckoutClient({
         return;
       }
       if (json.error === 'STRIPE_NOT_CONFIGURED') {
-        toast.info('Le paiement par carte est en cours d’activation sur cet environnement.');
+        setCheckoutError('Le paiement n’est pas encore disponible sur cet environnement.');
         return;
       }
-      toast.error('Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.');
+      setCheckoutError('Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.');
     } finally {
       setLoading(false);
     }
@@ -116,11 +120,11 @@ export function CheckoutClient({
         {/* Top bar */}
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] px-6 py-4 sm:px-10">
           <Link
-            href={isLoggedIn || isDemo ? '/dashboard' : '/'}
+            href={isLoggedIn && !isDemo ? '/dashboard' : isDemo ? '/demo' : '/'}
             className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-            {isLoggedIn || isDemo ? 'Retour au tableau de bord' : 'Retour à l’accueil'}
+            {isLoggedIn && !isDemo ? 'Retour au tableau de bord' : isDemo ? 'Retour à la démo' : 'Retour à l’accueil'}
           </Link>
           <div className="flex items-center gap-2">
             <BrandMark size={28} />
@@ -270,6 +274,11 @@ export function CheckoutClient({
               </div>
 
               <div className="space-y-2">
+                {checkoutError && (
+                  <p className="rounded-[6px] border border-[#C24136]/30 bg-[#FCEEEA] px-3.5 py-2.5 text-xs font-medium text-[#9B2C2C]">
+                    {checkoutError}
+                  </p>
+                )}
                 <button
                   type="button"
                   disabled={loading}

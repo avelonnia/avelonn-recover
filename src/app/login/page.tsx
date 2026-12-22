@@ -10,7 +10,7 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   const cookieStore = await cookies();
-  const initialEmail = params.email || cookieStore.get('avelonn_demo_email')?.value || '';
+  const initialEmail = params.email || '';
   const hasOAuthError = params.error === 'oauth_failed' || params.auth_error === 'oauth';
   const initialAuthError = hasOAuthError
     ? 'La connexion externe n’a pas abouti ou a été annulée. Réessayez ou utilisez votre email professionnel.'

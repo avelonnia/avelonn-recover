@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, KeyRound, Loader2, Mail, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
+import { clearPublishedBrandTheme } from '@/lib/branding/workspace-theme';
 import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/config/plans';
 import { DemoLeadModal } from '@/components/marketing/DemoLeadForm';
 import { OtpInput } from '@/components/auth/OtpInput';
@@ -15,6 +16,9 @@ interface AuthClientProps {
   mode: 'login' | 'signup';
   initialEmail?: string;
   initialAuthError?: string | null;
+  intent?: 'trial' | 'checkout';
+  plan?: 'SOLO' | 'PRO';
+  interval?: 'month' | 'year';
 }
 
 function normalizePhoneNumber(raw: string): string | null {
@@ -77,7 +81,14 @@ function MicrosoftLogo() {
   );
 }
 
-export function AuthClient({ mode, initialEmail = '', initialAuthError = null }: AuthClientProps) {
+export function AuthClient({
+  mode,
+  initialEmail = '',
+  initialAuthError = null,
+  intent = 'trial',
+  plan,
+  interval = 'month',
+}: AuthClientProps) {
   const router = useRouter();
   const isSignup = mode === 'signup';
   const [authMethod, setAuthMethod] = useState<'password' | 'otp' | 'phone'>('password');
@@ -97,6 +108,11 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
   const [demoModalOpen, setDemoModalOpen] = useState(false);
 
   const supabaseReady = isSupabaseClientConfigured();
+
+  useEffect(() => {
+    void fetch('/api/demo/exit', { method: 'POST' }).catch(() => undefined);
+    clearPublishedBrandTheme(true);
+  }, []);
 
   const finishAuthenticatedSession = async () => {
     if (!supabaseReady) return;
@@ -151,6 +167,30 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
       // Fallback straight to destination
     }
 
+    if (intent === 'checkout' && plan) {
+      try {
+        const res = await fetch('/api/stripe/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plan: plan.toLowerCase(), interval }),
+        });
+        const json = await res.json();
+        if (res.ok && json.url) {
+          window.location.href = json.url;
+          return;
+        }
+        setError(
+          json.error === 'STRIPE_NOT_CONFIGURED'
+            ? 'Le paiement n’est pas encore disponible sur cet environnement.'
+            : 'Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.'
+        );
+        return;
+      } catch {
+        setError('Le paiement n’est pas encore disponible sur cet environnement.');
+        return;
+      }
+    }
+
     router.push(isSignup ? '/onboarding' : '/dashboard');
     router.refresh();
   };
@@ -167,7 +207,12 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
     setOauthLoading(provider);
     try {
       const supabase = createClient();
-      const nextTarget = isSignup ? '/onboarding' : '/dashboard';
+      const nextTarget =
+        intent === 'checkout' && plan
+          ? `/checkout?plan=${plan}&interval=${interval}&auto=1`
+          : isSignup
+          ? '/onboarding'
+          : '/dashboard';
       const redirectTo = `${getClientRedirectOrigin()}/auth/callback?next=${encodeURIComponent(nextTarget)}`;
 
       const { error: oauthErr } = await supabase.auth.signInWithOAuth({
@@ -200,7 +245,7 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
         return;
       }
       if (!supabaseReady) {
-        setDemoModalOpen(true);
+        setError('Le service d’authentification par téléphone n’est pas disponible sur cet environnement.');
         return;
       }
       setLoading(true);
@@ -236,7 +281,11 @@ export function AuthClient({ mode, initialEmail = '', initialAuthError = null }:
     }
 
     if (!supabaseReady) {
-      setDemoModalOpen(true);
+      setError(
+        isSignup
+          ? 'Le service d’inscription est momentanément indisponible sur cet environnement.'
+          : 'Le service de connexion est momentanément indisponible sur cet environnement.'
+      );
       return;
     }
 
