@@ -470,7 +470,7 @@ export function EmailChannelSection({
                       </span>
                       <div className="flex items-center gap-1.5">
                         {conn.is_default && (
-                          <span className="inline-flex items-center gap-1 rounded-[5px] bg-[var(--ink-primary)] px-2 py-0.5 text-xs font-semibold text-[#090A14]">
+                          <span className="inline-flex items-center gap-1 rounded-[5px] bg-[var(--brand-accent)] px-2 py-0.5 text-xs font-semibold text-[var(--brand-accent-ink)]">
                             <Star className="h-2.5 w-2.5" strokeWidth={1.5} />
                             Par défaut
                           </span>

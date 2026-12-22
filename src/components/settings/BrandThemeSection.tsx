@@ -327,7 +327,7 @@ export function BrandThemeSection({
                 className="h-4 w-1 shrink-0 rounded-full"
                 style={{ backgroundColor: safePrimary }}
               />
-              <span className="truncate text-xs font-bold" style={{ color: safeSecondary }}>
+              <span className="truncate text-xs font-bold text-[var(--ink-primary)]">
                 {companyName || 'Votre Entreprise'}
               </span>
             </div>
@@ -349,7 +349,7 @@ export function BrandThemeSection({
               style={{ borderColor: safeSurface.hairline }}
             >
               <div>
-                <div className="text-xs font-bold" style={{ color: safeSecondary }}>
+                <div className="text-xs font-bold text-[var(--ink-primary)]">
                   {companyName || 'Votre Entreprise'}
                 </div>
                 <div className="mt-0.5 text-xs text-[var(--ink-muted)]">
