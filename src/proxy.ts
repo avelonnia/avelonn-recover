@@ -20,7 +20,10 @@ const PUBLIC_PREFIXES = [
   '/api/cron/',
   '/_next/',
   '/favicon.ico',
+  '/icon.png',
+  '/apple-icon.png',
   '/icon.svg',
+  '/brand/',
 ];
 
 function isPublicPath(pathname: string): boolean {
