@@ -1,33 +1,42 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #F7F6F2;
-  --bg-sidebar: #F1F0EC;
+  --bg-canvas: #F8F8FB;
+  --bg-sidebar: #F3F3F7;
   --bg-surface: #FFFFFF;
-  --border-hairline: #E4E2DC;
+  --border-hairline: #E6E6EE;
 
-  --ink-primary: #0B1320;
-  --ink-secondary: #526071;
-  --ink-muted: #7B8794;
-  --accent-steel: #1E4D7B;
+  --ink-primary: #111018;
+  --ink-secondary: #555466;
+  --ink-muted: #7C7B8E;
+  --accent-steel: #6E52F5;
+
+  --brand-accent: #6E52F5;
+  --brand-accent-hover: #5B3EE0;
+  --brand-accent-soft: #F2EEFF;
+  --brand-accent-border: rgba(110, 82, 245, 0.28);
+  --brand-accent-ink: #FFFFFF;
+  --brand-secondary: #111018;
+  --brand-secondary-hover: #252336;
+  --brand-secondary-ink: #FFFFFF;
 }
 
 @theme {
-  --color-avelonn-ink: #0B1320;
-  --color-accent-steel: #1E4D7B;
-  --color-accent-steel-deep: #163B5F;
-  --color-accent-steel-bg: #EDF3F8;
+  --color-avelonn-ink: #111018;
+  --color-accent-steel: #6E52F5;
+  --color-accent-steel-deep: #5B3EE0;
+  --color-accent-steel-bg: #F2EEFF;
   --color-avelonn-amber: #D97706;
   --color-avelonn-amber-soft: #FDF6E9;
 
-  --color-surface-frame: #F7F6F2;
-  --color-surface-sidebar: #F1F0EC;
+  --color-surface-frame: #F8F8FB;
+  --color-surface-sidebar: #F3F3F7;
   --color-surface-card: #FFFFFF;
-  --color-surface-hover: #F1F0EC;
-  --color-border-subtle: #E4E2DC;
-  --color-text-primary: #0B1320;
-  --color-text-secondary: #526071;
-  --color-text-muted: #7B8794;
+  --color-surface-hover: #EFEFF5;
+  --color-border-subtle: #E6E6EE;
+  --color-text-primary: #111018;
+  --color-text-secondary: #555466;
+  --color-text-muted: #7C7B8E;
 
   --color-status-paid: #1F5E42;
   --color-status-paid-bg: #ECF6F1;
@@ -37,9 +46,9 @@
   --color-status-overdue-bg: #FCEEEA;
   --color-status-overdue-dot: #C24136;
 
-  --color-status-info: #1E4D7B;
-  --color-status-info-bg: #EDF3F8;
-  --color-status-info-dot: #1E4D7B;
+  --color-status-info: #6E52F5;
+  --color-status-info-bg: #F2EEFF;
+  --color-status-info-dot: #6E52F5;
 
   --color-status-warn: #8A5300;
   --color-status-warn-bg: #FDF6E9;
@@ -61,8 +70,20 @@ body {
 }
 
 *:focus-visible {
-  outline: 2px solid var(--accent-steel);
+  outline: 2px solid var(--brand-accent);
   outline-offset: 2px;
+}
+
+.landing-obsidian-grid {
+  background-color: #111018;
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 200px 100%;
+}
+
+.landing-light-grid {
+  background-color: #FFFFFF;
+  background-image: linear-gradient(to right, rgba(17, 16, 24, 0.04) 1px, transparent 1px);
+  background-size: 200px 100%;
 }
 
 .tabular-nums {

@@ -43,14 +43,14 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#E4E2DC] bg-[#EDF3F8] px-2.5 py-1 text-xs font-semibold text-[#1E4D7B]">
+          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-accent)]">
             <BookOpen className="h-3.5 w-3.5" strokeWidth={1.5} />
             Centre d’aide &amp; tutoriels
           </span>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0B1320]">
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
             Guide &amp; Vidéos
           </h1>
-          <p className="mt-1 text-sm text-[#526071]">
+          <p className="mt-1 text-sm text-[var(--ink-secondary)]">
             5 capsules courtes et guides pratiques.
           </p>
         </div>
@@ -61,7 +61,7 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
               type="button"
               disabled={reopening}
               onClick={() => void handleReopenChecklist()}
-              className="inline-flex items-center gap-2 rounded-[6px] border border-[#E4E2DC] bg-white px-4 py-2 text-xs font-semibold text-[#0B1320] transition-colors hover:bg-[#F1F0EC]"
+              className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-white px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-sidebar)]"
             >
               <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
               Réafficher la checklist sur le Tableau de bord
@@ -83,19 +83,19 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
           return (
             <article
               key={cap.id}
-              className="flex flex-col justify-between overflow-hidden rounded-[6px] border border-[#E4E2DC] bg-white p-5"
+              className="flex flex-col justify-between overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-white p-5"
             >
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider tabular-nums text-[#1E4D7B]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider tabular-nums text-[var(--brand-accent)]">
                       Capsule {cap.order} · {cap.durationLabel}
                     </span>
-                    <h2 className="mt-1 text-base font-bold text-[#0B1320]">{cap.title}</h2>
+                    <h2 className="mt-1 text-base font-bold text-[var(--ink-primary)]">{cap.title}</h2>
                   </div>
                 </div>
 
-                <p className="text-xs leading-relaxed text-[#526071]">{cap.summary}</p>
+                <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">{cap.summary}</p>
 
                 {/* Video Player or Placeholder */}
                 {embedUrl ? (
@@ -104,10 +104,10 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
                       src={embedUrl}
                       controls
                       preload="metadata"
-                      className="aspect-video w-full rounded-[6px] border border-[#E4E2DC] bg-[#0B1320]"
+                      className="aspect-video w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--ink-primary)]"
                     />
                   ) : (
-                    <div className="aspect-video w-full overflow-hidden rounded-[6px] border border-[#E4E2DC] bg-[#0B1320]">
+                    <div className="aspect-video w-full overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-[var(--ink-primary)]">
                       <iframe
                         src={embedUrl}
                         title={cap.title}
@@ -118,29 +118,29 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
                     </div>
                   )
                 ) : (
-                  <div className="flex aspect-video w-full flex-col items-center justify-center rounded-[6px] border border-dashed border-[#E4E2DC] bg-[#F7F6F2] p-6 text-center">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-white text-[#1E4D7B]">
+                  <div className="flex aspect-video w-full flex-col items-center justify-center rounded-[6px] border border-dashed border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-6 text-center">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-white text-[var(--brand-accent)]">
                       <Film className="h-5 w-5" strokeWidth={1.5} />
                     </div>
-                    <div className="mt-2.5 flex items-center gap-1.5 text-xs font-bold text-[#0B1320]">
-                      <PlayCircle className="h-4 w-4 text-[#1E4D7B]" strokeWidth={1.5} />
+                    <div className="mt-2.5 flex items-center gap-1.5 text-xs font-bold text-[var(--ink-primary)]">
+                      <PlayCircle className="h-4 w-4 text-[var(--brand-accent)]" strokeWidth={1.5} />
                       Vidéo bientôt disponible
                     </div>
-                    <p className="mt-1 max-w-xs text-[11px] text-[#7B8794]">
+                    <p className="mt-1 max-w-xs text-[11px] text-[var(--ink-muted)]">
                       Consultez le guide pas-à-pas ci-dessous en attendant la mise en ligne.
                     </p>
                   </div>
                 )}
 
                 {/* Step-by-step written guide */}
-                <div className="rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-4">
-                  <div className="text-[11px] font-bold uppercase tracking-wide text-[#7B8794]">
+                <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">
                     Guide pas-à-pas
                   </div>
-                  <ol className="mt-2 space-y-2 text-xs text-[#526071]">
+                  <ol className="mt-2 space-y-2 text-xs text-[var(--ink-secondary)]">
                     {cap.steps.map((step, idx) => (
                       <li key={idx} className="flex items-start gap-2.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-white text-[11px] font-bold tabular-nums text-[#0B1320]">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-white text-[11px] font-bold tabular-nums text-[var(--ink-primary)]">
                           {idx + 1}
                         </span>
                         <span className="leading-relaxed">{step}</span>
@@ -150,10 +150,10 @@ export function GuideClient({ checklistDismissed, isDemoMode = false }: GuideCli
                 </div>
               </div>
 
-              <div className="mt-4 flex justify-end border-t border-[#E4E2DC] pt-3">
+              <div className="mt-4 flex justify-end border-t border-[var(--border-hairline)] pt-3">
                 <Link
                   href={cap.targetHref}
-                  className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-opacity hover:bg-[var(--brand-accent-hover)]"
                 >
                   {cap.targetLabel}
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />

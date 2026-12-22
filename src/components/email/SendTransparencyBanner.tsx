@@ -100,21 +100,21 @@ export function SendTransparencyBanner({
 
   return (
     <div
-      className={`space-y-1.5 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] ${
+      className={`space-y-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] ${
         compact ? 'p-2.5 text-[11px]' : 'p-3.5 text-xs'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-semibold text-[#7B8794]">De :</span>
-          <span className="font-semibold text-[#0B1320]">
+          <span className="font-semibold text-[var(--ink-muted)]">De :</span>
+          <span className="font-semibold text-[var(--ink-primary)]">
             {info.senderName} &lt;{info.senderEmail}&gt;
           </span>
           <span
             className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[10px] font-semibold ${
               info.pill.isPlatform
                 ? 'bg-[#FDF6E9] text-[#8A5300]'
-                : 'border border-[#E4E2DC] bg-[#ECF6F1] text-[#1F5E42]'
+                : 'border border-[var(--border-hairline)] bg-[#ECF6F1] text-[#1F5E42]'
             }`}
           >
             {info.pill.isPlatform ? (
@@ -127,7 +127,7 @@ export function SendTransparencyBanner({
           {info.pill.isPlatform && (
             <Link
               href="/settings#boites-mail"
-              className="text-[11px] font-semibold text-[#1E4D7B] underline hover:text-[#0B1320]"
+              className="text-[11px] font-semibold text-[var(--brand-accent)] underline hover:text-[var(--ink-primary)]"
             >
               Lier ma boîte
             </Link>
@@ -141,13 +141,13 @@ export function SendTransparencyBanner({
 
         {onChangeConnectionId && nonPlatformConns.length > 0 && (
           <div className="flex items-center gap-1.5">
-            <label className="text-[10px] font-semibold text-[#7B8794]">
+            <label className="text-[10px] font-semibold text-[var(--ink-muted)]">
               Boîte d’envoi :
             </label>
             <select
               value={selectedConnectionId ?? info.connection?.id ?? ''}
               onChange={(e) => onChangeConnectionId(e.target.value || null)}
-              className="rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#0B1320]"
+              className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[var(--ink-primary)]"
             >
               {nonPlatformConns.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -160,22 +160,22 @@ export function SendTransparencyBanner({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#526071]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--ink-secondary)]">
         <span>
-          <strong className="font-semibold text-[#7B8794]">À :</strong> {toEmail}
+          <strong className="font-semibold text-[var(--ink-muted)]">À :</strong> {toEmail}
         </span>
         {ccEmails.length > 0 && (
           <span>
-            <strong className="font-semibold text-[#7B8794]">CC :</strong> {ccEmails.join(', ')}
+            <strong className="font-semibold text-[var(--ink-muted)]">CC :</strong> {ccEmails.join(', ')}
           </span>
         )}
         {bccEmails.length > 0 && (
           <span>
-            <strong className="font-semibold text-[#7B8794]">BCC :</strong> {bccEmails.join(', ')}
+            <strong className="font-semibold text-[var(--ink-muted)]">BCC :</strong> {bccEmails.join(', ')}
           </span>
         )}
         <span>
-          <strong className="font-semibold text-[#7B8794]">Réponses vers :</strong> {info.replyToEmail}
+          <strong className="font-semibold text-[var(--ink-muted)]">Réponses vers :</strong> {info.replyToEmail}
         </span>
       </div>
     </div>
@@ -236,9 +236,9 @@ export function ExternalSendControls({
   };
 
   return (
-    <div className="space-y-2 rounded-[6px] border border-dashed border-[#E4E2DC] bg-[#FFFFFF] p-3">
+    <div className="space-y-2 rounded-[6px] border border-dashed border-[var(--border-hairline)] bg-[#FFFFFF] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-[#526071]">
+        <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">
           Envoyer depuis ma messagerie externe
         </span>
         {isDemoMode && (
@@ -252,9 +252,9 @@ export function ExternalSendControls({
         <a
           href={mailtoUrl}
           onClick={() => setPromptConfirm(true)}
-          className="inline-flex items-center gap-1 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-medium text-[#0B1320] hover:bg-[#F1F0EC]"
+          className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
         >
-          <Mail className="h-3.5 w-3.5 text-[#526071]" strokeWidth={1.5} />
+          <Mail className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.5} />
           Ouvrir dans mon app mail
         </a>
 
@@ -263,9 +263,9 @@ export function ExternalSendControls({
           target="_blank"
           rel="noreferrer"
           onClick={() => setPromptConfirm(true)}
-          className="inline-flex items-center gap-1 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-medium text-[#0B1320] hover:bg-[#F1F0EC]"
+          className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
         >
-          <ExternalLink className="h-3.5 w-3.5 text-[#526071]" strokeWidth={1.5} />
+          <ExternalLink className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.5} />
           Gmail
         </a>
 
@@ -274,9 +274,9 @@ export function ExternalSendControls({
           target="_blank"
           rel="noreferrer"
           onClick={() => setPromptConfirm(true)}
-          className="inline-flex items-center gap-1 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-medium text-[#0B1320] hover:bg-[#F1F0EC]"
+          className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
         >
-          <ExternalLink className="h-3.5 w-3.5 text-[#526071]" strokeWidth={1.5} />
+          <ExternalLink className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.5} />
           Outlook Web
         </a>
 
@@ -286,7 +286,7 @@ export function ExternalSendControls({
           className={`inline-flex items-center gap-1 rounded-[5px] border px-2.5 py-1.5 text-[11px] font-medium transition-colors duration-150 ${
             copied
               ? 'border-[#1F7A54]/30 bg-[#ECF6F1] text-[#1F5E42]'
-              : 'border-[#E4E2DC] bg-[#FFFFFF] text-[#0B1320] hover:bg-[#F1F0EC]'
+              : 'border-[var(--border-hairline)] bg-[#FFFFFF] text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]'
           }`}
         >
           {copied ? (
@@ -296,7 +296,7 @@ export function ExternalSendControls({
             </>
           ) : (
             <>
-              <Copy className="h-3.5 w-3.5 text-[#526071]" strokeWidth={1.5} />
+              <Copy className="h-3.5 w-3.5 text-[var(--ink-secondary)]" strokeWidth={1.5} />
               <span>Copier le message</span>
             </>
           )}

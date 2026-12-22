@@ -84,29 +84,29 @@ export function ReauthModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1320]/40 p-4">
-      <div className="w-full max-w-md rounded-[6px] border border-[#E4E2DC] bg-white p-6 space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111018]/40 p-4">
+      <div className="w-full max-w-md rounded-[6px] border border-[var(--border-hairline)] bg-white p-6 space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-[#EDF3F8] text-[#1E4D7B]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]">
               <ShieldCheck className="h-4 w-4" strokeWidth={1.5} />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[#0B1320]">Confirmation de sécurité</h3>
-              <p className="text-xs text-[#526071]">{actionLabel}</p>
+              <h3 className="text-base font-bold text-[var(--ink-primary)]">Confirmation de sécurité</h3>
+              <p className="text-xs text-[var(--ink-secondary)]">{actionLabel}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="rounded-[5px] border border-transparent p-1.5 text-[#526071] transition-colors hover:border-[#E4E2DC] hover:bg-[#F1F0EC]"
+            className="rounded-[5px] border border-transparent p-1.5 text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-hairline)] hover:bg-[var(--bg-sidebar)]"
           >
             <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-1 rounded-[6px] border border-[#E4E2DC] bg-[#F1F0EC] p-1 text-[11px] font-semibold">
+        <div className="grid grid-cols-3 gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-sidebar)] p-1 text-[11px] font-semibold">
           <button
             type="button"
             onClick={() => {
@@ -114,7 +114,7 @@ export function ReauthModal({
               setError(null);
             }}
             className={`rounded-[5px] py-1.5 transition-colors ${
-              method === 'password' ? 'border border-[#E4E2DC] bg-white text-[#0B1320]' : 'text-[#526071]'
+              method === 'password' ? 'border border-[var(--border-hairline)] bg-white text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)]'
             }`}
           >
             Mot de passe
@@ -127,7 +127,7 @@ export function ReauthModal({
               if (!otpSent) void sendEmailCode();
             }}
             className={`rounded-[5px] py-1.5 transition-colors ${
-              method === 'otp_email' ? 'border border-[#E4E2DC] bg-white text-[#0B1320]' : 'text-[#526071]'
+              method === 'otp_email' ? 'border border-[var(--border-hairline)] bg-white text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)]'
             }`}
           >
             Code email
@@ -140,7 +140,7 @@ export function ReauthModal({
               setError(null);
             }}
             className={`rounded-[5px] py-1.5 transition-colors disabled:opacity-45 ${
-              method === 'totp' ? 'border border-[#E4E2DC] bg-white text-[#0B1320]' : 'text-[#526071]'
+              method === 'totp' ? 'border border-[var(--border-hairline)] bg-white text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)]'
             }`}
           >
             Code 2FA
@@ -150,18 +150,18 @@ export function ReauthModal({
         <form onSubmit={handleVerify} className="space-y-4">
           {method === 'password' && (
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#526071]">
+              <label className="mb-1.5 block text-xs font-semibold text-[var(--ink-secondary)]">
                 Mot de passe actuel
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#7B8794]" strokeWidth={1.5} />
+                <Lock className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--ink-muted)]" strokeWidth={1.5} />
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] pl-9 pr-3 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] pl-9 pr-3 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-white"
                 />
               </div>
             </div>
@@ -169,8 +169,8 @@ export function ReauthModal({
 
           {method === 'otp_email' && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs text-[#526071]">
-                <Mail className="h-4 w-4 shrink-0 text-[#1E4D7B]" strokeWidth={1.5} />
+              <div className="flex items-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-secondary)]">
+                <Mail className="h-4 w-4 shrink-0 text-[var(--brand-accent)]" strokeWidth={1.5} />
                 <span>Code envoyé à {userEmail || 'votre adresse'}.</span>
               </div>
               <OtpInput value={code} onChange={setCode} onResend={sendEmailCode} disabled={loading} />
@@ -179,7 +179,7 @@ export function ReauthModal({
 
           {method === 'totp' && (
             <div className="space-y-2">
-              <p className="text-xs text-[#526071]">
+              <p className="text-xs text-[var(--ink-secondary)]">
                 Saisissez le code à 6 chiffres de votre application d’authentification.
               </p>
               <OtpInput value={code} onChange={setCode} disabled={loading} />
@@ -196,14 +196,14 @@ export function ReauthModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-[6px] border border-[#E4E2DC] bg-white px-4 py-2 text-xs font-semibold text-[#526071] hover:bg-[#F1F0EC]"
+              className="rounded-[6px] border border-[var(--border-hairline)] bg-white px-4 py-2 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]"
             >
               Annuler
             </button>
             <button
               type="submit"
               disabled={loading || (method !== 'password' && code.length !== 6)}
-              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-opacity hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
             >
               {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Confirmer

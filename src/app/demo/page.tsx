@@ -20,9 +20,9 @@ export default async function DemoPage({
       : '/dashboard';
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F7F6F2] p-4">
-      <div className="mb-5 flex w-full max-w-md items-center justify-between text-[#0B1320]">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#526071] hover:text-[#0B1320] hover:underline">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8F8FB] p-4">
+      <div className="mb-5 flex w-full max-w-md items-center justify-between text-[#111018]">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#555466] hover:text-[#111018] hover:underline">
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
           Retour à l’accueil
         </Link>

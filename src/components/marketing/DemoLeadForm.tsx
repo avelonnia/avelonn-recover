@@ -67,15 +67,15 @@ export function DemoLeadForm({
   };
 
   return (
-    <div className="w-full rounded-[6px] border border-[#E4E2DC] bg-white p-6 sm:p-8">
+    <div className="w-full rounded-[6px] border border-[#E6E6EE] bg-white p-6 sm:p-8">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#E4E2DC] bg-[#EDF3F8] px-2.5 py-1 text-xs font-semibold text-[#1E4D7B]">
+          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#E6E6EE] bg-[#F2EEFF] px-2.5 py-1 text-xs font-semibold text-[#6E52F5]">
             <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
             Bac à sable interactif
           </span>
-          <h2 className="mt-3 text-xl font-bold text-[#0B1320]">Accéder à la démo interactive</h2>
-          <p className="mt-1 text-xs text-[#526071]">
+          <h2 className="mt-3 text-xl font-bold text-[#111018]">Accéder à la démo interactive</h2>
+          <p className="mt-1 text-xs text-[#555466]">
             Explorez immédiatement le cockpit complet avec données de test (factures, devis, relances, PDF &amp; QR SEPA).
           </p>
         </div>
@@ -84,7 +84,7 @@ export function DemoLeadForm({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="rounded-[5px] border border-transparent p-1.5 text-[#526071] transition-colors hover:border-[#E4E2DC] hover:bg-[#F1F0EC]"
+            className="rounded-[5px] border border-transparent p-1.5 text-[#555466] transition-colors hover:border-[#E6E6EE] hover:bg-[#F3F3F7]"
           >
             <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
@@ -93,7 +93,7 @@ export function DemoLeadForm({
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#526071]">
+          <label className="mb-1.5 block text-xs font-semibold text-[#555466]">
             Email professionnel *
           </label>
           <input
@@ -102,12 +102,12 @@ export function DemoLeadForm({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="prenom@entreprise.fr"
-            className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3.5 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
+            className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#526071]">
+          <label className="mb-1.5 block text-xs font-semibold text-[#555466]">
             Nom d’entreprise (optionnel)
           </label>
           <input
@@ -115,20 +115,20 @@ export function DemoLeadForm({
             value={companyName}
             onChange={(e) => setCompanyName(e.target.value)}
             placeholder="Atelier Horizon SAS"
-            className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3.5 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
+            className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
           />
         </div>
 
-        <label className="flex items-start gap-2.5 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-3 text-xs text-[#526071] cursor-pointer">
+        <label className="flex items-start gap-2.5 rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] p-3 text-xs text-[#555466] cursor-pointer">
           <input
             type="checkbox"
             checked={gdprConsent}
             onChange={(e) => setGdprConsent(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded accent-[#1E4D7B]"
+            className="mt-0.5 h-4 w-4 rounded accent-[#6E52F5]"
           />
           <span>
             J’accepte de recevoir un lien récapitulatif vers cette démo et la création de compte. Voir la{' '}
-            <Link href="/confidentialite" className="font-semibold text-[#1E4D7B] underline">
+            <Link href="/confidentialite" className="font-semibold text-[#6E52F5] underline">
               politique de confidentialité
             </Link>
             .
@@ -144,7 +144,7 @@ export function DemoLeadForm({
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#0B1320] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#6E52F5] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:bg-[#5B3EE0] disabled:opacity-60"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" strokeWidth={1.5} />}
           Ouvrir la démo interactive
@@ -167,7 +167,7 @@ export function DemoLeadModal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1320]/40 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111018]/45 p-4">
       <div className="w-full max-w-md">
         <DemoLeadForm source={source} initialEmail={initialEmail} onClose={onClose} />
       </div>

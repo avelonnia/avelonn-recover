@@ -7,6 +7,12 @@ import { formatMoney } from '@/lib/billing/money';
 import { formatDateISO } from '@/lib/billing/dates';
 import { computeDocumentTotals, computeLineTotals, formatVatRateLabel } from '@/lib/billing/invoice-math';
 import { buildEpcSepaPayload, formatIbanDisplay, generateEpcQrDataUrl } from '@/lib/billing/sepa';
+import {
+  DEFAULT_BRAND_PRIMARY,
+  DEFAULT_BRAND_SECONDARY,
+  lightenHex,
+  normalizeHexColor,
+} from '@/lib/branding/workspace-theme';
 import type { QuickDocumentLine, QuickDocumentRow, WorkspaceRow } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -294,6 +300,10 @@ export async function GET(
       workspace.late_penalty_rate_text || '3 fois le taux d’intérêt légal'
     }) ainsi qu’une indemnité forfaitaire de 40 EUR pour frais de recouvrement s’appliquent de plein droit.`;
 
+  const brandPrimary = normalizeHexColor(workspace.brand_primary_color, DEFAULT_BRAND_PRIMARY);
+  const brandSecondary = normalizeHexColor(workspace.brand_secondary_color, DEFAULT_BRAND_SECONDARY);
+  const brandSoft = lightenHex(brandPrimary, 0.91);
+
   const pdfElement = React.createElement(
     Document,
     null,
@@ -303,11 +313,15 @@ export async function GET(
       // Header
       React.createElement(
         View,
-        { style: styles.headerRow },
+        { style: { ...styles.headerRow, borderBottomColor: brandPrimary, borderBottomWidth: 1.5 } },
         React.createElement(
           View,
           { style: styles.emitterBox },
-          React.createElement(Text, { style: styles.brandTitle }, pdfSafeText(workspace.company_name)),
+          React.createElement(
+            Text,
+            { style: { ...styles.brandTitle, color: brandSecondary } },
+            pdfSafeText(workspace.company_name)
+          ),
           emitterAddressParts.map((line, i) =>
             React.createElement(Text, { key: `addr-${i}`, style: styles.muted }, pdfSafeText(line))
           ),
@@ -323,8 +337,16 @@ export async function GET(
         React.createElement(
           View,
           { style: styles.docMetaBox },
-          React.createElement(Text, { style: styles.docKindBadge }, kindLabel),
-          React.createElement(Text, { style: styles.docNumber }, pdfSafeText(docNumber)),
+          React.createElement(
+            Text,
+            { style: { ...styles.docKindBadge, color: brandPrimary } },
+            kindLabel
+          ),
+          React.createElement(
+            Text,
+            { style: { ...styles.docNumber, color: brandSecondary } },
+            pdfSafeText(docNumber)
+          ),
           React.createElement(Text, { style: styles.muted }, `Date d'émission : ${issueFormatted}`),
           dueFormatted
             ? React.createElement(
@@ -396,7 +418,7 @@ export async function GET(
       // Table Header
       React.createElement(
         View,
-        { style: styles.tableHeader },
+        { style: { ...styles.tableHeader, backgroundColor: brandSoft, borderColor: brandPrimary } },
         React.createElement(Text, { style: styles.colDesc }, 'Désignation'),
         React.createElement(Text, { style: styles.colQty }, 'Qté'),
         React.createElement(Text, { style: styles.colUnit }, 'Unité'),
@@ -484,9 +506,9 @@ export async function GET(
           ),
           React.createElement(
             View,
-            { style: styles.totalGrand },
-            React.createElement(Text, null, normalizedKind === 'CREDIT_NOTE' ? 'Total Avoir TTC' : 'Total TTC'),
-            React.createElement(Text, null, pdfMoney(totalTtcCents, doc.currency))
+            { style: { ...styles.totalGrand, borderTopColor: brandPrimary } },
+            React.createElement(Text, { style: { color: brandSecondary } }, normalizedKind === 'CREDIT_NOTE' ? 'Total Avoir TTC' : 'Total TTC'),
+            React.createElement(Text, { style: { color: brandPrimary } }, pdfMoney(totalTtcCents, doc.currency))
           ),
           amountPaidCents > 0
             ? React.createElement(

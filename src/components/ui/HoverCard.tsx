@@ -97,7 +97,7 @@ export function HoverCard({
             onMouseEnter={handleEnter}
             onMouseLeave={handleLeave}
             style={{ top: `${coords.top}px`, left: `${coords.left}px` }}
-            className="fixed z-[95] w-72 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-3 text-left text-[#0B1320]"
+            className="fixed z-[95] w-72 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-3 text-left text-[var(--ink-primary)]"
           >
             {children}
           </div>,

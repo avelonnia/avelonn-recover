@@ -5,25 +5,32 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
-  CheckCircle2,
-  FileUp,
-  Sparkles,
-  MailCheck,
-  ShieldCheck,
-  Clock,
+  BarChart3,
+  BellRing,
   Calculator,
+  Check,
+  CheckCircle2,
+  Clock,
+  Eye,
+  FileText,
   Globe,
+  MailCheck,
+  Palette,
+  Send,
+  ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { formatMoney, formatPercent } from '@/lib/billing/money';
 import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/lib/plans';
 import { fadeUp, staggerContainer, buttonTapProps } from '@/lib/motion/presets';
 import { DemoLeadModal } from '@/components/marketing/DemoLeadForm';
-import { BrandLockup, BrandMark } from '@/components/ui/BrandLogo';
+import { BrandLockup } from '@/components/ui/BrandLogo';
 
 export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean }) {
   const [locale, setLocale] = useState<'fr' | 'en'>('fr');
   const [interval, setInterval] = useState<'month' | 'year'>('month');
   const [demoModalOpen, setDemoModalOpen] = useState(false);
+  const [previewAccent, setPreviewAccent] = useState('#6E52F5');
   const [overdueCount, setOverdueCount] = useState(4);
   const [avgInvoiceEur, setAvgInvoiceEur] = useState(1850);
   const [dormantQuotes, setDormantQuotes] = useState(6);
@@ -42,25 +49,18 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
 
   const t = {
     fr: {
+      navFeatures: 'Fonctionnalités',
       navCompatibility: 'Compatibilité',
       navCalculator: 'Calculateur',
       navPricing: 'Tarifs',
       login: 'Connexion',
       ctaStart: 'Démarrer l’essai gratuit',
       badge: 'Co-pilote de recouvrement & relances B2B',
-      heroTitle: 'Récupérez vos impayés et vos opportunités oubliées — sans changer de logiciel',
+      heroTitle: 'La plateforme de relances et facturation pour votre entreprise',
       heroSub:
-        'Importez vos PDF (ou transférez en BCC) depuis Tiime, Pennylane, Freebe, Indy ou QuickBooks. L’IA Vision extrait les montants et prépare des relances humaines que vous validez en 1 clic.',
+        'Importez vos PDF depuis Tiime, Pennylane, Freebe, Indy ou QuickBooks, ou créez vos devis & factures avec QR SEPA. L’IA Vision prépare des relances humaines que vous validez en 1 clic.',
       heroPrimary: 'Démarrer l’essai gratuit',
       heroDemo: 'Tester la démo',
-      heroSecondary: 'Voir le calculateur',
-      demoTitle: 'Import PDF → IA Vision → Relances prêtes',
-      demoStep1: '1. Déposez PDF ou photo',
-      demoStep1Sub: 'Facture FA-2026-042.pdf',
-      demoStep2: '2. Extraction IA Vision',
-      demoStep2Sub: 'Client, échéance, montant vérifiés',
-      demoStep3: '3. File Co-pilote prête',
-      demoStep3Sub: 'Validation groupée ou mode Automatique',
       calcTitle: 'Combien dort dans vos factures échues et devis sans réponse\u00A0?',
       calcSub: 'Estimez la trésorerie immobilisée et le gain réaliste récupérable ce trimestre.',
       overdueLabel: 'Factures en retard par mois',
@@ -87,7 +87,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             `${PLAN_LIMITS.TRIAL.maxSentEmails} emails réels · ${PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers suivis`,
             `${PLAN_LIMITS.TRIAL.playbooksMax} Playbooks prêts à l’emploi`,
           ],
-          cta: 'Commencer l’essai',
+          cta: 'Démarrer l’essai gratuit',
           subNote: `1 seul essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise`,
           tier: 'TRIAL' as const,
           highlight: false,
@@ -126,28 +126,22 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         },
       ],
       sepaNote: 'Paiement annuel par virement SEPA disponible sur demande.',
-      footerNote: 'Avelonn Recover — Conçu pour les indépendants, studios et PME.',
+      footerTagline:
+        'Créez vos devis & factures, suivez vos encaissements et automatisez vos relances clients depuis votre vraie boîte mail.',
     },
     en: {
+      navFeatures: 'Features',
       navCompatibility: 'Compatibility',
       navCalculator: 'Calculator',
       navPricing: 'Pricing',
       login: 'Log in',
-      ctaStart: `${TRIAL_DURATION_DAYS}-day trial`,
+      ctaStart: 'Start free trial',
       badge: 'B2B collections & follow-up Co-pilot',
-      heroTitle: 'Recover unpaid invoices and dormant opportunities — without switching software',
+      heroTitle: 'Powerful invoicing and follow-up platform for your business',
       heroSub:
-        'Import PDFs (or BCC emails) from Tiime, Pennylane, Freebe, Indy or QuickBooks. AI Vision extracts amounts and prepares human follow-ups you approve in 1 click.',
-      heroPrimary: `Start ${TRIAL_DURATION_DAYS}-day trial`,
-      heroDemo: 'Open interactive demo',
-      heroSecondary: 'Try calculator',
-      demoTitle: 'PDF Import → AI Vision → Ready follow-ups',
-      demoStep1: '1. Drop PDF or photo',
-      demoStep1Sub: 'Invoice INV-2026-042.pdf',
-      demoStep2: '2. AI Vision Extraction',
-      demoStep2Sub: 'Client, due date & amount verified',
-      demoStep3: '3. Co-pilot Queue Ready',
-      demoStep3Sub: 'Batch approval or Automatic mode',
+        'Import PDFs from Tiime, Pennylane, Freebe, Indy or QuickBooks, or issue branded quotes & invoices with SEPA QR. AI Vision prepares human follow-ups you approve in 1 click.',
+      heroPrimary: 'Start free trial',
+      heroDemo: 'Try interactive demo',
       calcTitle: 'How much cash is sleeping in overdue invoices & silent quotes?',
       calcSub: 'Estimate blocked cashflow and realistic monthly recovery.',
       overdueLabel: 'Overdue invoices per month',
@@ -213,247 +207,680 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         },
       ],
       sepaNote: 'Annual billing via SEPA wire transfer available on request.',
-      footerNote: 'Avelonn Recover — Built for freelancers, studios and SMBs.',
+      footerTagline:
+        'Generate branded invoices, track client responses, and automate polite follow-ups from your own company mailbox.',
     },
   }[locale];
 
+  const swatchColors = ['#6E52F5', '#1E4D7B', '#167953', '#C24136', '#B45309'];
+
   return (
-    <div className="min-h-screen bg-[#F7F6F2] p-3 sm:p-5 lg:p-7">
-      <div className="mx-auto max-w-6xl overflow-hidden rounded-[6px] border border-[#E4E2DC] bg-white">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#111018]">
+      {/* Dark Obsidian Top Hero + Architectural Vertical Grid */}
+      <section className="landing-obsidian-grid relative overflow-hidden pb-36 pt-5 sm:pb-48">
+        {/* Ambient radial violet glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[760px] -translate-x-1/2 rounded-full opacity-35 blur-[110px]"
+          style={{
+            background: 'radial-gradient(circle, rgba(124,92,255,0.72) 0%, rgba(17,16,24,0) 72%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-10 left-1/2 h-[260px] w-[620px] -translate-x-1/2 rounded-full opacity-25 blur-[95px]"
+          style={{
+            background: 'radial-gradient(circle, rgba(110,82,245,0.65) 0%, rgba(17,16,24,0) 72%)',
+          }}
+        />
+
         {/* Top Navbar */}
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E2DC] px-6 py-4 sm:px-10">
-          <Link href="/" className="flex items-center gap-2">
-            <BrandLockup className="h-10 w-auto" />
-            <span className="rounded-[4px] border border-[#E4E2DC] bg-[#F7F6F2] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#526071]">
+        <header className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-2 sm:px-8">
+          <Link href="/" className="flex items-center gap-2.5">
+            <BrandLockup className="h-9 w-auto brightness-0 invert" />
+            <span className="rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/80">
               Recover
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-7 text-sm font-medium text-[#526071] md:flex">
-            <a href="#calculator" className="transition-colors hover:text-[#0B1320]">{t.navCalculator}</a>
-            <a href="#compatibility" className="transition-colors hover:text-[#0B1320]">{t.navCompatibility}</a>
-            <a href="#pricing" className="transition-colors hover:text-[#0B1320]">{t.navPricing}</a>
+          <nav className="hidden items-center gap-7 text-sm font-medium text-white/75 md:flex">
+            <a href="#features" className="transition-colors hover:text-white">
+              {t.navFeatures}
+            </a>
+            <a href="#compatibility" className="transition-colors hover:text-white">
+              {t.navCompatibility}
+            </a>
+            <a href="#calculator" className="transition-colors hover:text-white">
+              {t.navCalculator}
+            </a>
+            <a href="#pricing" className="transition-colors hover:text-white">
+              {t.navPricing}
+            </a>
           </nav>
 
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setLocale((prev) => (prev === 'fr' ? 'en' : 'fr'))}
-              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E4E2DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#526071] transition-colors hover:bg-[#F1F0EC]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10"
             >
               <Globe className="h-3.5 w-3.5" strokeWidth={1.5} />
               {locale.toUpperCase()}
             </button>
             <Link
               href="/login"
-              className="rounded-[6px] px-4 py-2 text-sm font-semibold text-[#0B1320] transition-colors hover:bg-[#F1F0EC]"
+              className="rounded-lg px-3.5 py-2 text-xs font-semibold text-white/85 transition-colors hover:text-white sm:text-sm"
             >
               {t.login}
             </Link>
             <Link
               href="/signup"
-              className="rounded-[6px] bg-[#0B1320] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+              className="rounded-lg border border-white/25 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15 sm:text-sm"
             >
               {t.ctaStart}
             </Link>
           </div>
         </header>
 
-        {/* Hero Section */}
-        <motion.section
+        {/* Centered Hero Headline */}
+        <motion.div
           variants={staggerContainer}
           initial="hidden"
           animate="visible"
-          className="px-6 py-12 sm:px-10 lg:py-16"
+          className="relative z-10 mx-auto mt-12 max-w-4xl px-5 text-center sm:mt-16 sm:px-8"
         >
-          <div className="grid items-center gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <motion.span
-                variants={fadeUp}
-                className="inline-flex items-center gap-2 rounded-[5px] border border-[#E4E2DC] bg-[#EDF3F8] px-3 py-1 text-xs font-semibold text-[#1E4D7B]"
+          <motion.span
+            variants={fadeUp}
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1 text-xs font-medium text-[#C8BEFF]"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#9B87FF]" strokeWidth={1.6} />
+            {t.badge}
+          </motion.span>
+          <motion.h1
+            variants={fadeUp}
+            className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-5xl sm:leading-[1.12] lg:text-[54px]"
+          >
+            {t.heroTitle}
+          </motion.h1>
+          <motion.p
+            variants={fadeUp}
+            className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-[#A8A6BC] sm:text-base"
+          >
+            {t.heroSub}
+          </motion.p>
+          <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+            <motion.div {...buttonTapProps}>
+              <Link
+                href="/signup"
+                className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#7E63FF] to-[#6142F4] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(110,82,245,0.45)] transition-all hover:brightness-110"
               >
-                <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
-                {t.badge}
-              </motion.span>
-              <motion.h1
-                variants={fadeUp}
-                className="mt-4 text-3xl font-extrabold tracking-tight text-[#0B1320] sm:text-5xl sm:leading-[1.12]"
-              >
-                {t.heroTitle}
-              </motion.h1>
-              <motion.p
-                variants={fadeUp}
-                className="mt-5 max-w-2xl text-base leading-relaxed text-[#526071] sm:text-lg"
-              >
-                {t.heroSub}
-              </motion.p>
-              <motion.div variants={fadeUp} className="mt-7 flex flex-wrap items-center gap-3">
-                <motion.div {...buttonTapProps}>
-                  <Link
-                    href="/signup"
-                    className="inline-flex items-center gap-2 rounded-[6px] bg-[#0B1320] px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                  >
-                    {t.heroPrimary}
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-                  </Link>
-                </motion.div>
-                <button
-                  type="button"
-                  onClick={() => setDemoModalOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-[6px] border border-[#1E4D7B]/40 bg-[#EDF3F8] px-5 py-3 text-sm font-semibold text-[#1E4D7B] transition-colors hover:bg-[#E4E2DC]/60"
-                >
-                  <Sparkles className="h-4 w-4" strokeWidth={1.5} />
-                  {t.heroDemo}
-                </button>
-                <a
-                  href="#calculator"
-                  className="inline-flex items-center gap-2 rounded-[6px] border border-[#E4E2DC] bg-white px-5 py-3 text-sm font-semibold text-[#0B1320] transition-colors hover:bg-[#F1F0EC]"
-                >
-                  <Calculator className="h-4 w-4 text-[#1E4D7B]" strokeWidth={1.5} />
-                  {t.heroSecondary}
-                </a>
-              </motion.div>
+                {t.heroPrimary}
+                <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
+              </Link>
+            </motion.div>
+            <button
+              type="button"
+              onClick={() => setDemoModalOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/8 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+            >
+              <Sparkles className="h-4 w-4 text-[#B7A6FF]" strokeWidth={1.6} />
+              {t.heroDemo}
+            </button>
+          </motion.div>
+        </motion.div>
+      </section>
+
+      {/* Main Bright Architectural Grid Canvas */}
+      <div className="landing-light-grid relative pb-20">
+        {/* Floating Browser Dashboard Mockup straddling Dark Hero -> Light Body */}
+        <div className="relative z-20 mx-auto -mt-28 max-w-5xl px-4 sm:-mt-36 sm:px-8">
+          <div className="relative">
+            {/* Left Floating KPI Card */}
+            <div className="hidden lg:block absolute -left-10 top-16 z-30 w-52 rounded-xl border border-[#E6E6EE] bg-white p-4 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-[#7C7B8E]">
+                <span>{locale === 'fr' ? 'Récupéré ce mois' : 'Recovered this month'}</span>
+                <span className="h-2 w-2 rounded-full bg-[#1F7A54]" />
+              </div>
+              <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#111018]">
+                25&nbsp;480,00&nbsp;€
+              </div>
+              <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-[#F2EEFF] px-2 py-0.5 text-[10px] font-semibold text-[#6E52F5]">
+                92&nbsp;% · Co-pilote actif
+              </div>
             </div>
 
-            {/* Visual Flow Demo */}
-            <motion.div variants={fadeUp} className="lg:col-span-5">
-              <div className="rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-5">
-                <div className="mb-3 flex items-center justify-between text-xs font-semibold text-[#526071]">
-                  <span>{t.demoTitle}</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2.5 py-0.5 text-[#1F5E42]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
-                    {locale === 'fr' ? 'Co-pilote' : 'Co-pilot'}
-                  </span>
+            {/* Right Floating Chart Micro-Card */}
+            <div className="hidden lg:block absolute -right-10 top-10 z-30 w-56 rounded-xl border border-[#E6E6EE] bg-white p-4 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-[#111018]">
+                <span>{locale === 'fr' ? 'Encaissements' : 'Collections'}</span>
+                <span className="rounded-md bg-[#F2EEFF] px-1.5 py-0.5 text-[10px] font-semibold text-[#6E52F5]">
+                  2026
+                </span>
+              </div>
+              <div className="mt-3 flex h-20 items-end gap-2">
+                {[38, 92, 54, 68, 44, 76].map((pct, idx) => (
+                  <div key={idx} className="flex-1 flex flex-col items-center gap-1">
+                    <div
+                      className="w-full rounded-t-[4px]"
+                      style={{
+                        height: `${pct}%`,
+                        background:
+                          idx === 1
+                            ? 'linear-gradient(180deg, #7C5CFF 0%, #5B3EE0 100%)'
+                            : '#EAE8F4',
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2.5 flex items-center justify-between text-[10px] text-[#7C7B8E]">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#6E52F5]" /> Payées
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" /> Relances
+                </span>
+              </div>
+            </div>
+
+            {/* Central Browser Frame */}
+            <div className="overflow-hidden rounded-2xl border border-[#E6E6EE] bg-white shadow-[0_28px_80px_rgba(17,16,24,0.14)]">
+              <div className="flex items-center justify-between border-b border-[#E6E6EE] bg-[#FAFAFC] px-4 py-2.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2EC]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2EC]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2EC]" />
                 </div>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3 rounded-[6px] border border-[#E4E2DC] bg-white p-3.5">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-[#EDF3F8] text-[#1E4D7B]">
-                      <FileUp className="h-5 w-5" strokeWidth={1.5} />
-                    </div>
+                <div className="rounded-md border border-[#E6E6EE] bg-white px-4 py-1 text-[11px] font-medium text-[#7C7B8E]">
+                  app.avelonnrecover.com/dashboard
+                </div>
+                <span className="text-[11px] font-semibold text-[#6E52F5]">Co-pilote ON</span>
+              </div>
+
+              <div className="grid md:grid-cols-[180px_1fr]">
+                {/* Mini Left Sidebar Preview */}
+                <div className="hidden border-r border-[#E6E6EE] bg-[#F8F8FB] p-3.5 md:block">
+                  <div className="mb-4 text-xs font-bold text-[#111018]">Atelier Horizon</div>
+                  <div className="space-y-1 text-[11px]">
+                    {[
+                      { label: 'Tableau de bord', active: true },
+                      { label: 'Importer PDF (IA)', active: false },
+                      { label: 'Devis & Factures', active: false },
+                      { label: 'Playbooks', active: false },
+                      { label: 'Boîtes mail', active: false },
+                    ].map((row) => (
+                      <div
+                        key={row.label}
+                        className={`rounded-md px-2.5 py-1.5 font-medium ${
+                          row.active
+                            ? 'bg-white font-semibold text-[#6E52F5] shadow-xs'
+                            : 'text-[#555466]'
+                        }`}
+                      >
+                        {row.label}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Mini Table Body */}
+                <div className="p-4 sm:p-6">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="text-sm font-semibold text-[#0B1320]">{t.demoStep1}</div>
-                      <div className="font-mono text-xs text-[#526071]">{t.demoStep1Sub}</div>
-                    </div>
-                  </div>
-                  <div className="relative overflow-hidden rounded-[6px] border border-[#1E4D7B]/40 border-l-2 border-l-[#1E4D7B] bg-white p-3.5">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-[#FDF6E9] text-[#8A5300]">
-                        <Sparkles className="h-5 w-5" strokeWidth={1.5} />
+                      <div className="text-sm font-bold text-[#111018]">
+                        {locale === 'fr' ? 'File d’actions Co-pilote' : 'Co-pilot Action Queue'}
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-[#0B1320]">{t.demoStep2}</div>
-                        <div className="text-xs text-[#526071]">{t.demoStep2Sub}</div>
+                      <div className="text-[11px] text-[#7C7B8E]">
+                        {locale === 'fr'
+                          ? 'Relances prêtes à valider · Réponse client = pause auto'
+                          : 'Follow-ups ready for review · Auto pause on reply'}
                       </div>
-                      <span className="font-mono text-xs font-semibold tabular-nums text-[#0B1320]">
-                        {formatMoney(245000, 'EUR', locale)}
-                      </span>
                     </div>
+                    <span className="rounded-md bg-[#6E52F5] px-3 py-1.5 text-[11px] font-semibold text-white">
+                      {locale === 'fr' ? 'Approuver (3)' : 'Approve (3)'}
+                    </span>
                   </div>
-                  <div className="flex items-center gap-3 rounded-[6px] border border-[#E4E2DC] bg-white p-3.5">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-[#ECF6F1] text-[#1F7A54]">
-                      <MailCheck className="h-5 w-5" strokeWidth={1.5} />
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-sm font-semibold text-[#0B1320]">{t.demoStep3}</div>
-                      <div className="text-xs text-[#526071]">{t.demoStep3Sub}</div>
-                    </div>
-                    <span className="rounded-[5px] bg-[#0B1320] px-3 py-1 text-xs font-semibold text-white">
-                      {locale === 'fr' ? 'Approuver' : 'Approve'}
+
+                  <div className="divide-y divide-[#EFEFF5] rounded-xl border border-[#E6E6EE] bg-white text-xs">
+                    {[
+                      {
+                        ref: 'FA-2026-042',
+                        client: 'Maison Claire',
+                        status: 'Jamais relancé',
+                        tone: 'bg-[#FDF6E9] text-[#8A5300]',
+                        amount: '4 800,00 €',
+                      },
+                      {
+                        ref: 'DV-2026-019',
+                        client: 'Studio Nord',
+                        status: 'À approuver',
+                        tone: 'bg-[#F2EEFF] text-[#6E52F5]',
+                        amount: '2 450,00 €',
+                      },
+                      {
+                        ref: 'FA-2026-038',
+                        client: 'BatiPlus SARL',
+                        status: 'Payée · Récupéré',
+                        tone: 'bg-[#ECF6F1] text-[#1F5E42]',
+                        amount: '6 120,00 €',
+                      },
+                      {
+                        ref: 'FA-2026-035',
+                        client: 'Krea Digital',
+                        status: 'Réponse reçue',
+                        tone: 'bg-[#FCEEEA] text-[#9B2C2C]',
+                        amount: '1 950,00 €',
+                      },
+                    ].map((row) => (
+                      <div
+                        key={row.ref}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-mono text-[11px] font-semibold text-[#111018]">
+                            {row.ref}
+                          </span>
+                          <span className="font-medium text-[#555466]">{row.client}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${row.tone}`}>
+                            {row.status}
+                          </span>
+                          <span className="w-24 text-right font-mono font-bold tabular-nums text-[#111018]">
+                            {row.amount}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Compatibility Strip */}
+        <section id="compatibility" className="mx-auto mt-16 max-w-5xl px-4 sm:px-8">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold tracking-tight text-[#111018] sm:text-3xl">
+              {t.compatTitle}
+            </h2>
+            <p className="mx-auto mt-2.5 max-w-2xl text-sm text-[#555466]">{t.compatSub}</p>
+          </div>
+
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <div className="rounded-xl border border-[#E6E6EE] bg-[#FAFAFC] p-5">
+              <div className="text-xs font-bold uppercase tracking-wide text-[#1F5E42]">
+                {t.compatActiveTitle}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {[
+                  locale === 'fr' ? 'Import PDF IA Vision' : 'AI Vision PDF Import',
+                  locale === 'fr' ? 'Transfert email BCC' : 'BCC Email Forwarding',
+                  'Import CSV',
+                  'Freebe (PDF / CSV)',
+                  'Indy (PDF / CSV)',
+                ].map((item) => (
+                  <span
+                    key={item}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E6EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#111018]"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#1F7A54]" strokeWidth={1.6} />
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#E6E6EE] bg-[#FAFAFC] p-5">
+              <div className="text-xs font-bold uppercase tracking-wide text-[#8A5300]">
+                {t.compatSoonTitle}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {['Tiime', 'Pennylane', 'QuickBooks', 'Stripe (facturation)'].map((tool) => (
+                  <span
+                    key={tool}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E6EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#111018]"
+                  >
+                    <Clock className="h-3.5 w-3.5 text-[#D97706]" strokeWidth={1.6} />
+                    {tool}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-[#555466]">
+                {locale === 'fr'
+                  ? 'Connecteur API direct en préparation. En attendant, utilisez l’import PDF IA, le transfert BCC ou le CSV.'
+                  : 'Direct API connector in preparation. Meanwhile, use AI PDF import, BCC forwarding, or CSV.'}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Feature Showcases (Dribbble Reference Sections 1, 2, 3, 4) */}
+        <section id="features" className="mx-auto mt-16 max-w-5xl space-y-6 px-4 sm:px-8">
+          {/* Showcase 1: Create Invoices in Seconds */}
+          <div className="rounded-2xl border border-[#E6E6EE] bg-white p-6 shadow-xs sm:p-8">
+            <div className="grid items-center gap-8 rounded-xl bg-[#F6F6FA] p-6 md:grid-cols-2">
+              <div>
+                <h3 className="text-2xl font-bold tracking-tight text-[#111018] sm:text-3xl">
+                  {locale === 'fr'
+                    ? 'Créez vos devis & factures en secondes'
+                    : 'Create quotes & invoices in seconds'}
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-[#555466]">
+                  {locale === 'fr'
+                    ? 'Numérotation séquentielle sans trou (DV, FA, AV), TVA ventilée, conversion devis → facture en 1 clic et QR code virement SEPA gratuit.'
+                    : 'Sequential gapless numbering, VAT breakdown, 1-click quote conversion, and built-in SEPA transfer QR code.'}
+                </p>
+                <Link
+                  href="/signup"
+                  className="mt-5 inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#7E63FF] to-[#6142F4] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:brightness-110"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  {locale === 'fr' ? 'Créer un document' : 'Create invoice'}
+                </Link>
+              </div>
+
+              <div className="rounded-xl border border-[#E6E6EE] bg-white p-4 shadow-sm">
+                <div className="flex items-start justify-between border-b border-[#EFEFF5] pb-3">
+                  <div>
+                    <div className="text-xs font-bold text-[#111018]">Atelier Horizon SAS</div>
+                    <div className="text-[10px] text-[#7C7B8E]">SIRET 892 451 320 · Paris</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xs font-extrabold text-[#6E52F5]">FACTURE</div>
+                    <div className="font-mono text-[11px] font-semibold text-[#111018]">FA-2026-001</div>
+                  </div>
+                </div>
+                <div className="mt-3 space-y-2 text-[11px]">
+                  <div className="flex justify-between rounded-md bg-[#F8F8FB] px-2.5 py-1.5 font-medium text-[#111018]">
+                    <span>Refonte identité &amp; UX</span>
+                    <span className="font-mono font-bold tabular-nums">3&nbsp;200,00&nbsp;€</span>
+                  </div>
+                  <div className="flex justify-between px-2.5 text-[#555466]">
+                    <span>TVA (20&nbsp;%)</span>
+                    <span className="font-mono tabular-nums">640,00&nbsp;€</span>
+                  </div>
+                  <div className="flex justify-between border-t border-[#EFEFF5] px-2.5 pt-2 font-bold text-[#111018]">
+                    <span>Total TTC</span>
+                    <span className="font-mono tabular-nums text-[#6E52F5]">3&nbsp;840,00&nbsp;€</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 grid gap-3 text-xs text-[#555466] sm:grid-cols-3">
+              {[
+                locale === 'fr' ? 'Devis, Factures & Avoirs conformes FR' : 'Quotes, Invoices & Credit notes',
+                locale === 'fr' ? 'QR SEPA EPC direct vers votre IBAN' : 'Direct EPC SEPA QR to your IBAN',
+                locale === 'fr' ? 'Suivi automatique dans Recover' : 'Automatic follow-up tracking',
+              ].map((bullet) => (
+                <div key={bullet} className="flex items-center gap-2">
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#F2EEFF] text-[#6E52F5]">
+                    <Check className="h-2.5 w-2.5" strokeWidth={2.5} />
+                  </span>
+                  <span>{bullet}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Showcase 2: Two-column split (Brand Color Customizer + Real-time Tracking) */}
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Left: Customizable Colors */}
+            <div className="flex flex-col justify-between rounded-2xl border border-[#E6E6EE] bg-white p-6 shadow-xs">
+              <div>
+                <h3 className="text-xl font-bold tracking-tight text-[#111018] sm:text-2xl">
+                  {locale === 'fr'
+                    ? 'Personnalisez aux couleurs de votre entreprise'
+                    : 'Customize to match your brand'}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-[#555466] sm:text-sm">
+                  {locale === 'fr'
+                    ? 'Adaptez votre cockpit et vos factures PDF à votre charte graphique en 1 clic depuis Paramètres.'
+                    : 'Match your workspace UI and PDF invoices to your brand colors directly in Settings.'}
+                </p>
+              </div>
+
+              <div className="relative mt-6 rounded-xl bg-[#F6F6FA] p-4">
+                <div className="rounded-xl border border-[#E6E6EE] bg-white p-3.5 shadow-xs">
+                  <div className="flex items-center justify-between border-b border-[#EFEFF5] pb-2">
+                    <span className="text-xs font-bold text-[#111018]">Votre Entreprise</span>
+                    <span
+                      className="rounded px-2 py-0.5 text-[10px] font-bold text-white"
+                      style={{ backgroundColor: previewAccent }}
+                    >
+                      FACTURE
+                    </span>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between text-[11px]">
+                    <span className="text-[#555466]">Accompagnement Q4</span>
+                    <span className="font-mono font-bold tabular-nums" style={{ color: previewAccent }}>
+                      1&nbsp;950,00&nbsp;€
+                    </span>
+                  </div>
+                </div>
+
+                {/* Floating interactive palette card */}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6E6EE] bg-white px-3.5 py-2.5 shadow-sm">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#555466]">
+                    <Palette className="h-3.5 w-3.5" style={{ color: previewAccent }} />
+                    {locale === 'fr' ? 'Tester une couleur' : 'Try a color'}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {swatchColors.map((hex) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        aria-label={`Couleur ${hex}`}
+                        onClick={() => setPreviewAccent(hex)}
+                        className={`h-5 w-5 rounded-full border-2 transition-transform ${
+                          previewAccent === hex ? 'scale-110 border-[#111018]' : 'border-white'
+                        }`}
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                    <span className="ml-1 font-mono text-[10px] font-semibold text-[#7C7B8E]">
+                      {previewAccent}
                     </span>
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </div>
+
+            {/* Right: Real-time Invoice & Follow-up Tracking */}
+            <div className="flex flex-col justify-between rounded-2xl border border-[#E6E6EE] bg-white p-6 shadow-xs">
+              <div>
+                <h3 className="text-xl font-bold tracking-tight text-[#111018] sm:text-2xl">
+                  {locale === 'fr'
+                    ? 'Suivi des statuts & relances en temps réel'
+                    : 'Real-time invoice & follow-up tracking'}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-[#555466] sm:text-sm">
+                  {locale === 'fr'
+                    ? 'Sachez exactement ce qui n’a jamais été relancé, ce qui est approuvé et quand un client vous répond.'
+                    : 'Know instantly which invoices have never been chased, what is queued, and when a client replies.'}
+                </p>
+              </div>
+
+              <div className="mt-6 space-y-2.5 rounded-xl bg-[#F6F6FA] p-4">
+                {[
+                  {
+                    icon: FileText,
+                    title: 'Facture émise · FA-2026-042',
+                    sub: 'Jamais relancé · 1re action prête',
+                    date: 'Aujourd’hui',
+                    tint: 'bg-[#FDF6E9] text-[#D97706]',
+                  },
+                  {
+                    icon: Send,
+                    title: 'Relance Co-pilote envoyée',
+                    sub: 'Depuis compta@entreprise.fr (1/5)',
+                    date: 'J+3',
+                    tint: 'bg-[#F2EEFF] text-[#6E52F5]',
+                  },
+                  {
+                    icon: Eye,
+                    title: 'Réponse détectée — Pause auto',
+                    sub: 'Virement annoncé · dossier bloqué pour vérif.',
+                    date: 'J+5',
+                    tint: 'bg-[#ECF6F1] text-[#1F7A54]',
+                  },
+                ].map((ev) => {
+                  const Icon = ev.icon;
+                  return (
+                    <div
+                      key={ev.title}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#E6E6EE] bg-white px-3.5 py-2.5 shadow-2xs"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${ev.tint}`}>
+                          <Icon className="h-4 w-4" strokeWidth={1.6} />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-bold text-[#111018]">{ev.title}</div>
+                          <div className="truncate text-[11px] text-[#7C7B8E]">{ev.sub}</div>
+                        </div>
+                      </div>
+                      <span className="shrink-0 font-mono text-[10px] font-semibold text-[#7C7B8E]">
+                        {ev.date}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        </motion.section>
 
-        {/* Interactive Calculator */}
-        <section id="calculator" className="border-t border-[#E4E2DC] bg-[#F7F6F2] px-6 py-12 sm:px-10">
-          <div className="mx-auto max-w-4xl">
-            <h2 className="text-2xl font-bold text-[#0B1320] sm:text-3xl">{t.calcTitle}</h2>
-            <p className="mt-2 text-sm text-[#526071]">{t.calcSub}</p>
+          {/* Showcase 3 & 4: Analytics & Co-pilot Reminders */}
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="rounded-2xl border border-[#E6E6EE] bg-white p-6 shadow-xs">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#6E52F5]">
+                <BarChart3 className="h-4 w-4" />
+                {locale === 'fr' ? 'Pilotage trésorerie' : 'Cashflow analytics'}
+              </div>
+              <h3 className="mt-2 text-xl font-bold text-[#111018]">
+                {locale === 'fr'
+                  ? 'Priorisez ce qui rapporte du cash vite'
+                  : 'Prioritize high-impact cash recovery'}
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-[#555466] sm:text-sm">
+                {locale === 'fr'
+                  ? 'To-do list quotidienne priorisée par montant, retard et réponses clients — avec notes post-RDV résumées par l’IA.'
+                  : 'Daily prioritized To-do queue sorted by amount, overdue age, and AI-summarized meeting notes.'}
+              </p>
+            </div>
 
-            <div className="mt-8 grid gap-6 rounded-[6px] border border-[#E4E2DC] bg-white p-6 sm:grid-cols-2 sm:p-8">
-              <div className="space-y-5">
+            <div className="rounded-2xl border border-[#E6E6EE] bg-white p-6 shadow-xs">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#6E52F5]">
+                <BellRing className="h-4 w-4" />
+                {locale === 'fr' ? 'Relances Co-pilote & Manuel' : 'Co-pilot & Manual follow-ups'}
+              </div>
+              <h3 className="mt-2 text-xl font-bold text-[#111018]">
+                {locale === 'fr'
+                  ? 'Envoyez depuis votre vraie boîte mail pro'
+                  : 'Send from your own company mailbox'}
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-[#555466] sm:text-sm">
+                {locale === 'fr'
+                  ? 'Gmail, Microsoft 365, SMTP OVH/IONOS ou envoi manuel assisté : vos relances restent humaines et en mode texte sobre.'
+                  : 'Gmail, Microsoft 365, custom SMTP or assisted manual sending with human plain-text templates.'}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Interactive ROI Calculator */}
+        <section id="calculator" className="mx-auto mt-16 max-w-5xl px-4 sm:px-8">
+          <div className="rounded-2xl border border-[#E6E6EE] bg-white p-6 shadow-xs sm:p-10">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#F2EEFF] px-2.5 py-1 text-xs font-semibold text-[#6E52F5]">
+                <Calculator className="h-3.5 w-3.5" strokeWidth={1.6} />
+                {t.navCalculator}
+              </span>
+              <h2 className="mt-3 text-2xl font-bold tracking-tight text-[#111018] sm:text-3xl">
+                {t.calcTitle}
+              </h2>
+              <p className="mt-2 text-sm text-[#555466]">{t.calcSub}</p>
+            </div>
+
+            <div className="mt-8 grid gap-6 lg:grid-cols-12">
+              <div className="grid gap-4 rounded-xl border border-[#E6E6EE] bg-[#FAFAFC] p-5 sm:grid-cols-2 lg:col-span-7">
                 <div>
-                  <div className="flex justify-between text-xs font-semibold text-[#526071]">
+                  <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#555466]">
                     <span>{t.overdueLabel}</span>
-                    <span className="font-mono tabular-nums text-[#0B1320]">{overdueCount}</span>
-                  </div>
+                    <span className="font-mono font-bold tabular-nums text-[#111018]">
+                      {overdueCount}
+                    </span>
+                  </label>
                   <input
                     type="range"
                     min={0}
                     max={30}
                     value={overdueCount}
                     onChange={(e) => setOverdueCount(Number(e.target.value))}
-                    className="mt-2 w-full accent-[#1E4D7B]"
+                    className="w-full accent-[#6E52F5]"
                   />
                 </div>
                 <div>
-                  <div className="flex justify-between text-xs font-semibold text-[#526071]">
-                    <span>{t.avgInvLabel}</span>
-                    <span className="font-mono tabular-nums text-[#0B1320]">
-                      {formatMoney(avgInvoiceEur * 100, 'EUR', locale)}
-                    </span>
-                  </div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#555466]">
+                    {t.avgInvLabel}
+                  </label>
                   <input
-                    type="range"
-                    min={200}
-                    max={10000}
+                    type="number"
+                    min={100}
                     step={50}
                     value={avgInvoiceEur}
-                    onChange={(e) => setAvgInvoiceEur(Number(e.target.value))}
-                    className="mt-2 w-full accent-[#1E4D7B]"
+                    onChange={(e) => setAvgInvoiceEur(Math.max(0, Number(e.target.value)))}
+                    className="w-full rounded-lg border border-[#E6E6EE] bg-white px-3 py-2 font-mono text-sm font-semibold tabular-nums text-[#111018] outline-none focus:border-[#6E52F5]"
                   />
                 </div>
                 <div>
-                  <div className="flex justify-between text-xs font-semibold text-[#526071]">
+                  <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#555466]">
                     <span>{t.quotesLabel}</span>
-                    <span className="font-mono tabular-nums text-[#0B1320]">{dormantQuotes}</span>
-                  </div>
+                    <span className="font-mono font-bold tabular-nums text-[#111018]">
+                      {dormantQuotes}
+                    </span>
+                  </label>
                   <input
                     type="range"
                     min={0}
-                    max={30}
+                    max={40}
                     value={dormantQuotes}
                     onChange={(e) => setDormantQuotes(Number(e.target.value))}
-                    className="mt-2 w-full accent-[#1E4D7B]"
+                    className="w-full accent-[#6E52F5]"
                   />
                 </div>
                 <div>
-                  <div className="flex justify-between text-xs font-semibold text-[#526071]">
-                    <span>{t.avgQuoteLabel}</span>
-                    <span className="font-mono tabular-nums text-[#0B1320]">
-                      {formatMoney(avgQuoteEur * 100, 'EUR', locale)}
-                    </span>
-                  </div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#555466]">
+                    {t.avgQuoteLabel}
+                  </label>
                   <input
-                    type="range"
-                    min={300}
-                    max={15000}
-                    step={100}
+                    type="number"
+                    min={100}
+                    step={50}
                     value={avgQuoteEur}
-                    onChange={(e) => setAvgQuoteEur(Number(e.target.value))}
-                    className="mt-2 w-full accent-[#1E4D7B]"
+                    onChange={(e) => setAvgQuoteEur(Math.max(0, Number(e.target.value)))}
+                    className="w-full rounded-lg border border-[#E6E6EE] bg-white px-3 py-2 font-mono text-sm font-semibold tabular-nums text-[#111018] outline-none focus:border-[#6E52F5]"
                   />
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between gap-4 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-5">
-                <div className="rounded-[6px] border border-[#E4E2DC] bg-white p-4">
-                  <div className="text-xs font-medium text-[#526071]">{t.kpiImmobilized}</div>
-                  <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#9B2C2C]">
+              <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E6E6EE] bg-[#FAFAFC] p-5 lg:col-span-5">
+                <div className="rounded-lg border border-[#E6E6EE] bg-white p-4">
+                  <div className="text-xs font-medium text-[#555466]">{t.kpiImmobilized}</div>
+                  <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#111018]">
                     {formatMoney(overdueTotalCents + quotesTotalCents, 'EUR', locale)}
                   </div>
                 </div>
-                <div className="rounded-[6px] border border-[#E4E2DC] border-l-2 border-l-[#1E4D7B] bg-[#EDF3F8] p-4">
-                  <div className="text-xs font-semibold text-[#1E4D7B]">{t.kpiRecoverable}</div>
-                  <div className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#0B1320]">
+                <div className="rounded-lg border border-[#6E52F5]/35 bg-[#F2EEFF]/70 p-4">
+                  <div className="text-xs font-semibold text-[#6E52F5]">{t.kpiRecoverable}</div>
+                  <div className="mt-1 font-mono text-3xl font-bold tabular-nums text-[#111018]">
                     {formatMoney(recoverableCents, 'EUR', locale)}
                   </div>
                 </div>
-                <div className="flex items-center justify-between rounded-[6px] border border-[#E4E2DC] bg-white px-4 py-3 text-xs">
-                  <span className="font-medium text-[#526071]">{t.kpiRate}</span>
+                <div className="flex items-center justify-between rounded-lg border border-[#E6E6EE] bg-white px-4 py-3 text-xs">
+                  <span className="font-medium text-[#555466]">{t.kpiRate}</span>
                   <span className="font-mono text-sm font-bold tabular-nums text-[#1F5E42]">
                     {formatPercent(recoveryRate, locale)}
                   </span>
@@ -463,72 +890,19 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
           </div>
         </section>
 
-        {/* Compatibility: Clear distinction between Active Now vs Coming Soon */}
-        <section id="compatibility" className="border-t border-[#E4E2DC] px-6 py-12 sm:px-10">
-          <div className="mx-auto max-w-4xl text-center">
-            <h2 className="text-2xl font-bold text-[#0B1320]">{t.compatTitle}</h2>
-            <p className="mx-auto mt-2 max-w-2xl text-sm text-[#526071]">{t.compatSub}</p>
-
-            <div className="mt-8 grid gap-5 text-left md:grid-cols-2">
-              <div className="rounded-[6px] border border-[#E4E2DC] border-l-2 border-l-[#1F7A54] bg-[#ECF6F1]/50 p-5">
-                <div className="text-xs font-bold uppercase tracking-wide text-[#1F5E42]">
-                  {t.compatActiveTitle}
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {[
-                    locale === 'fr' ? 'Import PDF IA Vision' : 'AI Vision PDF Import',
-                    locale === 'fr' ? 'Transfert email BCC' : 'BCC Email Forwarding',
-                    'Import CSV',
-                    'Freebe (PDF / CSV)',
-                    'Indy (PDF / CSV)',
-                  ].map((item) => (
-                    <span
-                      key={item}
-                      className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#E4E2DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B1320]"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#1F7A54]" strokeWidth={1.5} />
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-[6px] border border-[#E4E2DC] border-l-2 border-l-[#D97706] bg-[#FDF6E9]/60 p-5">
-                <div className="text-xs font-bold uppercase tracking-wide text-[#8A5300]">
-                  {t.compatSoonTitle}
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {['Tiime', 'Pennylane', 'QuickBooks', 'Stripe (facturation)'].map((tool) => (
-                    <span
-                      key={tool}
-                      className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#E4E2DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B1320]"
-                    >
-                      <Clock className="h-3.5 w-3.5 text-[#D97706]" strokeWidth={1.5} />
-                      {tool}
-                    </span>
-                  ))}
-                </div>
-                <p className="mt-3 text-xs text-[#526071]">
-                  {locale === 'fr'
-                    ? 'Connecteur API direct en préparation. En attendant, utilisez l’import PDF IA, le transfert BCC ou le CSV.'
-                    : 'Direct API connector in preparation. Meanwhile, use AI PDF import, BCC forwarding, or CSV.'}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Pricing */}
-        <section id="pricing" className="border-t border-[#E4E2DC] bg-[#F7F6F2] px-6 py-12 sm:px-10">
+        {/* Pricing Section */}
+        <section id="pricing" className="mx-auto mt-16 max-w-5xl px-4 sm:px-8">
           <div className="text-center">
-            <h2 className="text-2xl font-bold text-[#0B1320] sm:text-3xl">{t.pricingTitle}</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-[#111018] sm:text-3xl">
+              {t.pricingTitle}
+            </h2>
             {annualEnabled && (
-              <div className="mt-5 inline-flex items-center gap-1 rounded-[6px] border border-[#E4E2DC] bg-white p-1">
+              <div className="mt-5 inline-flex items-center gap-1 rounded-lg border border-[#E6E6EE] bg-[#F6F6FA] p-1">
                 <button
                   type="button"
                   onClick={() => setInterval('month')}
-                  className={`rounded-[5px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    activeInterval === 'month' ? 'bg-[#0B1320] text-white' : 'text-[#526071]'
+                  className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
+                    activeInterval === 'month' ? 'bg-[#111018] text-white' : 'text-[#555466]'
                   }`}
                 >
                   {locale === 'fr' ? 'Mensuel' : 'Monthly'}
@@ -536,12 +910,12 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 <button
                   type="button"
                   onClick={() => setInterval('year')}
-                  className={`inline-flex items-center gap-1.5 rounded-[5px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    activeInterval === 'year' ? 'bg-[#0B1320] text-white' : 'text-[#526071]'
+                  className={`inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-xs font-semibold transition-colors ${
+                    activeInterval === 'year' ? 'bg-[#111018] text-white' : 'text-[#555466]'
                   }`}
                 >
                   {locale === 'fr' ? 'Annuel' : 'Annual'}
-                  <span className="rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-[11px] font-bold text-[#1F5E42]">
+                  <span className="rounded bg-[#ECF6F1] px-2 py-0.5 text-[11px] font-bold text-[#1F5E42]">
                     -20&nbsp;%
                   </span>
                 </button>
@@ -553,34 +927,34 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             {t.plans.map((plan) => (
               <div
                 key={plan.name}
-                className={`flex flex-col justify-between rounded-[6px] border bg-white p-6 ${
+                className={`flex flex-col justify-between rounded-2xl border bg-white p-6 ${
                   plan.highlight
-                    ? 'border-[#1E4D7B] border-l-2'
-                    : 'border-[#E4E2DC]'
+                    ? 'border-[#6E52F5] ring-1 ring-[#6E52F5]/20 shadow-[0_14px_40px_rgba(110,82,245,0.1)]'
+                    : 'border-[#E6E6EE]'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-bold text-[#0B1320]">{plan.name}</h3>
+                    <h3 className="text-lg font-bold text-[#111018]">{plan.name}</h3>
                     {plan.highlight && (
-                      <span className="rounded-[5px] bg-[#EDF3F8] px-2.5 py-0.5 text-xs font-semibold text-[#1E4D7B]">
+                      <span className="rounded-full bg-[#F2EEFF] px-2.5 py-0.5 text-xs font-semibold text-[#6E52F5]">
                         {locale === 'fr' ? 'Populaire' : 'Popular'}
                       </span>
                     )}
                   </div>
                   <div className="mt-4 flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-mono text-3xl font-bold tabular-nums text-[#0B1320]">
+                    <span className="font-mono text-3xl font-bold tabular-nums text-[#111018]">
                       {plan.price}
                     </span>
-                    <span className="whitespace-nowrap text-xs font-medium text-[#526071]">
+                    <span className="whitespace-nowrap text-xs font-medium text-[#555466]">
                       {plan.period}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm text-[#526071]">{plan.desc}</p>
+                  <p className="mt-2 text-sm text-[#555466]">{plan.desc}</p>
                   <ul className="mt-5 space-y-2.5">
                     {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2 text-xs font-medium text-[#0B1320]">
-                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F7A54]" strokeWidth={1.5} />
+                      <li key={feat} className="flex items-start gap-2 text-xs font-medium text-[#111018]">
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6E52F5]" strokeWidth={1.7} />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -589,51 +963,192 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 <div className="mt-6 space-y-1.5">
                   <Link
                     href={plan.tier === 'TRIAL' ? '/signup' : `/checkout?plan=${plan.tier}&interval=${activeInterval}`}
-                    className={`flex items-center justify-center gap-2 rounded-[6px] px-5 py-2.5 text-sm font-semibold transition-colors ${
+                    className={`flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-all ${
                       plan.highlight
-                        ? 'bg-[#0B1320] text-white hover:opacity-90'
-                        : 'border border-[#E4E2DC] bg-[#F7F6F2] text-[#0B1320] hover:bg-[#F1F0EC]'
+                        ? 'bg-gradient-to-b from-[#7E63FF] to-[#6142F4] text-white shadow-xs hover:brightness-110'
+                        : 'border border-[#E6E6EE] bg-[#FAFAFC] text-[#111018] hover:bg-[#F2F2F7]'
                     }`}
                   >
                     {plan.cta}
                     <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                   </Link>
-                  <p className="text-center text-[11px] text-[#526071]">{plan.subNote}</p>
+                  <p className="text-center text-[11px] text-[#7C7B8E]">{plan.subNote}</p>
                 </div>
               </div>
             ))}
           </div>
 
-          <p className="mt-5 text-center text-xs text-[#526071]">{t.sepaNote}</p>
+          <p className="mt-5 text-center text-xs text-[#555466]">{t.sepaNote}</p>
         </section>
 
-        {/* Footer */}
-        <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E4E2DC] px-6 py-6 text-xs text-[#526071] sm:px-10">
-          <div className="flex items-center gap-2">
-            <BrandMark size={20} />
-            <ShieldCheck className="h-4 w-4 text-[#1F7A54]" strokeWidth={1.5} />
-            <span>{t.footerNote}</span>
+        {/* Bottom Overlapping CTA Card (bridging Light body into Dark Obsidian Footer) */}
+        <div className="relative z-20 mx-auto mt-20 -mb-44 max-w-5xl px-4 sm:px-8">
+          <div className="overflow-hidden rounded-2xl border border-[#E6E6EE] bg-white shadow-[0_24px_70px_rgba(17,16,24,0.14)]">
+            <div className="grid items-center md:grid-cols-[0.85fr_1.15fr]">
+              {/* Abstract luminous violet wave graphic matching Screenshot 4 */}
+              <div className="relative flex h-44 items-center justify-center overflow-hidden bg-[#FAFAFD] md:h-full">
+                <svg
+                  viewBox="0 0 360 240"
+                  className="h-full w-full"
+                  aria-hidden="true"
+                  preserveAspectRatio="xMidYMid slice"
+                >
+                  <defs>
+                    <linearGradient id="avelonnWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#6E52F5" stopOpacity="0.48" />
+                      <stop offset="55%" stopColor="#9B87FF" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M-20,20 C70,40 130,115 245,95 C190,155 100,190 -20,235 Z"
+                    fill="url(#avelonnWaveGrad)"
+                  />
+                  {[0, 1, 2, 3, 4, 5, 6].map((idx) => (
+                    <path
+                      key={idx}
+                      d={`M-30,${30 + idx * 14} C80,${55 + idx * 12} 145,${135 - idx * 8} 270,${
+                        105 + idx * 6
+                      }`}
+                      fill="none"
+                      stroke="#6E52F5"
+                      strokeOpacity={0.18 + idx * 0.04}
+                      strokeWidth="1.2"
+                    />
+                  ))}
+                </svg>
+              </div>
+
+              <div className="p-7 sm:p-10">
+                <h2 className="text-2xl font-bold tracking-tight text-[#111018] sm:text-3xl">
+                  {locale === 'fr'
+                    ? 'Démarrez avec Avelonn Recover'
+                    : 'Get Started with Avelonn Recover'}
+                </h2>
+                <p className="mt-2.5 max-w-md text-sm text-[#555466]">
+                  {locale === 'fr'
+                    ? 'Testez l’import PDF IA Vision, la personnalisation aux couleurs de votre entreprise et le suivi Co-pilote en quelques minutes.'
+                    : 'Try AI Vision PDF import, brand color customization, and Co-pilot reminders in minutes.'}
+                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/signup"
+                    className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#7E63FF] to-[#6142F4] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:brightness-110"
+                  >
+                    {t.ctaStart}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setDemoModalOpen(true)}
+                    className="rounded-lg border border-[#E6E6EE] bg-white px-4 py-2.5 text-sm font-semibold text-[#111018] transition-colors hover:bg-[#F8F8FB]"
+                  >
+                    {t.heroDemo}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/mentions-legales" className="hover:text-[#0B1320] hover:underline">
-              Mentions légales
-            </Link>
-            <Link href="/cgu-cgv" className="hover:text-[#0B1320] hover:underline">
-              CGU / CGV
-            </Link>
-            <Link href="/confidentialite" className="hover:text-[#0B1320] hover:underline">
-              Confidentialité
-            </Link>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
-              {locale === 'fr' ? 'RGPD / RFC 8058' : 'GDPR / RFC 8058'}
-            </span>
-            <Link href="/login" className="font-semibold text-[#0B1320] hover:underline">
-              {t.login}
-            </Link>
-          </div>
-        </footer>
+        </div>
       </div>
+
+      {/* Deep Obsidian Multi-Column Footer */}
+      <footer className="landing-obsidian-grid relative pt-36 pb-12 text-white">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div className="grid gap-10 border-b border-white/10 pb-12 md:grid-cols-12">
+            <div className="space-y-4 md:col-span-5">
+              <div className="flex items-center gap-2.5">
+                <BrandLockup className="h-9 w-auto brightness-0 invert" />
+                <span className="rounded-md border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/80">
+                  Recover
+                </span>
+              </div>
+              <p className="max-w-sm text-xs leading-relaxed text-[#A8A6BC]">{t.footerTagline}</p>
+              <div className="flex items-center gap-2.5 pt-1">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#6E52F5]/20 text-[#B8A9FF]">
+                  <MailCheck className="h-4 w-4" />
+                </span>
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#6E52F5]/20 text-[#B8A9FF]">
+                  <ShieldCheck className="h-4 w-4" />
+                </span>
+                <span className="text-xs text-[#A8A6BC]">
+                  {locale === 'fr' ? 'RGPD / RFC 8058 · Hébergement sécurisé' : 'GDPR / RFC 8058'}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6 text-xs sm:grid-cols-3 md:col-span-7">
+              <div className="space-y-2.5">
+                <div className="font-semibold text-white">Produit</div>
+                <ul className="space-y-2 text-[#A8A6BC]">
+                  <li>
+                    <a href="#features" className="hover:text-white">
+                      Devis &amp; Factures
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#calculator" className="hover:text-white">
+                      Calculateur ROI
+                    </a>
+                  </li>
+                  <li>
+                    <Link href="/pricing" className="hover:text-white">
+                      Tarifs Solo &amp; Pro
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="font-semibold text-white">Accès</div>
+                <ul className="space-y-2 text-[#A8A6BC]">
+                  <li>
+                    <Link href="/signup" className="hover:text-white">
+                      Démarrer l’essai gratuit
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/demo" className="hover:text-white">
+                      Tester la démo
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/login" className="hover:text-white">
+                      {t.login}
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="font-semibold text-white">Légal</div>
+                <ul className="space-y-2 text-[#A8A6BC]">
+                  <li>
+                    <Link href="/mentions-legales" className="hover:text-white">
+                      Mentions légales
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/cgu-cgv" className="hover:text-white">
+                      CGU / CGV
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/confidentialite" className="hover:text-white">
+                      Confidentialité
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-[11px] text-[#7C7B8E]">
+            <span>© {new Date().getFullYear()} Avelonn Recover. Tous droits réservés.</span>
+            <span>Paiement SaaS sécurisé Stripe · Zéro commission sur vos factures</span>
+          </div>
+        </div>
+      </footer>
 
       <DemoLeadModal
         open={demoModalOpen}

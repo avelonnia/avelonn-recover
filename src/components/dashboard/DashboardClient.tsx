@@ -157,8 +157,8 @@ function getDocumentStatusBadge(rec: DashboardReceivable, todayISO: string): {
   if (rec.status === 'STOPPED_MAX_ATTEMPTS') {
     return {
       label: 'Plafond atteint',
-      dotClass: 'bg-[#0B1320]',
-      className: 'bg-[#F2F4F7] text-[#0B1320]',
+      dotClass: 'bg-[var(--ink-primary)]',
+      className: 'bg-[#F2F4F7] text-[var(--ink-primary)]',
     };
   }
   if (rec.status === 'OVERDUE' || (rec.doc_type === 'INVOICE' && daysDelta > 0)) {
@@ -199,8 +199,8 @@ function getFollowupStatusBadge(
   if (rec.status === 'STOPPED_MAX_ATTEMPTS') {
     return {
       label: 'Escalade appel recommandée',
-      dotClass: 'bg-[#0B1320]',
-      className: 'bg-[#F2F4F7] text-[#0B1320]',
+      dotClass: 'bg-[var(--ink-primary)]',
+      className: 'bg-[#F2F4F7] text-[var(--ink-primary)]',
     };
   }
   if (rec.status === 'SNOOZED' && rec.snoozed_until) {
@@ -220,15 +220,15 @@ function getFollowupStatusBadge(
   if (hasDraft && sentCount === 0) {
     return {
       label: `Jamais relancé · 0/${maxAttempts} · À approuver`,
-      dotClass: 'bg-[#1E4D7B]',
-      className: 'bg-[#EDF3F8] text-[#1E4D7B]',
+      dotClass: 'bg-[var(--brand-accent)]',
+      className: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]',
     };
   }
   if (hasDraft) {
     return {
       label: `À approuver (${sentCount}/${maxAttempts})`,
-      dotClass: 'bg-[#1E4D7B]',
-      className: 'bg-[#EDF3F8] text-[#1E4D7B]',
+      dotClass: 'bg-[var(--brand-accent)]',
+      className: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]',
     };
   }
   if (sentCount === 0) {
@@ -240,8 +240,8 @@ function getFollowupStatusBadge(
   }
   return {
     label: `Relancé · ${sentCount}/${maxAttempts}`,
-    dotClass: 'bg-[#1E4D7B]',
-    className: 'bg-[#EDF3F8] text-[#1E4D7B]',
+    dotClass: 'bg-[var(--brand-accent)]',
+    className: 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]',
   };
 }
 
@@ -533,21 +533,21 @@ export function DashboardClient({
       id: 'APPROVE',
       title: 'À approuver aujourd’hui',
       subtitle: 'Prêtes au départ en 1 clic',
-      borderClass: 'border-l-2 border-l-[#1E4D7B]',
-      dotClass: 'bg-[#1E4D7B]',
+      borderClass: 'border-l-2 border-l-[var(--brand-accent)]',
+      dotClass: 'bg-[var(--brand-accent)]',
     },
     {
       id: 'ESCALATION',
       title: 'Escalade téléphonique',
       subtitle: 'Plafond d’emails atteint',
-      borderClass: 'border-l-2 border-l-[#0B1320]',
-      dotClass: 'bg-[#0B1320]',
+      borderClass: 'border-l-2 border-l-[var(--ink-primary)]',
+      dotClass: 'bg-[var(--ink-primary)]',
     },
     {
       id: 'WAITING',
       title: 'En attente / Suivi programmé',
       subtitle: 'Prochaine échéance ou en pause',
-      borderClass: 'border-l-2 border-l-[#E4E2DC]',
+      borderClass: 'border-l-2 border-l-[var(--border-hairline)]',
       dotClass: 'bg-[#64748B]',
     },
   ];
@@ -1129,7 +1129,7 @@ export function DashboardClient({
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-[#0B1320]">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
               Tableau de bord
             </h1>
             <HelpTip
@@ -1138,24 +1138,24 @@ export function DashboardClient({
               guideHref="/aide"
             />
           </div>
-          <p className="mt-1 text-sm text-[#526071]">
+          <p className="mt-1 text-sm text-[var(--ink-secondary)]">
             File d’actions priorisées
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-3 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] px-3.5 py-2">
+          <div className="flex items-center gap-3 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3.5 py-2">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-[#7B8794]">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
                 Aujourd’hui
               </div>
-              <div className="tabular-nums text-xs font-semibold text-[#0B1320]">
+              <div className="tabular-nums text-xs font-semibold text-[var(--ink-primary)]">
                 {handledTodayCount} / {dailyTotal} traitées
               </div>
             </div>
-            <div className="h-[2px] w-24 overflow-hidden bg-[#F1F0EC]">
+            <div className="h-[2px] w-24 overflow-hidden bg-[var(--bg-sidebar)]">
               <div
-                className="h-full bg-[#1E4D7B] transition-all duration-200 ease-out"
+                className="h-full bg-[var(--brand-accent)] transition-all duration-200 ease-out"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -1163,7 +1163,7 @@ export function DashboardClient({
 
           <Link
             href="/import"
-            className="inline-flex items-center gap-2 rounded-[5px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B]"
+            className="inline-flex items-center gap-2 rounded-[5px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
           >
             <FileUp className="h-4 w-4" strokeWidth={1.5} />
             Importer (PDF / CSV)
@@ -1172,7 +1172,7 @@ export function DashboardClient({
       </div>
 
       {/* Reassuring Reply Detection Banner */}
-      <div className="flex items-center gap-2.5 rounded-[6px] border border-[#E4E2DC] border-l-2 border-l-[#1F7A54] bg-[#ECF6F1] px-4 py-2.5 text-xs text-[#1F5E42]">
+      <div className="flex items-center gap-2.5 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[#1F7A54] bg-[#ECF6F1] px-4 py-2.5 text-xs text-[#1F5E42]">
         <ShieldCheck className="h-4 w-4 shrink-0 text-[#1F7A54]" strokeWidth={1.5} />
         <span>
           <strong>Protection anti-doublon :</strong> toute réponse client détectée place automatiquement le dossier en{' '}
@@ -1182,9 +1182,9 @@ export function DashboardClient({
 
       {/* 3 Primary KPI Cards */}
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
+        <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[#526071]">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-secondary)]">
               En retard
             </span>
             <SmartTooltip
@@ -1194,20 +1194,20 @@ export function DashboardClient({
               <button
                 type="button"
                 aria-label="Règle de calcul En retard"
-                className="text-[#7B8794] hover:text-[#1E4D7B]"
+                className="text-[var(--ink-muted)] hover:text-[var(--brand-accent)]"
               >
                 <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
               </button>
             </SmartTooltip>
           </div>
-          <div className="mt-2 tabular-nums text-3xl font-bold tracking-tight text-[#0B1320]">
+          <div className="mt-2 tabular-nums text-3xl font-bold tracking-tight text-[var(--ink-primary)]">
             <AnimatedCounter value={kpis.overdueInvoicesCents} format={(v) => formatMoney(v, currency, 'fr')} />
           </div>
         </div>
 
-        <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
+        <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[#526071]">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-secondary)]">
               Devis en jeu
             </span>
             <SmartTooltip
@@ -1217,18 +1217,18 @@ export function DashboardClient({
               <button
                 type="button"
                 aria-label="Règle de calcul Devis en jeu"
-                className="text-[#7B8794] hover:text-[#1E4D7B]"
+                className="text-[var(--ink-muted)] hover:text-[var(--brand-accent)]"
               >
                 <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
               </button>
             </SmartTooltip>
           </div>
-          <div className="mt-2 tabular-nums text-3xl font-bold tracking-tight text-[#0B1320]">
+          <div className="mt-2 tabular-nums text-3xl font-bold tracking-tight text-[var(--ink-primary)]">
             <AnimatedCounter value={kpis.quotesAndLeadsCents} format={(v) => formatMoney(v, currency, 'fr')} />
           </div>
         </div>
 
-        <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
+        <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-[#1F5E42]">
               Récupéré
@@ -1260,7 +1260,7 @@ export function DashboardClient({
           className={`flex items-center justify-between rounded-[6px] border px-4 py-3 text-left transition-colors ${
             focusFilter === 'UNREMINDED'
               ? 'border-[#D97706] bg-[#FDF6E9]'
-              : 'border-[#E4E2DC] bg-[#FFFFFF] hover:bg-[#F1F0EC]/60'
+              : 'border-[var(--border-hairline)] bg-[#FFFFFF] hover:bg-[var(--bg-sidebar)]/60'
           }`}
         >
           <div>
@@ -1268,7 +1268,7 @@ export function DashboardClient({
               <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
               Factures jamais relancées
             </div>
-            <div className="mt-1 tabular-nums text-base font-bold text-[#0B1320]">
+            <div className="mt-1 tabular-nums text-base font-bold text-[var(--ink-primary)]">
               {kpis.unremindedInvoicesCount} · {formatMoney(kpis.unremindedInvoicesCents, currency, 'fr')}
             </div>
           </div>
@@ -1283,7 +1283,7 @@ export function DashboardClient({
           className={`flex items-center justify-between rounded-[6px] border px-4 py-3 text-left transition-colors ${
             focusFilter === 'UNREMINDED'
               ? 'border-[#D97706] bg-[#FDF6E9]'
-              : 'border-[#E4E2DC] bg-[#FFFFFF] hover:bg-[#F1F0EC]/60'
+              : 'border-[var(--border-hairline)] bg-[#FFFFFF] hover:bg-[var(--bg-sidebar)]/60'
           }`}
         >
           <div>
@@ -1291,7 +1291,7 @@ export function DashboardClient({
               <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
               Devis jamais relancés
             </div>
-            <div className="mt-1 tabular-nums text-base font-bold text-[#0B1320]">
+            <div className="mt-1 tabular-nums text-base font-bold text-[var(--ink-primary)]">
               {kpis.unremindedQuotesCount} · {formatMoney(kpis.unremindedQuotesCents, currency, 'fr')}
             </div>
           </div>
@@ -1303,18 +1303,18 @@ export function DashboardClient({
         <button
           type="button"
           onClick={() => setFocusFilter('ALL')}
-          className="flex items-center justify-between rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] px-4 py-3 text-left transition-colors hover:bg-[#F1F0EC]/60"
+          className="flex items-center justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-4 py-3 text-left transition-colors hover:bg-[var(--bg-sidebar)]/60"
         >
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1E4D7B]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#1E4D7B]" />
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-accent)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-accent)]" />
               Relances sans réponse
             </div>
-            <div className="mt-1 tabular-nums text-base font-bold text-[#0B1320]">
+            <div className="mt-1 tabular-nums text-base font-bold text-[var(--ink-primary)]">
               {kpis.activeNoReplyCount} · {formatMoney(kpis.activeNoReplyCents, currency, 'fr')}
             </div>
           </div>
-          <span className="rounded-[5px] bg-[#EDF3F8] px-2 py-1 text-[11px] font-semibold text-[#1E4D7B]">
+          <span className="rounded-[5px] bg-[var(--brand-accent-soft)] px-2 py-1 text-[11px] font-semibold text-[var(--brand-accent)]">
             Suivi
           </span>
         </button>
@@ -1322,27 +1322,27 @@ export function DashboardClient({
 
       {/* Zero-State for completely blank real accounts */}
       {receivables.length === 0 && draftLogs.length === 0 ? (
-        <div className="rounded-[6px] border border-dashed border-[#E4E2DC] bg-[#FFFFFF] p-10 text-center">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] text-[#1E4D7B]">
+        <div className="rounded-[6px] border border-dashed border-[var(--border-hairline)] bg-[#FFFFFF] p-10 text-center">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--brand-accent)]">
             <FilePlus2 className="h-5 w-5" strokeWidth={1.5} />
           </div>
-          <h2 className="mt-3 text-base font-bold text-[#0B1320]">
+          <h2 className="mt-3 text-base font-bold text-[var(--ink-primary)]">
             Aucun dossier en cours
           </h2>
-          <p className="mx-auto mt-1 max-w-md text-xs text-[#526071]">
+          <p className="mx-auto mt-1 max-w-md text-xs text-[var(--ink-secondary)]">
             Déposez un PDF ou créez un document pour démarrer vos relances.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2.5">
             <Link
               href="/import"
-              className="inline-flex items-center gap-2 rounded-[5px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1E4D7B]"
+              className="inline-flex items-center gap-2 rounded-[5px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] hover:bg-[var(--brand-accent-hover)]"
             >
               <FileUp className="h-4 w-4" strokeWidth={1.5} />
               Importer un PDF
             </Link>
             <Link
               href="/quick-docs"
-              className="inline-flex items-center gap-2 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
+              className="inline-flex items-center gap-2 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
             >
               Créer un devis ou une facture
             </Link>
@@ -1351,7 +1351,7 @@ export function DashboardClient({
       ) : (
         <>
           {/* Filters & Sort Toolbar */}
-          <div className="space-y-3 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-4">
+          <div className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(
@@ -1370,24 +1370,24 @@ export function DashboardClient({
                     onClick={() => setFocusFilter(pill.id)}
                     className={`rounded-[5px] px-3 py-1.5 text-xs font-semibold transition-colors ${
                       focusFilter === pill.id
-                        ? 'bg-[#0B1320] text-[#FFFFFF]'
-                        : 'border border-[#E4E2DC] bg-[#F7F6F2] text-[#526071] hover:bg-[#F1F0EC] hover:text-[#0B1320]'
+                        ? 'bg-[var(--ink-primary)] text-[#FFFFFF]'
+                        : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]'
                     }`}
                   >
                     {pill.label}
                   </button>
                 ))}
               </div>
-              <span className="hidden items-center gap-1.5 text-[11px] text-[#7B8794] lg:inline-flex">
-                <kbd className="rounded-[3px] border border-[#E4E2DC] bg-[#F7F6F2] px-1 py-0.5 font-mono text-[10px]">
+              <span className="hidden items-center gap-1.5 text-[11px] text-[var(--ink-muted)] lg:inline-flex">
+                <kbd className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1 py-0.5 font-mono text-[10px]">
                   J/K
                 </kbd>
                 <span>naviguer</span>
-                <kbd className="rounded-[3px] border border-[#E4E2DC] bg-[#F7F6F2] px-1 py-0.5 font-mono text-[10px]">
+                <kbd className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1 py-0.5 font-mono text-[10px]">
                   Espace
                 </kbd>
                 <span>aperçu</span>
-                <kbd className="rounded-[3px] border border-[#E4E2DC] bg-[#F7F6F2] px-1 py-0.5 font-mono text-[10px]">
+                <kbd className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1 py-0.5 font-mono text-[10px]">
                   P
                 </kbd>
                 <span>payée</span>
@@ -1396,12 +1396,12 @@ export function DashboardClient({
 
             <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B8794]" strokeWidth={1.5} />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" strokeWidth={1.5} />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Rechercher par client, email ou n° (ex. FA-2026-048)…"
-                  className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] py-2 pl-9 pr-3 text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-[#FFFFFF]"
+                  className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-2 pl-9 pr-3 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[#FFFFFF]"
                 />
               </div>
 
@@ -1409,7 +1409,7 @@ export function DashboardClient({
                 value={playbookFilter}
                 onChange={(e) => setPlaybookFilter(e.target.value)}
                 aria-label="Filtrer par playbook"
-                className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs font-medium text-[#0B1320]"
+                className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium text-[var(--ink-primary)]"
               >
                 <option value="ALL">Tous les playbooks</option>
                 {playbooks.map((pb) => (
@@ -1420,12 +1420,12 @@ export function DashboardClient({
               </select>
 
               <div className="flex items-center gap-1.5">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-[#7B8794]" strokeWidth={1.5} />
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.5} />
                 <select
                   value={sortMode}
                   onChange={(e) => setSortMode(e.target.value as SortMode)}
                   aria-label="Trier les actions"
-                  className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs font-medium text-[#0B1320]"
+                  className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium text-[var(--ink-primary)]"
                 >
                   <option value="PRIORITY">Tri : Priorité</option>
                   <option value="AMOUNT_DESC">Tri : Montant décroissant</option>
@@ -1438,14 +1438,14 @@ export function DashboardClient({
 
           {/* Empty filtered state */}
           {filteredAndSorted.length === 0 ? (
-            <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-10 text-center">
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-[#ECF6F1] text-[#1F7A54]">
+            <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-10 text-center">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[#ECF6F1] text-[#1F7A54]">
                 <Check className="h-5 w-5" strokeWidth={1.5} />
               </div>
-              <h3 className="mt-3 text-base font-bold text-[#0B1320]">
+              <h3 className="mt-3 text-base font-bold text-[var(--ink-primary)]">
                 Tout est à jour pour aujourd’hui
               </h3>
-              <p className="mt-1 text-xs text-[#526071]">
+              <p className="mt-1 text-xs text-[var(--ink-secondary)]">
                 Aucune action pour ces filtres.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -1457,14 +1457,14 @@ export function DashboardClient({
                       setSearchQuery('');
                       setPlaybookFilter('ALL');
                     }}
-                    className="rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
+                    className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
                   >
                     Réinitialiser les filtres
                   </button>
                 ) : null}
                 <Link
                   href="/import"
-                  className="rounded-[5px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1E4D7B]"
+                  className="rounded-[5px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] hover:bg-[var(--brand-accent-hover)]"
                 >
                   Importer un document
                 </Link>
@@ -1486,40 +1486,40 @@ export function DashboardClient({
                 return (
                   <section
                     key={sec.id}
-                    className={`overflow-hidden rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] ${sec.borderClass}`}
+                    className={`overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] ${sec.borderClass}`}
                   >
                     <button
                       type="button"
                       onClick={() => toggleSection(sec.id)}
-                      className="flex w-full flex-wrap items-center justify-between gap-3 bg-[#F7F6F2] px-5 py-3 text-left transition-colors hover:bg-[#F1F0EC]"
+                      className="flex w-full flex-wrap items-center justify-between gap-3 bg-[var(--bg-canvas)] px-5 py-3 text-left transition-colors hover:bg-[var(--bg-sidebar)]"
                     >
                       <div className="flex items-center gap-2.5">
                         <span className={`h-1.5 w-1.5 rounded-full ${sec.dotClass}`} />
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-bold text-[#0B1320]">{sec.title}</span>
-                            <span className="rounded-[4px] border border-[#E4E2DC] bg-[#FFFFFF] px-1.5 py-0.5 tabular-nums text-[11px] font-semibold text-[#0B1320]">
+                            <span className="text-sm font-bold text-[var(--ink-primary)]">{sec.title}</span>
+                            <span className="rounded-[4px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-1.5 py-0.5 tabular-nums text-[11px] font-semibold text-[var(--ink-primary)]">
                               {items.length}
                             </span>
                           </div>
-                          <p className="text-xs text-[#526071]">{sec.subtitle}</p>
+                          <p className="text-xs text-[var(--ink-secondary)]">{sec.subtitle}</p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <span className="tabular-nums text-sm font-bold text-[#0B1320]">
+                        <span className="tabular-nums text-sm font-bold text-[var(--ink-primary)]">
                           {formatMoney(sectionTotalCents, currency, 'fr')}
                         </span>
                         {isCollapsed ? (
-                          <ChevronDown className="h-4 w-4 text-[#526071]" strokeWidth={1.5} />
+                          <ChevronDown className="h-4 w-4 text-[var(--ink-secondary)]" strokeWidth={1.5} />
                         ) : (
-                          <ChevronUp className="h-4 w-4 text-[#526071]" strokeWidth={1.5} />
+                          <ChevronUp className="h-4 w-4 text-[var(--ink-secondary)]" strokeWidth={1.5} />
                         )}
                       </div>
                     </button>
 
                     {!isCollapsed && (
-                      <div className="divide-y divide-[#E4E2DC]">
+                      <div className="divide-y divide-[var(--border-hairline)]">
                         {items.map((entry) => {
                           const rec = entry.receivable;
                           const draft = entry.draft;
@@ -1560,9 +1560,9 @@ export function DashboardClient({
                               key={entry.key}
                               className={`p-4 transition-colors sm:px-5 ${
                                 isChecked
-                                  ? 'bg-[#EDF3F8]/70'
+                                  ? 'bg-[var(--brand-accent-soft)]/70'
                                   : isFocusedRow
-                                  ? 'bg-[#EDF3F8]/40'
+                                  ? 'bg-[var(--brand-accent-soft)]/40'
                                   : 'bg-[#FFFFFF]'
                               }`}
                             >
@@ -1574,7 +1574,7 @@ export function DashboardClient({
                                     checked={isChecked}
                                     onChange={() => toggleSelectKey(entry.key)}
                                     aria-label={`Sélectionner ${rec.doc_number}`}
-                                    className="mt-1 h-4 w-4 rounded-[3px] border-[#E4E2DC] accent-[#1E4D7B]"
+                                    className="mt-1 h-4 w-4 rounded-[3px] border-[var(--border-hairline)] accent-[var(--brand-accent)]"
                                   />
 
                                   <div className="min-w-0 space-y-1.5">
@@ -1585,12 +1585,12 @@ export function DashboardClient({
                                           <button
                                             type="button"
                                             onClick={() => setFocusedKey(entry.key)}
-                                            className="inline-flex flex-wrap items-center gap-1.5 text-left hover:text-[#1E4D7B]"
+                                            className="inline-flex flex-wrap items-center gap-1.5 text-left hover:text-[var(--brand-accent)]"
                                           >
-                                            <span className="tabular-nums text-sm font-bold text-[#0B1320]">
+                                            <span className="tabular-nums text-sm font-bold text-[var(--ink-primary)]">
                                               {formatDocTypeLabel(rec.doc_type, 'fr')} {rec.doc_number}
                                             </span>
-                                            <span className="text-sm font-medium text-[#526071]">
+                                            <span className="text-sm font-medium text-[var(--ink-secondary)]">
                                               · {contactName}
                                             </span>
                                           </button>
@@ -1599,12 +1599,12 @@ export function DashboardClient({
                                         <div className="space-y-2 text-xs">
                                           <div className="flex items-start justify-between gap-2">
                                             <div>
-                                              <div className="font-bold text-[#0B1320]">{contactName}</div>
-                                              <div className="tabular-nums text-[11px] text-[#7B8794]">
+                                              <div className="font-bold text-[var(--ink-primary)]">{contactName}</div>
+                                              <div className="tabular-nums text-[11px] text-[var(--ink-muted)]">
                                                 {rec.doc_number} · Échéance {formatDateISO(rec.due_date, 'fr')}
                                               </div>
                                             </div>
-                                            <span className="tabular-nums font-bold text-[#0B1320]">
+                                            <span className="tabular-nums font-bold text-[var(--ink-primary)]">
                                               {formatMoney(rec.balance_due_cents, rec.currency, 'fr')}
                                             </span>
                                           </div>
@@ -1615,19 +1615,19 @@ export function DashboardClient({
                                               <span className={`h-1.5 w-1.5 rounded-full ${followupBadge.dotClass}`} />
                                               {followupBadge.label}
                                             </span>
-                                            <span className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-2 py-0.5 text-[11px] text-[#526071]">
+                                            <span className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] text-[var(--ink-secondary)]">
                                               {getToneLabel(rec.contact?.relation_tone)}
                                             </span>
                                           </div>
                                           {(rec.contact?.relationship_context || rec.context_note) && (
-                                            <p className="border-t border-[#E4E2DC] pt-2 text-[11px] leading-relaxed text-[#526071]">
+                                            <p className="border-t border-[var(--border-hairline)] pt-2 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
                                               {rec.contact?.relationship_context || rec.context_note}
                                             </p>
                                           )}
                                         </div>
                                       </HoverCard>
                                       {preferredName && (
-                                        <span className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-1.5 py-0.5 text-[11px] font-medium text-[#526071]">
+                                        <span className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
                                           {preferredName} · {getToneLabel(rec.contact?.relation_tone)}
                                         </span>
                                       )}
@@ -1648,14 +1648,14 @@ export function DashboardClient({
                                         {followupBadge.label}
                                       </span>
                                       {draft?.cycle_key && (
-                                        <span className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-2 py-0.5 text-[11px] font-medium text-[#526071]">
+                                        <span className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
                                           {formatCycleBadge(draft.cycle_key)}
                                         </span>
                                       )}
                                       {(rec.contact?.tags ?? []).map((t) => (
                                         <span
                                           key={t}
-                                          className="rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-2 py-0.5 text-[10px] font-medium text-[#7B8794]"
+                                          className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-muted)]"
                                         >
                                           {t}
                                         </span>
@@ -1663,7 +1663,7 @@ export function DashboardClient({
                                     </div>
 
                                     {/* Dates row */}
-                                    <div className="flex flex-wrap items-center gap-3 tabular-nums text-[11px] text-[#7B8794]">
+                                    <div className="flex flex-wrap items-center gap-3 tabular-nums text-[11px] text-[var(--ink-muted)]">
                                       <span>Échéance : {formatDateISO(rec.due_date, 'fr')}</span>
                                       {entry.lastSentAt && (
                                         <span>Dernière : {formatDateISO(entry.lastSentAt.slice(0, 10), 'fr')}</span>
@@ -1683,14 +1683,14 @@ export function DashboardClient({
                                     )}
 
                                     {(rec.contact?.relationship_context || rec.context_note) && (
-                                      <p className="text-xs text-[#526071]">
+                                      <p className="text-xs text-[var(--ink-secondary)]">
                                         {rec.contact?.relationship_context || rec.context_note}
                                       </p>
                                     )}
 
                                     {/* Expandable draft email preview */}
                                     {draft && (
-                                      <div className="mt-2 space-y-2.5 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-3">
+                                      <div className="mt-2 space-y-2.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
                                         <SendTransparencyBanner
                                           workspace={workspace}
                                           connections={emailConnections}
@@ -1703,19 +1703,19 @@ export function DashboardClient({
                                           compact
                                         />
                                         <div className="flex items-center justify-between gap-2">
-                                          <div className="text-xs font-semibold text-[#0B1320]">
+                                          <div className="text-xs font-semibold text-[var(--ink-primary)]">
                                             Objet : {draft.subject_rendered}
                                           </div>
                                           <button
                                             type="button"
                                             onClick={() => toggleExpandKey(entry.key)}
-                                            className="shrink-0 text-[11px] font-semibold text-[#1E4D7B] hover:underline"
+                                            className="shrink-0 text-[11px] font-semibold text-[var(--brand-accent)] hover:underline"
                                           >
                                             {isExpanded ? 'Réduire' : 'Voir le message'}
                                           </button>
                                         </div>
                                         <p
-                                          className={`whitespace-pre-line text-xs text-[#526071] ${
+                                          className={`whitespace-pre-line text-xs text-[var(--ink-secondary)] ${
                                             isExpanded ? '' : 'line-clamp-2'
                                           }`}
                                         >
@@ -1738,7 +1738,7 @@ export function DashboardClient({
 
                                 {/* Right: Amount + Action buttons */}
                                 <div className="flex flex-col items-start gap-2.5 lg:items-end">
-                                  <div className="tabular-nums text-lg font-bold text-[#0B1320]">
+                                  <div className="tabular-nums text-lg font-bold text-[var(--ink-primary)]">
                                     {formatMoney(rec.balance_due_cents, rec.currency, 'fr')}
                                   </div>
 
@@ -1764,7 +1764,7 @@ export function DashboardClient({
                                             type="button"
                                             disabled={batchBusy}
                                             onClick={() => void handleApproveDrafts([draft.id])}
-                                            className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B1320] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B] disabled:opacity-60"
+                                            className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
                                           >
                                             <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
                                             Approuver
@@ -1774,7 +1774,7 @@ export function DashboardClient({
                                           draftSenderInfo.connection.channel_type === 'PLATFORM') && (
                                           <Link
                                             href="/settings#boites-mail"
-                                            className="text-[11px] font-semibold text-[#1E4D7B] hover:underline"
+                                            className="text-[11px] font-semibold text-[var(--brand-accent)] hover:underline"
                                           >
                                             Lier boîte
                                           </Link>
@@ -1785,7 +1785,7 @@ export function DashboardClient({
                                         type="button"
                                         disabled={isBusy}
                                         onClick={() => void handlePrepareFirstDraft(rec)}
-                                        className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B1320] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B] disabled:opacity-60"
+                                        className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
                                       >
                                         {isBusy ? (
                                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1805,7 +1805,7 @@ export function DashboardClient({
                                             'Dossier vérifié et remis en suivi normal.'
                                           )
                                         }
-                                        className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B1320] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B] disabled:opacity-60"
+                                        className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
                                       >
                                         <UserCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
                                         Vérifier
@@ -1821,7 +1821,7 @@ export function DashboardClient({
                                             'Appel téléphonique enregistré.'
                                           )
                                         }
-                                        className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B1320] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B] disabled:opacity-60"
+                                        className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
                                       >
                                         <PhoneCall className="h-3.5 w-3.5" strokeWidth={1.5} />
                                         Appel fait
@@ -1831,7 +1831,7 @@ export function DashboardClient({
                                         type="button"
                                         disabled={isBusy}
                                         onClick={() => void handlePrepareFirstDraft(rec)}
-                                        className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
+                                        className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
                                       >
                                         <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
                                         Relancer
@@ -1875,8 +1875,8 @@ export function DashboardClient({
                                             }
                                             className={`inline-flex items-center justify-center rounded-[5px] border p-1.5 transition-colors ${
                                               isExternalOpen
-                                                ? 'border-[#1E4D7B] bg-[#EDF3F8] text-[#1E4D7B]'
-                                                : 'border-[#E4E2DC] bg-[#FFFFFF] text-[#526071] hover:bg-[#F1F0EC] hover:text-[#0B1320]'
+                                                ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]'
+                                                : 'border-[var(--border-hairline)] bg-[#FFFFFF] text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]'
                                             }`}
                                           >
                                             <Mail className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -1892,7 +1892,7 @@ export function DashboardClient({
                                               setEditBody(draft.body_rendered ?? '');
                                               setEditConnId(effectiveDraftConnId ?? null);
                                             }}
-                                            className="inline-flex items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-1.5 text-[#526071] transition-colors hover:bg-[#F1F0EC] hover:text-[#0B1320]"
+                                            className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
                                           >
                                             <Edit3 className="h-3.5 w-3.5" strokeWidth={1.5} />
                                           </button>
@@ -1906,7 +1906,7 @@ export function DashboardClient({
                                           type="button"
                                           aria-label="Contexte client"
                                           onClick={() => setContextContact(rec.contact)}
-                                          className="inline-flex items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-1.5 text-[#526071] transition-colors hover:bg-[#F1F0EC] hover:text-[#0B1320]"
+                                          className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
                                         >
                                           <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.5} />
                                         </button>
@@ -1926,7 +1926,7 @@ export function DashboardClient({
                                             true
                                           )
                                         }
-                                        className="inline-flex items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-1.5 text-[#526071] transition-colors hover:bg-[#F1F0EC] hover:text-[#0B1320]"
+                                        className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
                                       >
                                         <CalendarClock className="h-3.5 w-3.5" strokeWidth={1.5} />
                                       </button>
@@ -1945,7 +1945,7 @@ export function DashboardClient({
                                             true
                                           )
                                         }
-                                        className="inline-flex items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-1.5 text-[#526071] transition-colors hover:bg-[#F1F0EC] hover:text-[#0B1320]"
+                                        className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
                                       >
                                         <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
                                       </button>
@@ -1968,7 +1968,7 @@ export function DashboardClient({
                                             );
                                           }
                                         }}
-                                        className="inline-flex items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-1.5 text-[#7B8794] transition-colors hover:bg-[#F1F0EC] hover:text-[#0B1320]"
+                                        className="inline-flex items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]"
                                       >
                                         <EyeOff className="h-3.5 w-3.5" strokeWidth={1.5} />
                                       </button>
@@ -1997,17 +1997,17 @@ export function DashboardClient({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 18 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-[6px] border border-[#1E4D7B]/40 bg-[#0B1320] px-4 py-2.5 text-xs text-[#FFFFFF]"
+            className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-[6px] border border-[var(--brand-accent)]/40 bg-[var(--ink-primary)] px-4 py-2.5 text-xs text-[#FFFFFF]"
           >
             <span className="tabular-nums font-bold">{countLabel(selectedKeys.length)}</span>
-            <span className="text-[#7B8794]">·</span>
+            <span className="text-[var(--ink-muted)]">·</span>
 
             {selectedDraftLogIds.length > 0 && (
               <button
                 type="button"
                 disabled={batchBusy}
                 onClick={() => void handleApproveDrafts(selectedDraftLogIds)}
-                className="inline-flex items-center gap-1 rounded-[5px] bg-[#1E4D7B] px-3 py-1 font-semibold text-[#FFFFFF] hover:bg-[#163B5F]"
+                className="inline-flex items-center gap-1 rounded-[5px] bg-[var(--brand-accent)] px-3 py-1 font-semibold text-[#FFFFFF] hover:bg-[#163B5F]"
               >
                 <Send className="h-3 w-3" strokeWidth={1.5} />
                 Approuver ({selectedDraftLogIds.length})
@@ -2035,7 +2035,7 @@ export function DashboardClient({
             <button
               type="button"
               onClick={() => setSelectedKeys([])}
-              className="rounded-[5px] px-2.5 py-1 text-[#7B8794] hover:text-[#FFFFFF]"
+              className="rounded-[5px] px-2.5 py-1 text-[var(--ink-muted)] hover:text-[#FFFFFF]"
             >
               Désélectionner
             </button>
@@ -2064,7 +2064,7 @@ export function DashboardClient({
           return (
             <div className="fixed inset-0 z-50 flex justify-end">
               <div
-                className="fixed inset-0 bg-[#0B1320]/35"
+                className="fixed inset-0 bg-[#111018]/35"
                 onClick={() => setEditingDraft(null)}
               />
               <motion.div
@@ -2072,17 +2072,17 @@ export function DashboardClient({
                 initial="hidden"
                 animate="visible"
                 exit="exit"
-                className="relative z-10 flex h-full w-full max-w-xl flex-col justify-between border-l border-[#E4E2DC] bg-[#FFFFFF] p-6"
+                className="relative z-10 flex h-full w-full max-w-xl flex-col justify-between border-l border-[var(--border-hairline)] bg-[#FFFFFF] p-6"
               >
                 <form onSubmit={handleSaveEditedDraft} className="flex h-full flex-col justify-between">
                   <div className="space-y-4 overflow-y-auto pr-1">
-                    <div className="flex items-center justify-between border-b border-[#E4E2DC] pb-3">
-                      <h2 className="text-lg font-bold text-[#0B1320]">Modifier avant envoi</h2>
+                    <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+                      <h2 className="text-lg font-bold text-[var(--ink-primary)]">Modifier avant envoi</h2>
                       <button
                         type="button"
                         onClick={() => setEditingDraft(null)}
                         aria-label="Fermer"
-                        className="rounded-[5px] p-1 text-[#526071] hover:bg-[#F1F0EC]"
+                        className="rounded-[5px] p-1 text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]"
                       >
                         <X className="h-5 w-5" strokeWidth={1.5} />
                       </button>
@@ -2098,23 +2098,23 @@ export function DashboardClient({
                     />
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-[#526071]">Objet</label>
+                      <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Objet</label>
                       <input
                         required
                         value={editSubject}
                         onChange={(e) => setEditSubject(e.target.value)}
-                        className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-[#FFFFFF]"
+                        className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[#FFFFFF]"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-[#526071]">Message</label>
+                      <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Message</label>
                       <textarea
                         required
                         rows={10}
                         value={editBody}
                         onChange={(e) => setEditBody(e.target.value)}
-                        className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] p-3 text-sm leading-relaxed text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-[#FFFFFF]"
+                        className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-sm leading-relaxed text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[#FFFFFF]"
                       />
                     </div>
 
@@ -2130,16 +2130,16 @@ export function DashboardClient({
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E2DC] pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
                     {(!editSender.connection || editSender.connection.channel_type === 'PLATFORM') ? (
                       <Link
                         href="/settings#boites-mail"
-                        className="text-xs font-semibold text-[#1E4D7B] hover:underline"
+                        className="text-xs font-semibold text-[var(--brand-accent)] hover:underline"
                       >
                         Connecter ma boîte mail
                       </Link>
                     ) : (
-                      <span className="text-[11px] text-[#7B8794]">
+                      <span className="text-[11px] text-[var(--ink-muted)]">
                         {editSender.pill.label}
                       </span>
                     )}
@@ -2147,14 +2147,14 @@ export function DashboardClient({
                       <button
                         type="button"
                         onClick={() => setEditingDraft(null)}
-                        className="rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#526071] hover:bg-[#F1F0EC]"
+                        className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]"
                       >
                         Annuler
                       </button>
                       <button
                         type="submit"
                         disabled={batchBusy}
-                        className="inline-flex items-center gap-2 rounded-[5px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1E4D7B]"
+                        className="inline-flex items-center gap-2 rounded-[5px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] hover:bg-[var(--brand-accent-hover)]"
                       >
                         {batchBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />

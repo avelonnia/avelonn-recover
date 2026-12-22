@@ -120,14 +120,14 @@ export function PlaybooksClient({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-[#0B1320]">Playbooks de suivi</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)]">Playbooks de suivi</h1>
             <HelpTip
               title="Les 3 modes d’envoi"
               description="Manuel : vous validez et envoyez vous-même (via votre boîte liée ou votre messagerie externe). Co-pilote : préparé à la bonne date, part à votre clic. Automatique : envoi planifié aux jours ouvrés."
               guideHref="/aide"
             />
           </div>
-          <p className="mt-1 text-sm text-[#526071]">
+          <p className="mt-1 text-sm text-[var(--ink-secondary)]">
             Cadence, mode et boîte
           </p>
         </div>
@@ -136,7 +136,7 @@ export function PlaybooksClient({
           className={`flex items-center gap-2 rounded-[6px] border px-4 py-2 text-xs font-semibold ${
             totalActiveCap > planLimit.dailySendCapTotal
               ? 'border-[#D97706]/40 bg-[#FDF6E9] text-[#8A5300]'
-              : 'border-[#E4E2DC] bg-[#FFFFFF] text-[#0B1320]'
+              : 'border-[var(--border-hairline)] bg-[#FFFFFF] text-[var(--ink-primary)]'
           }`}
         >
           {totalActiveCap > planLimit.dailySendCapTotal && (
@@ -153,11 +153,11 @@ export function PlaybooksClient({
       </div>
 
       {/* Explicit 3-Mode Quick Help Banner */}
-      <div className="grid gap-3 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-4 md:grid-cols-3">
+      <div className="grid gap-3 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-4 md:grid-cols-3">
         {(['MANUAL', 'COPILOT', 'AUTO'] as AutomationMode[]).map((mode) => (
-          <div key={mode} className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] p-3 text-xs">
-            <div className="font-bold text-[#0B1320]">{AUTOMATION_MODE_DETAILS[mode].label}</div>
-            <p className="mt-1 text-[11px] leading-relaxed text-[#526071]">
+          <div key={mode} className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs">
+            <div className="font-bold text-[var(--ink-primary)]">{AUTOMATION_MODE_DETAILS[mode].label}</div>
+            <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
               {AUTOMATION_MODE_DETAILS[mode].description}
             </p>
           </div>
@@ -191,22 +191,22 @@ export function PlaybooksClient({
           return (
             <div
               key={pb.id}
-              className="flex flex-col justify-between rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-6"
+              className="flex flex-col justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6"
             >
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-bold text-[#0B1320]">
+                    <h2 className="text-base font-bold text-[var(--ink-primary)]">
                       {formatPlaybookLabel(pb.playbook_type, 'fr')}
                     </h2>
-                    <p className="mt-0.5 text-xs text-[#526071]">{shortDescription}</p>
+                    <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">{shortDescription}</p>
                   </div>
                   <label className="inline-flex cursor-pointer items-center gap-2">
                     <input
                       type="checkbox"
                       checked={pb.is_enabled}
                       onChange={(e) => updateLocal(pb.id, { is_enabled: e.target.checked })}
-                      className="h-4 w-4 accent-[#1E4D7B]"
+                      className="h-4 w-4 accent-[var(--brand-accent)]"
                     />
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-xs font-semibold ${
@@ -226,7 +226,7 @@ export function PlaybooksClient({
                 {/* Mode + Cap + Max attempts */}
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="sm:col-span-3">
-                    <label className="mb-1 block text-xs font-semibold text-[#526071]">
+                    <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                       Mode d’envoi
                     </label>
                     <select
@@ -241,13 +241,13 @@ export function PlaybooksClient({
                         }
                         updateLocal(pb.id, { automation_mode: nextMode });
                       }}
-                      className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs font-semibold text-[#0B1320]"
+                      className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold text-[var(--ink-primary)]"
                     >
                       <option value="MANUAL">{AUTOMATION_MODE_DETAILS.MANUAL.label}</option>
                       <option value="COPILOT">{AUTOMATION_MODE_DETAILS.COPILOT.label}</option>
                       <option value="AUTO">{AUTOMATION_MODE_DETAILS.AUTO.label}</option>
                     </select>
-                    <p className="mt-1 flex items-start gap-1.5 text-[11px] text-[#7B8794]">
+                    <p className="mt-1 flex items-start gap-1.5 text-[11px] text-[var(--ink-muted)]">
                       <Info className="mt-0.5 h-3 w-3 shrink-0" strokeWidth={1.5} />
                       {AUTOMATION_MODE_DETAILS[pb.automation_mode]?.description}
                     </p>
@@ -255,8 +255,8 @@ export function PlaybooksClient({
 
                   {/* Envoyer depuis : mailbox selector */}
                   <div className="sm:col-span-3">
-                    <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[#526071]">
-                      <Mail className="h-3.5 w-3.5 text-[#1E4D7B]" strokeWidth={1.5} />
+                    <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
+                      <Mail className="h-3.5 w-3.5 text-[var(--brand-accent)]" strokeWidth={1.5} />
                       Envoyer depuis :
                     </label>
                     <select
@@ -264,7 +264,7 @@ export function PlaybooksClient({
                       onChange={(e) =>
                         updateLocal(pb.id, { email_connection_id: e.target.value || null })
                       }
-                      className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs font-medium text-[#0B1320]"
+                      className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium text-[var(--ink-primary)]"
                     >
                       <option value="">Boîte par défaut de l’espace</option>
                       {selectableMailboxes.map((m) => (
@@ -276,7 +276,7 @@ export function PlaybooksClient({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#526071]">
+                    <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                       Cap / jour
                     </label>
                     <input
@@ -287,11 +287,11 @@ export function PlaybooksClient({
                       onChange={(e) =>
                         updateLocal(pb.id, { daily_send_cap: Math.max(1, Number(e.target.value)) })
                       }
-                      className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-2.5 py-2 font-mono text-xs tabular-nums text-[#0B1320]"
+                      className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-2 font-mono text-xs tabular-nums text-[var(--ink-primary)]"
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-semibold text-[#526071]">
+                    <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                       Tentatives max
                     </label>
                     <input
@@ -302,7 +302,7 @@ export function PlaybooksClient({
                       onChange={(e) =>
                         updateLocal(pb.id, { max_attempts: Math.max(1, Number(e.target.value)) })
                       }
-                      className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-2.5 py-2 font-mono text-xs tabular-nums text-[#0B1320]"
+                      className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-2 font-mono text-xs tabular-nums text-[var(--ink-primary)]"
                     />
                   </div>
                 </div>
@@ -314,12 +314,12 @@ export function PlaybooksClient({
                       content="Jours décalés par rapport à la date d’échéance ou au dernier contact (ex. -3, 0, 7, 15, 30)."
                       clickToToggle
                     >
-                      <label className="inline-flex cursor-help items-center gap-1 font-semibold text-[#526071]">
+                      <label className="inline-flex cursor-help items-center gap-1 font-semibold text-[var(--ink-secondary)]">
                         <span>Cadence (jours)</span>
-                        <Info className="h-3 w-3 text-[#7B8794]" strokeWidth={1.5} />
+                        <Info className="h-3 w-3 text-[var(--ink-muted)]" strokeWidth={1.5} />
                       </label>
                     </SmartTooltip>
-                    <span className="font-mono text-[11px] font-semibold tabular-nums text-[#1E4D7B]">
+                    <span className="font-mono text-[11px] font-semibold tabular-nums text-[var(--brand-accent)]">
                       {formatCadenceLabel(currentCadence)}
                     </span>
                   </div>
@@ -329,12 +329,12 @@ export function PlaybooksClient({
                       setCadenceInputs((prev) => ({ ...prev, [pb.id]: e.target.value }))
                     }
                     placeholder="-3, 0, 7, 15, 30"
-                    className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 font-mono text-xs text-[#0B1320]"
+                    className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 font-mono text-xs text-[var(--ink-primary)]"
                   />
                 </div>
 
                 {!planLimit.autoModeEnabled && pb.automation_mode === 'AUTO' && (
-                  <div className="flex items-center justify-between gap-2 rounded-[5px] border border-[#1E4D7B]/25 bg-[#EDF3F8] px-3 py-2 text-xs text-[#1E4D7B]">
+                  <div className="flex items-center justify-between gap-2 rounded-[5px] border border-[var(--brand-accent)]/25 bg-[var(--brand-accent-soft)] px-3 py-2 text-xs text-[var(--brand-accent)]">
                     <span className="inline-flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                       Envoi automatique inclus dès Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois).
@@ -349,14 +349,14 @@ export function PlaybooksClient({
                   <SmartTooltip
                     content={`Crée une tâche d’appel téléphonique dans votre Tableau de bord après ${pb.max_attempts} tentatives sans réponse.`}
                   >
-                    <label className="inline-flex cursor-pointer items-center gap-2 text-[#0B1320]">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-[var(--ink-primary)]">
                       <input
                         type="checkbox"
                         checked={pb.escalate_to_manual_task}
                         onChange={(e) =>
                           updateLocal(pb.id, { escalate_to_manual_task: e.target.checked })
                         }
-                        className="h-4 w-4 accent-[#1E4D7B]"
+                        className="h-4 w-4 accent-[var(--brand-accent)]"
                       />
                       <span>Escalade appel</span>
                     </label>
@@ -370,14 +370,14 @@ export function PlaybooksClient({
                           : 'Ajoute un lien discret de désinscription en pied d’email.'
                       }
                     >
-                      <label className="inline-flex cursor-pointer items-center gap-2 text-[#0B1320]">
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-[var(--ink-primary)]">
                         <input
                           type="checkbox"
                           checked={pb.require_unsubscribe_footer}
                           onChange={(e) =>
                             updateLocal(pb.id, { require_unsubscribe_footer: e.target.checked })
                           }
-                          className="h-4 w-4 accent-[#1E4D7B]"
+                          className="h-4 w-4 accent-[var(--brand-accent)]"
                         />
                         <span>Lien désinscription</span>
                       </label>
@@ -386,12 +386,12 @@ export function PlaybooksClient({
                 </div>
               </div>
 
-              <div className="mt-5 flex justify-end border-t border-[#E4E2DC] pt-4">
+              <div className="mt-5 flex justify-end border-t border-[var(--border-hairline)] pt-4">
                 <button
                   type="button"
                   disabled={isSaving}
                   onClick={() => handleSave(pb)}
-                  className="inline-flex items-center gap-2 rounded-[5px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B] disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-[5px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
                 >
                   {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" strokeWidth={1.5} />}
                   Enregistrer

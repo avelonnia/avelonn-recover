@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -31,6 +31,12 @@ import {
   getTrialDaysRemaining,
   isTrialExpired,
 } from '@/config/plans';
+import {
+  buildWorkspaceThemeVars,
+  getBrandThemeSnapshot,
+  parseBrandThemeSnapshot,
+  subscribeBrandTheme,
+} from '@/lib/branding/workspace-theme';
 import { CommandPalette } from '@/components/layout/CommandPalette';
 import { GlobalPdfDropzone } from '@/components/layout/GlobalPdfDropzone';
 import { BrandMark } from '@/components/ui/BrandLogo';
@@ -61,6 +67,30 @@ export function AppShell({
   const locale = workspace.default_locale === 'en' ? 'en' : 'fr';
 
   const aiLocked = demoActive || !PLAN_LIMITS[workspace.plan_tier]?.aiChatEnabled;
+
+  const liveThemeRaw = useSyncExternalStore(
+    subscribeBrandTheme,
+    () => getBrandThemeSnapshot(demoActive),
+    () => null
+  );
+
+  const effectiveBrandTheme = useMemo(() => {
+    const override = parseBrandThemeSnapshot(liveThemeRaw);
+    return {
+      brand_primary_color: override?.brand_primary_color ?? workspace.brand_primary_color,
+      brand_secondary_color: override?.brand_secondary_color ?? workspace.brand_secondary_color,
+      brand_surface_style: override?.brand_surface_style ?? workspace.brand_surface_style,
+    };
+  }, [liveThemeRaw, workspace.brand_primary_color, workspace.brand_secondary_color, workspace.brand_surface_style]);
+
+  const themeVars = useMemo(() => buildWorkspaceThemeVars(effectiveBrandTheme), [effectiveBrandTheme]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    Object.entries(themeVars).forEach(([key, value]) => {
+      root.style.setProperty(key, value);
+    });
+  }, [themeVars]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -175,21 +205,21 @@ export function AppShell({
             setMobileOpen(false);
             setPaletteOpen(true);
           }}
-          className="mb-3 flex w-full items-center justify-between gap-2 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#7B8794] transition-colors hover:border-[#526071]/40 hover:text-[#0B1320]"
+          className="mb-3 flex w-full items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[var(--ink-muted)] transition-colors hover:border-[var(--brand-accent-border)] hover:text-[var(--ink-primary)]"
         >
           <span className="inline-flex items-center gap-2">
             <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span>Rechercher…</span>
           </span>
-          <kbd className="rounded-[3px] border border-[#E4E2DC] bg-[#F7F6F2] px-1.5 py-0.5 font-mono text-[10px] text-[#526071]">
+          <kbd className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-secondary)]">
             ⌘K
           </kbd>
         </button>
 
         {/* Auto-followups live status */}
-        <div className="mb-4 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] px-3 py-2">
+        <div className="mb-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-[#526071]">
+            <span className="font-medium text-[var(--ink-secondary)]">
               {locale === 'fr' ? 'Relances auto' : 'Auto follow-ups'}
             </span>
             <span
@@ -220,20 +250,20 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`relative flex items-center gap-2.5 rounded-[5px] px-3 py-2 text-[13px] font-medium transition-colors ${
+                className={`relative flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors ${
                   active
-                    ? 'bg-[#FFFFFF] font-semibold text-[#0B1320]'
-                    : 'text-[#526071] hover:bg-[#FFFFFF]/70 hover:text-[#0B1320]'
+                    ? 'bg-[#FFFFFF] font-semibold text-[var(--ink-primary)]'
+                    : 'text-[var(--ink-secondary)] hover:bg-[#FFFFFF]/75 hover:text-[var(--ink-primary)]'
                 }`}
               >
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-1.5 left-0 top-1.5 w-[2px] rounded-r bg-[#1E4D7B]"
+                    className="absolute bottom-1.5 left-0 top-1.5 w-[2.5px] rounded-r bg-[var(--brand-accent)]"
                   />
                 )}
                 <Icon
-                  className={`h-4 w-4 shrink-0 ${active ? 'text-[#1E4D7B]' : 'text-[#526071]'}`}
+                  className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-secondary)]'}`}
                   strokeWidth={1.5}
                 />
                 <span>{item.label}</span>
@@ -242,7 +272,7 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="my-3.5 border-t border-[#E4E2DC]" />
+        <div className="my-3.5 border-t border-[var(--border-hairline)]" />
 
         <nav className="space-y-0.5">
           {secondaryItems.map((item) => {
@@ -253,27 +283,27 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`relative flex items-center justify-between gap-1.5 rounded-[5px] px-3 py-2 text-[13px] font-medium transition-colors ${
+                className={`relative flex items-center justify-between gap-1.5 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors ${
                   active
-                    ? 'bg-[#FFFFFF] font-semibold text-[#0B1320]'
-                    : 'text-[#526071] hover:bg-[#FFFFFF]/70 hover:text-[#0B1320]'
+                    ? 'bg-[#FFFFFF] font-semibold text-[var(--ink-primary)]'
+                    : 'text-[var(--ink-secondary)] hover:bg-[#FFFFFF]/75 hover:text-[var(--ink-primary)]'
                 }`}
               >
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-1.5 left-0 top-1.5 w-[2px] rounded-r bg-[#1E4D7B]"
+                    className="absolute bottom-1.5 left-0 top-1.5 w-[2.5px] rounded-r bg-[var(--brand-accent)]"
                   />
                 )}
                 <span className="flex min-w-0 items-center gap-2.5">
                   <Icon
-                    className={`h-4 w-4 shrink-0 ${active ? 'text-[#1E4D7B]' : 'text-[#526071]'}`}
+                    className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-secondary)]'}`}
                     strokeWidth={1.5}
                   />
                   <span className="whitespace-nowrap">{item.label}</span>
                 </span>
                 {item.badge && (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-[4px] border border-[#E4E2DC] bg-[#F7F6F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#526071]">
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-secondary)]">
                     <Lock className="h-2.5 w-2.5" strokeWidth={1.5} />
                     {item.badge}
                   </span>
@@ -284,7 +314,7 @@ export function AppShell({
         </nav>
       </div>
 
-      <div className="mt-4 space-y-3 border-t border-[#E4E2DC] pt-4">
+      <div className="mt-4 space-y-3 border-t border-[var(--border-hairline)] pt-4">
         {demoActive ? (
           <div className="rounded-[6px] border border-[#D97706]/35 bg-[#FDF6E9] p-3">
             <div className="flex items-center justify-between text-xs font-bold text-[#8A5300]">
@@ -299,7 +329,7 @@ export function AppShell({
             <Link
               href="/checkout?plan=SOLO"
               onClick={() => setMobileOpen(false)}
-              className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-[5px] bg-[#0B1320] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B]"
+              className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
             >
               <CreditCard className="h-3.5 w-3.5" strokeWidth={1.5} />
               Passer à Solo / Pro
@@ -316,8 +346,8 @@ export function AppShell({
               trial_started_at: workspace.trial_started_at,
             });
             return (
-              <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-3">
-                <div className="flex items-center justify-between text-xs font-bold text-[#0B1320]">
+              <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-3">
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--ink-primary)]">
                   <span className="tabular-nums">
                     {expired ? 'Essai terminé' : `Essai · ${daysLeft}\u00A0j`}
                   </span>
@@ -325,13 +355,13 @@ export function AppShell({
                     className={`rounded-[4px] px-1.5 py-0.5 text-[10px] font-semibold ${
                       expired
                         ? 'bg-[#FCEEEA] text-[#9B2C2C]'
-                        : 'bg-[#EDF3F8] text-[#1E4D7B]'
+                        : 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]'
                     }`}
                   >
                     {expired ? 'Expiré' : 'Actif'}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] leading-snug text-[#526071]">
+                <p className="mt-1 text-[11px] leading-snug text-[var(--ink-secondary)]">
                   {expired
                     ? 'Choisissez Solo ou Pro pour reprendre vos envois.'
                     : `1 essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise.`}
@@ -339,7 +369,7 @@ export function AppShell({
                 <Link
                   href="/checkout?plan=SOLO"
                   onClick={() => setMobileOpen(false)}
-                  className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-[5px] bg-[#0B1320] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B]"
+                  className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
                 >
                   <CreditCard className="h-3.5 w-3.5" strokeWidth={1.5} />
                   Choisir Solo / Pro
@@ -349,14 +379,14 @@ export function AppShell({
           })()
         )}
 
-        <div className="flex items-center gap-2 px-1.5 text-xs text-[#526071]">
+        <div className="flex items-center gap-2 px-1.5 text-xs text-[var(--ink-secondary)]">
           <ShieldCheck className="h-4 w-4 shrink-0 text-[#1F7A54]" strokeWidth={1.5} />
           <span className="truncate">{userEmail}</span>
         </div>
         <button
           type="button"
           onClick={handleSignOut}
-          className="flex w-full items-center gap-2 rounded-[5px] px-2.5 py-1.5 text-xs font-medium text-[#526071] transition-colors hover:bg-[#FCEEEA] hover:text-[#9B2C2C]"
+          className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[#FCEEEA] hover:text-[#9B2C2C]"
         >
           <LogOut className="h-4 w-4" strokeWidth={1.5} />
           <span>{demoActive ? 'Quitter la démo' : locale === 'fr' ? 'Déconnexion' : 'Sign out'}</span>
@@ -366,7 +396,7 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] text-[#0B1320]">
+    <div style={themeVars as React.CSSProperties} className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       <GlobalPdfDropzone />
       <CommandPalette
         open={paletteOpen}
@@ -377,15 +407,15 @@ export function AppShell({
       />
 
       {/* Desktop Sidebar (248px) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] border-r border-[#E4E2DC] bg-[#F1F0EC] md:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)] md:block">
         {renderSidebarBody()}
       </aside>
 
       {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#E4E2DC] bg-[#F1F0EC] px-4 py-3 md:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)] px-4 py-3 md:hidden">
         <Link href="/dashboard" className="flex items-center gap-2">
           <BrandMark size={28} />
-          <span className="text-sm font-bold text-[#0B1320]">Avelonn Recover</span>
+          <span className="text-sm font-bold text-[var(--ink-primary)]">Avelonn Recover</span>
           {demoActive && (
             <span className="rounded-[4px] border border-[#D97706]/30 bg-[#FDF6E9] px-1.5 py-0.5 text-[10px] font-bold text-[#8A5300]">
               DÉMO
@@ -397,7 +427,7 @@ export function AppShell({
             type="button"
             onClick={() => setPaletteOpen(true)}
             aria-label="Rechercher"
-            className="rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-1.5 text-[#526071]"
+            className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-secondary)]"
           >
             <Search className="h-4 w-4" strokeWidth={1.5} />
           </button>
@@ -405,7 +435,7 @@ export function AppShell({
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Menu"
-            className="rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-1.5 text-[#0B1320]"
+            className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-1.5 text-[var(--ink-primary)]"
           >
             {mobileOpen ? <X className="h-4 w-4" strokeWidth={1.5} /> : <Menu className="h-4 w-4" strokeWidth={1.5} />}
           </button>
@@ -415,9 +445,9 @@ export function AppShell({
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 flex md:hidden">
-          <div className="w-[260px] border-r border-[#E4E2DC] bg-[#F1F0EC]">{renderSidebarBody()}</div>
+          <div className="w-[260px] border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)]">{renderSidebarBody()}</div>
           <div
-            className="flex-1 bg-[#0B1320]/30"
+            className="flex-1 bg-[#111018]/30"
             onClick={() => setMobileOpen(false)}
           />
         </div>
@@ -428,7 +458,7 @@ export function AppShell({
         <div className="mx-auto max-w-[1280px] space-y-6 px-4 py-6 sm:px-8 sm:py-8">
           {/* Permanent Demo Mode Banner — strictly separated from real Trial */}
           {demoActive && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#D97706]/35 border-l-2 border-l-[#D97706] bg-[#FDF6E9] px-4 py-3 text-[#0B1320]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#D97706]/35 border-l-2 border-l-[#D97706] bg-[#FDF6E9] px-4 py-3 text-[var(--ink-primary)]">
               <div className="flex items-start gap-3">
                 <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] bg-[#D97706] text-[#FFFFFF]">
                   <FlaskConical className="h-4 w-4" strokeWidth={1.5} />
@@ -437,7 +467,7 @@ export function AppShell({
                   <div className="text-xs font-bold text-[#8A5300] sm:text-sm">
                     Mode Démo (données fictives)
                   </div>
-                  <p className="mt-0.5 text-xs text-[#526071]">
+                  <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
                     Vous explorez un espace d’exemple : aucun email réel n’est envoyé et vos modifications ne sont pas enregistrées. Pour utiliser Avelonn Recover avec vos vraies factures, passez à un abonnement Solo ou Pro.
                   </p>
                 </div>
@@ -445,7 +475,7 @@ export function AppShell({
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
                   href="/checkout?plan=SOLO"
-                  className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B1320] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B]"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
                 >
                   Passer à Solo / Pro
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -453,7 +483,7 @@ export function AppShell({
                 {!hasUsedTrialForDemoEmail && (
                   <Link
                     href={`/signup?email=${encodeURIComponent(userEmail)}`}
-                    className="text-xs font-semibold text-[#1E4D7B] underline hover:text-[#0B1320]"
+                    className="text-xs font-semibold text-[var(--brand-accent)] underline hover:text-[var(--ink-primary)]"
                   >
                     Créer mon espace réel (essai {TRIAL_DURATION_DAYS}&nbsp;j)
                   </Link>

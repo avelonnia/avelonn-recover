@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -30,8 +30,20 @@ import { HelpTip } from '@/components/ui/HelpTip';
 import { SmartTooltip } from '@/components/ui/SmartTooltip';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { EmailChannelSection } from '@/components/settings/EmailChannelSection';
+import { BrandThemeSection } from '@/components/settings/BrandThemeSection';
 import { SecuritySection } from '@/components/settings/SecuritySection';
 import { ReauthModal } from '@/components/settings/ReauthModal';
+import {
+  DEFAULT_BRAND_PRIMARY,
+  DEFAULT_BRAND_SECONDARY,
+  DEFAULT_BRAND_SURFACE_STYLE,
+  clearPublishedBrandTheme,
+  getBrandThemeSnapshot,
+  parseBrandThemeSnapshot,
+  publishBrandTheme,
+  subscribeBrandTheme,
+  type BrandSurfaceStyle,
+} from '@/lib/branding/workspace-theme';
 import type { CountryCode, EmailConnectionPublicRow, WorkspaceRow } from '@/lib/types';
 
 export function SettingsClient({
@@ -55,6 +67,20 @@ export function SettingsClient({
 }) {
   const router = useRouter();
   const [ws, setWs] = useState(initialWorkspace);
+  const liveThemeRaw = useSyncExternalStore(
+    subscribeBrandTheme,
+    () => getBrandThemeSnapshot(isDemo),
+    () => null
+  );
+  const liveThemeOverride = parseBrandThemeSnapshot(liveThemeRaw);
+  const activePrimaryColor =
+    liveThemeOverride?.brand_primary_color ?? ws.brand_primary_color ?? DEFAULT_BRAND_PRIMARY;
+  const activeSecondaryColor =
+    liveThemeOverride?.brand_secondary_color ?? ws.brand_secondary_color ?? DEFAULT_BRAND_SECONDARY;
+  const activeSurfaceStyle =
+    (liveThemeOverride?.brand_surface_style as BrandSurfaceStyle | undefined) ??
+    (ws.brand_surface_style as BrandSurfaceStyle | undefined) ??
+    DEFAULT_BRAND_SURFACE_STYLE;
   const [saving, setSaving] = useState(false);
   const [billingLoading, setBillingLoading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -134,6 +160,9 @@ export function SettingsClient({
           holiday_pause_start: ws.holiday_pause_start || null,
           holiday_pause_end: ws.holiday_pause_end || null,
           reminders_global_enabled: ws.reminders_global_enabled,
+          brand_primary_color: ws.brand_primary_color || DEFAULT_BRAND_PRIMARY,
+          brand_secondary_color: ws.brand_secondary_color || DEFAULT_BRAND_SECONDARY,
+          brand_surface_style: ws.brand_surface_style || DEFAULT_BRAND_SURFACE_STYLE,
         }),
       });
       const json = await res.json();
@@ -229,30 +258,30 @@ export function SettingsClient({
       ? 'bg-[#FCEEEA] text-[#9B2C2C]'
       : statusBadge.tone === 'warn'
       ? 'bg-[#FDF6E9] text-[#8A5300]'
-      : 'bg-[#EDF3F8] text-[#1E4D7B]';
+      : 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]';
 
   const inputClass =
-    'w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-[#FFFFFF]';
+    'w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[#FFFFFF]';
 
   return (
     <div className="space-y-6">
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-[#0B1320]">Paramètres &amp; Facturation</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)]">Paramètres &amp; Facturation</h1>
           <HelpTip
             title="Identité, SEPA & expédition"
             description="Vos informations légales et votre IBAN/BIC servent à générer vos devis/factures PDF et QR codes SEPA. Aucun fonds client ne transite par Avelonn."
             guideHref="/aide"
           />
         </div>
-        <p className="mt-1 text-sm text-[#526071]">
+        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
           Identité, banque et abonnement
         </p>
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Global switch */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-5">
           <div className="flex items-center gap-3">
             <div
               className={`flex h-9 w-9 items-center justify-center rounded-[5px] ${
@@ -264,28 +293,28 @@ export function SettingsClient({
               <Power className="h-4 w-4" strokeWidth={1.5} />
             </div>
             <div>
-              <div className="flex items-center gap-1.5 text-sm font-bold text-[#0B1320]">
+              <div className="flex items-center gap-1.5 text-sm font-bold text-[var(--ink-primary)]">
                 <span>Interrupteur global des relances</span>
                 <SmartTooltip
                   content="Couper pour suspendre immédiatement tous les envois automatiques et tâches planifiées sans perdre vos dossiers."
                   clickToToggle
                 >
-                  <button type="button" aria-label="Effet de l’interrupteur global" className="text-[#7B8794] hover:text-[#1E4D7B]">
+                  <button type="button" aria-label="Effet de l’interrupteur global" className="text-[var(--ink-muted)] hover:text-[var(--brand-accent)]">
                     <AlertCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </button>
                 </SmartTooltip>
               </div>
-              <div className="text-xs text-[#526071]">
+              <div className="text-xs text-[var(--ink-secondary)]">
                 Met en pause tous les départs automatiques.
               </div>
             </div>
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3.5 py-2 text-xs font-semibold text-[#0B1320]">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold text-[var(--ink-primary)]">
             <input
               type="checkbox"
               checked={ws.reminders_global_enabled}
               onChange={(e) => setWs({ ...ws, reminders_global_enabled: e.target.checked })}
-              className="h-4 w-4 accent-[#1E4D7B]"
+              className="h-4 w-4 accent-[var(--brand-accent)]"
             />
             <span
               className={`h-1.5 w-1.5 rounded-full ${
@@ -296,12 +325,35 @@ export function SettingsClient({
           </label>
         </div>
 
+        {/* Workspace Visual Branding & Company Colors */}
+        <BrandThemeSection
+          companyName={ws.company_name}
+          primaryColor={activePrimaryColor}
+          secondaryColor={activeSecondaryColor}
+          surfaceStyle={activeSurfaceStyle}
+          isDemo={isDemo}
+          onChange={(next) => {
+            setWs((prev) => ({ ...prev, ...next }));
+            publishBrandTheme(next, isDemo);
+          }}
+          onReset={() => {
+            const reset = {
+              brand_primary_color: DEFAULT_BRAND_PRIMARY,
+              brand_secondary_color: DEFAULT_BRAND_SECONDARY,
+              brand_surface_style: DEFAULT_BRAND_SURFACE_STYLE,
+            };
+            setWs((prev) => ({ ...prev, ...reset }));
+            clearPublishedBrandTheme(isDemo);
+            toast.success('Couleurs par défaut rétablies.');
+          }}
+        />
+
         {/* Identity & Emails */}
-        <div className="space-y-4 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-6">
-          <h2 className="text-base font-bold text-[#0B1320]">Expédition &amp; Réponses clients</h2>
+        <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6">
+          <h2 className="text-base font-bold text-[var(--ink-primary)]">Expédition &amp; Réponses clients</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                 Nom commercial / Entreprise *
               </label>
               <input
@@ -312,7 +364,7 @@ export function SettingsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">Nom d’expéditeur</label>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Nom d’expéditeur</label>
               <input
                 value={ws.sender_name ?? ''}
                 onChange={(e) => setWs({ ...ws, sender_name: e.target.value })}
@@ -320,7 +372,7 @@ export function SettingsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                 Reply-To technique *
               </label>
               <input
@@ -333,14 +385,14 @@ export function SettingsClient({
             </div>
             <div>
               <div className="mb-1 flex items-center gap-1.5">
-                <label className="block text-xs font-semibold text-[#526071]">
+                <label className="block text-xs font-semibold text-[var(--ink-secondary)]">
                   Email de notification des réponses
                 </label>
                 <SmartTooltip
                   content="Quand un client répond à une relance, vous êtes alerté sur cette adresse et le dossier passe automatiquement en pause."
                   clickToToggle
                 >
-                  <button type="button" aria-label="Comportement réponse client" className="text-[#7B8794] hover:text-[#1E4D7B]">
+                  <button type="button" aria-label="Comportement réponse client" className="text-[var(--ink-muted)] hover:text-[var(--brand-accent)]">
                     <AlertCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </button>
                 </SmartTooltip>
@@ -354,7 +406,7 @@ export function SettingsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                 Copie cachée propriétaire (BCC)
               </label>
               <input
@@ -366,7 +418,7 @@ export function SettingsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">Pays / Mentions</label>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Pays / Mentions</label>
               <select
                 value={ws.country_code}
                 onChange={(e) => setWs({ ...ws, country_code: e.target.value as CountryCode })}
@@ -381,16 +433,16 @@ export function SettingsClient({
         </div>
 
         {/* Legal Identity for PDF Quotes & Invoices */}
-        <div className="space-y-4 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-6">
+        <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6">
           <div className="flex items-center gap-2">
-            <Building2 className="h-4 w-4 text-[#1E4D7B]" strokeWidth={1.5} />
-            <h2 className="text-base font-bold text-[#0B1320]">
+            <Building2 className="h-4 w-4 text-[var(--brand-accent)]" strokeWidth={1.5} />
+            <h2 className="text-base font-bold text-[var(--ink-primary)]">
               Identité légale (Devis &amp; Factures PDF)
             </h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">Forme juridique</label>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Forme juridique</label>
               <input
                 value={ws.legal_form ?? ''}
                 onChange={(e) => setWs({ ...ws, legal_form: e.target.value })}
@@ -399,7 +451,7 @@ export function SettingsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">SIREN / SIRET</label>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">SIREN / SIRET</label>
               <input
                 value={ws.siren_siret ?? ''}
                 onChange={(e) => setWs({ ...ws, siren_siret: e.target.value })}
@@ -408,7 +460,7 @@ export function SettingsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">RCS / Ville</label>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">RCS / Ville</label>
               <input
                 value={ws.rcs_city ?? ''}
                 onChange={(e) => setWs({ ...ws, rcs_city: e.target.value })}
@@ -417,7 +469,7 @@ export function SettingsClient({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">Adresse complète</label>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Adresse complète</label>
               <input
                 value={ws.address_line1 ?? ''}
                 onChange={(e) => setWs({ ...ws, address_line1: e.target.value })}
@@ -427,7 +479,7 @@ export function SettingsClient({
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">Code postal</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Code postal</label>
                 <input
                   value={ws.postal_code ?? ''}
                   onChange={(e) => setWs({ ...ws, postal_code: e.target.value })}
@@ -436,7 +488,7 @@ export function SettingsClient({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">Ville</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Ville</label>
                 <input
                   value={ws.city ?? ''}
                   onChange={(e) => setWs({ ...ws, city: e.target.value })}
@@ -446,7 +498,7 @@ export function SettingsClient({
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">N° TVA intra</label>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">N° TVA intra</label>
               <input
                 value={ws.vat_number ?? ''}
                 onChange={(e) => setWs({ ...ws, vat_number: e.target.value })}
@@ -455,7 +507,7 @@ export function SettingsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                 Capital social (optionnel)
               </label>
               <input
@@ -466,12 +518,12 @@ export function SettingsClient({
               />
             </div>
             <div className="flex items-end pb-2">
-              <label className="flex items-center gap-2 text-xs font-semibold text-[#0B1320]">
+              <label className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-primary)]">
                 <input
                   type="checkbox"
                   checked={Boolean(ws.vat_exempt_293b)}
                   onChange={(e) => setWs({ ...ws, vat_exempt_293b: e.target.checked })}
-                  className="h-4 w-4 accent-[#1E4D7B]"
+                  className="h-4 w-4 accent-[var(--brand-accent)]"
                 />
                 Franchise en base de TVA (art. 293&nbsp;B du CGI)
               </label>
@@ -480,17 +532,17 @@ export function SettingsClient({
         </div>
 
         {/* Direct Payment Details (NO Avelonn intermediation) */}
-        <div className="space-y-4 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-6">
+        <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6">
           <div className="flex items-center gap-2">
-            <Landmark className="h-4 w-4 text-[#1E4D7B]" strokeWidth={1.5} />
-            <h2 className="text-base font-bold text-[#0B1320]">
+            <Landmark className="h-4 w-4 text-[var(--brand-accent)]" strokeWidth={1.5} />
+            <h2 className="text-base font-bold text-[var(--ink-primary)]">
               Coordonnées bancaires directes (0&nbsp;% commission)
             </h2>
             <SmartTooltip
               content="Vos clients vous règlent toujours directement (virement SEPA ou QR code EPC). Aucun fonds ne transite par Avelonn."
               clickToToggle
             >
-              <button type="button" aria-label="Information virement direct" className="text-[#7B8794] hover:text-[#1E4D7B]">
+              <button type="button" aria-label="Information virement direct" className="text-[var(--ink-muted)] hover:text-[var(--brand-accent)]">
                 <AlertCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
               </button>
             </SmartTooltip>
@@ -498,7 +550,7 @@ export function SettingsClient({
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">Titulaire du compte</label>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Titulaire du compte</label>
               <input
                 value={ws.bank_account_holder ?? ''}
                 onChange={(e) => setWs({ ...ws, bank_account_holder: e.target.value })}
@@ -507,7 +559,7 @@ export function SettingsClient({
               />
             </div>
             <div>
-              <div className="mb-1 flex items-center justify-between text-xs font-semibold text-[#526071]">
+              <div className="mb-1 flex items-center justify-between text-xs font-semibold text-[var(--ink-secondary)]">
                 <span>IBAN</span>
                 {ibanRaw && (
                   <span className={`inline-flex items-center gap-1 ${ibanValid ? 'text-[#1F5E42]' : 'text-[#9B2C2C]'}`}>
@@ -527,7 +579,7 @@ export function SettingsClient({
               </div>
             </div>
             <div>
-              <div className="mb-1 flex items-center justify-between text-xs font-semibold text-[#526071]">
+              <div className="mb-1 flex items-center justify-between text-xs font-semibold text-[var(--ink-secondary)]">
                 <span>BIC</span>
                 {bicRaw && (
                   <span className={`inline-flex items-center gap-1 ${bicValid ? 'text-[#1F5E42]' : 'text-[#9B2C2C]'}`}>
@@ -551,8 +603,8 @@ export function SettingsClient({
           <label
             className={`flex items-center gap-2.5 rounded-[5px] border p-3 text-xs font-semibold ${
               canEnableSepaQr
-                ? 'border-[#1E4D7B]/30 bg-[#EDF3F8] text-[#1E4D7B]'
-                : 'border-[#E4E2DC] bg-[#F7F6F2] text-[#526071]'
+                ? 'border-[var(--brand-accent)]/30 bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]'
+                : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]'
             }`}
           >
             <input
@@ -560,7 +612,7 @@ export function SettingsClient({
               disabled={!canEnableSepaQr}
               checked={Boolean(ws.show_sepa_qr_on_pdf && canEnableSepaQr)}
               onChange={(e) => setWs({ ...ws, show_sepa_qr_on_pdf: e.target.checked })}
-              className="h-4 w-4 accent-[#1E4D7B]"
+              className="h-4 w-4 accent-[var(--brand-accent)]"
             />
             <QrCode className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>
@@ -570,7 +622,7 @@ export function SettingsClient({
           </label>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#526071]">
+            <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
               Autres instructions de paiement (chèque, modalités — optionnel)
             </label>
             <textarea
@@ -578,21 +630,21 @@ export function SettingsClient({
               value={ws.payment_instructions ?? ''}
               onChange={(e) => setWs({ ...ws, payment_instructions: e.target.value })}
               placeholder="Ex. Merci d’indiquer le numéro de facture en référence du virement."
-              className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] p-3 text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-[#FFFFFF]"
+              className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[#FFFFFF]"
             />
           </div>
         </div>
 
         {/* Calendar, Holidays & Legal Notices */}
-        <div className="space-y-4 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-6">
+        <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6">
           <div className="flex items-center gap-2">
-            <CalendarOff className="h-4 w-4 text-[#1E4D7B]" strokeWidth={1.5} />
-            <h2 className="text-base font-bold text-[#0B1320]">Calendrier, Signature &amp; Mentions</h2>
+            <CalendarOff className="h-4 w-4 text-[var(--brand-accent)]" strokeWidth={1.5} />
+            <h2 className="text-base font-bold text-[var(--ink-primary)]">Calendrier, Signature &amp; Mentions</h2>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">Fuseau horaire</label>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Fuseau horaire</label>
               <select
                 value={ws.reminder_timezone}
                 onChange={(e) => setWs({ ...ws, reminder_timezone: e.target.value })}
@@ -605,7 +657,7 @@ export function SettingsClient({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">Pause congés — début</label>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Pause congés — début</label>
               <input
                 type="date"
                 value={ws.holiday_pause_start ?? ''}
@@ -614,7 +666,7 @@ export function SettingsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">Pause congés — fin</label>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Pause congés — fin</label>
               <input
                 type="date"
                 value={ws.holiday_pause_end ?? ''}
@@ -625,51 +677,51 @@ export function SettingsClient({
           </div>
 
           <div className="flex flex-wrap gap-6">
-            <label className="flex items-center gap-2 text-xs font-medium text-[#0B1320]">
+            <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink-primary)]">
               <input
                 type="checkbox"
                 checked={ws.reminder_weekdays_only}
                 onChange={(e) => setWs({ ...ws, reminder_weekdays_only: e.target.checked })}
-                className="accent-[#1E4D7B]"
+                className="accent-[var(--brand-accent)]"
               />
               Jours ouvrés uniquement (lun – ven)
             </label>
-            <label className="flex items-center gap-2 text-xs font-medium text-[#0B1320]">
+            <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink-primary)]">
               <input
                 type="checkbox"
                 checked={Boolean(ws.exclude_french_holidays)}
                 onChange={(e) => setWs({ ...ws, exclude_french_holidays: e.target.checked })}
-                className="accent-[#1E4D7B]"
+                className="accent-[var(--brand-accent)]"
               />
               Exclure les jours fériés (France)
             </label>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#526071]">Signature email</label>
+            <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Signature email</label>
             <textarea
               rows={2}
               value={ws.signature_text ?? ''}
               onChange={(e) => setWs({ ...ws, signature_text: e.target.value })}
               placeholder="Bien cordialement,&#10;Camille — Atelier Horizon"
-              className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] p-3 text-xs text-[#0B1320]"
+              className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs text-[var(--ink-primary)]"
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                 Mention retard FR / UE
               </label>
               <textarea
                 rows={2}
                 value={ws.legal_late_notice_fr ?? ''}
                 onChange={(e) => setWs({ ...ws, legal_late_notice_fr: e.target.value })}
-                className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] p-3 text-xs text-[#0B1320]"
+                className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs text-[var(--ink-primary)]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                 Taux de pénalité affiché
               </label>
               <input
@@ -682,14 +734,14 @@ export function SettingsClient({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#526071]">
+            <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
               Mention retard EN / US
             </label>
             <textarea
               rows={2}
               value={ws.legal_late_notice_en ?? ''}
               onChange={(e) => setWs({ ...ws, legal_late_notice_en: e.target.value })}
-              className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] p-3 text-xs text-[#0B1320]"
+              className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs text-[var(--ink-primary)]"
             />
           </div>
 
@@ -697,7 +749,7 @@ export function SettingsClient({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-[5px] bg-[#0B1320] px-5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-[5px] bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" strokeWidth={1.5} />}
               Enregistrer les réglages
@@ -719,15 +771,15 @@ export function SettingsClient({
       />
 
       {/* Stripe SaaS Subscription */}
-      <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-6">
+      <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[#EDF3F8] text-[#1E4D7B]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]">
               <CreditCard className="h-4 w-4" strokeWidth={1.5} />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-bold text-[#0B1320]">
+                <h2 className="text-base font-bold text-[var(--ink-primary)]">
                   {isDemo ? (
                     <>
                       Abonnement :{' '}
@@ -736,7 +788,7 @@ export function SettingsClient({
                   ) : (
                     <>
                       Abonnement :{' '}
-                      <span className="text-[#1E4D7B]">{PLAN_LIMITS[ws.plan_tier].name}</span>
+                      <span className="text-[var(--brand-accent)]">{PLAN_LIMITS[ws.plan_tier].name}</span>
                     </>
                   )}
                 </h2>
@@ -745,12 +797,12 @@ export function SettingsClient({
                 </span>
               </div>
               {isDemo ? (
-                <p className="mt-1 text-xs text-[#526071]">
+                <p className="mt-1 text-xs text-[var(--ink-secondary)]">
                   Espace de démonstration. Passez à Solo ou Pro pour vos envois réels.
                 </p>
               ) : (
                 <>
-                  <p className="mt-1 tabular-nums text-xs text-[#526071]">
+                  <p className="mt-1 tabular-nums text-xs text-[var(--ink-secondary)]">
                     Quota : {PLAN_LIMITS[ws.plan_tier].maxExtractions} extractions IA ·{' '}
                     {PLAN_LIMITS[ws.plan_tier].dailySendCapTotal} envois / jour
                     {ws.plan_tier === 'TRIAL' &&
@@ -758,7 +810,7 @@ export function SettingsClient({
                     .
                   </p>
                   {ws.plan_tier === 'TRIAL' && (
-                    <p className="mt-0.5 tabular-nums text-[11px] font-medium text-[#1E4D7B]">
+                    <p className="mt-0.5 tabular-nums text-[11px] font-medium text-[var(--brand-accent)]">
                       Essai gratuit {TRIAL_DURATION_DAYS}&nbsp;jours — fin le{' '}
                       {formatTrialEndDateFR(ws.trial_ends_at, ws.trial_started_at)} · 1 seul essai de{' '}
                       {TRIAL_DURATION_DAYS}&nbsp;jours par entreprise.
@@ -773,7 +825,7 @@ export function SettingsClient({
               {ws.plan_tier !== 'SOLO' && (
                 <Link
                   href="/checkout?plan=SOLO"
-                  className="rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-3.5 py-2 tabular-nums text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
+                  className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3.5 py-2 tabular-nums text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
                 >
                   Choisir Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois)
                 </Link>
@@ -781,7 +833,7 @@ export function SettingsClient({
               {ws.plan_tier !== 'PRO' && (
                 <Link
                   href="/checkout?plan=PRO"
-                  className="rounded-[5px] bg-[#0B1320] px-3.5 py-2 tabular-nums text-xs font-semibold text-[#FFFFFF] hover:bg-[#1E4D7B]"
+                  className="rounded-[5px] bg-[var(--brand-accent)] px-3.5 py-2 tabular-nums text-xs font-semibold text-[var(--brand-accent-ink)] hover:bg-[var(--brand-accent-hover)]"
                 >
                   Choisir Pro ({PLAN_LIMITS.PRO.monthlyHtEur}&nbsp;€&nbsp;HT/mois)
                 </Link>
@@ -791,14 +843,14 @@ export function SettingsClient({
                   type="button"
                   disabled={billingLoading}
                   onClick={handleStripePortal}
-                  className="rounded-[5px] bg-[#0B1320] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1E4D7B]"
+                  className="rounded-[5px] bg-[var(--brand-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] hover:bg-[var(--brand-accent-hover)]"
                 >
                   Gérer mon abonnement
                 </button>
               )}
             </div>
             {(isDemo || ws.plan_tier === 'TRIAL') && (
-              <span className="text-[11px] text-[#7B8794]">
+              <span className="text-[11px] text-[var(--ink-muted)]">
                 Facturé dès aujourd’hui — sans engagement
               </span>
             )}
@@ -831,16 +883,16 @@ export function SettingsClient({
       />
 
       {/* RGPD */}
-      <div className="space-y-4 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-6">
+      <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-[#1F7A54]" strokeWidth={1.5} />
-          <h2 className="text-base font-bold text-[#0B1320]">Données RGPD &amp; Compte</h2>
+          <h2 className="text-base font-bold text-[var(--ink-primary)]">Données RGPD &amp; Compte</h2>
         </div>
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
             onClick={handleExportRgpd}
-            className="inline-flex items-center gap-2 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
+            className="inline-flex items-center gap-2 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
             Exporter mes données (RGPD)
@@ -868,7 +920,7 @@ export function SettingsClient({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="rounded-[5px] border border-[#E4E2DC] px-3 py-2 text-xs font-semibold text-[#526071]"
+                className="rounded-[5px] border border-[var(--border-hairline)] px-3 py-2 text-xs font-semibold text-[var(--ink-secondary)]"
               >
                 Annuler
               </button>

@@ -111,20 +111,20 @@ export function CheckoutClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] p-3 sm:p-6 lg:p-10">
-      <div className="mx-auto max-w-5xl overflow-hidden rounded-[6px] border border-[#E4E2DC] bg-white">
+    <div className="min-h-screen bg-[#F8F8FB] p-3 sm:p-6 lg:p-10">
+      <div className="mx-auto max-w-5xl overflow-hidden rounded-[6px] border border-[#E6E6EE] bg-white">
         {/* Top bar */}
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E2DC] px-6 py-4 sm:px-10">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E6E6EE] px-6 py-4 sm:px-10">
           <Link
             href={isLoggedIn || isDemo ? '/dashboard' : '/'}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-[#526071] hover:text-[#0B1320]"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-[#555466] hover:text-[#111018]"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
             {isLoggedIn || isDemo ? 'Retour au tableau de bord' : 'Retour à l’accueil'}
           </Link>
           <div className="flex items-center gap-2">
             <BrandMark size={28} />
-            <span className="text-sm font-bold text-[#0B1320]">Avelonn Recover</span>
+            <span className="text-sm font-bold text-[#111018]">Avelonn Recover</span>
           </div>
           <div className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-3 py-1 text-xs font-semibold text-[#1F5E42]">
             <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -136,27 +136,27 @@ export function CheckoutClient({
           {/* Left: Plan Choice */}
           <div className="space-y-6 lg:col-span-7">
             <div>
-              <h1 className="text-2xl font-extrabold text-[#0B1320] sm:text-3xl">
+              <h1 className="text-2xl font-extrabold text-[#111018] sm:text-3xl">
                 Choisissez votre abonnement Avelonn Recover
               </h1>
-              <p className="mt-1.5 text-sm text-[#526071]">
+              <p className="mt-1.5 text-sm text-[#555466]">
                 Une seule facture de 500&nbsp;€ récupérée finance plus d’un an d’abonnement Solo.
               </p>
             </div>
 
             {canceled && (
-              <div className="rounded-[6px] border border-[#E4E2DC] border-l-2 border-l-[#D97706] bg-[#FDF6E9] px-4 py-3 text-xs font-medium text-[#8A5300]">
+              <div className="rounded-[6px] border border-[#E6E6EE] border-l-2 border-l-[#D97706] bg-[#FDF6E9] px-4 py-3 text-xs font-medium text-[#8A5300]">
                 Le paiement Stripe a été annulé. Vous pouvez ajuster votre formule ci-dessous à tout moment.
               </div>
             )}
 
             {annualEnabled && (
-              <div className="inline-flex items-center gap-1 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-1">
+              <div className="inline-flex items-center gap-1 rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] p-1">
                 <button
                   type="button"
                   onClick={() => setInterval('month')}
                   className={`rounded-[5px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    activeInterval === 'month' ? 'bg-[#0B1320] text-white' : 'text-[#526071]'
+                    activeInterval === 'month' ? 'bg-[#111018] text-white' : 'text-[#555466]'
                   }`}
                 >
                   Mensuel
@@ -165,7 +165,7 @@ export function CheckoutClient({
                   type="button"
                   onClick={() => setInterval('year')}
                   className={`inline-flex items-center gap-1.5 rounded-[5px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                    activeInterval === 'year' ? 'bg-[#0B1320] text-white' : 'text-[#526071]'
+                    activeInterval === 'year' ? 'bg-[#111018] text-white' : 'text-[#555466]'
                   }`}
                 >
                   Annuel
@@ -189,30 +189,30 @@ export function CheckoutClient({
                     onClick={() => setPlan(tier)}
                     className={`rounded-[6px] border p-5 text-left transition-colors ${
                       active
-                        ? 'border-[#1E4D7B] border-l-2 bg-[#EDF3F8]/40'
-                        : 'border-[#E4E2DC] bg-white hover:bg-[#F7F6F2]'
+                        ? 'border-[#6E52F5] border-l-2 bg-[#F2EEFF]/40'
+                        : 'border-[#E6E6EE] bg-white hover:bg-[#F8F8FB]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-base font-bold text-[#0B1320]">{p.name}</span>
+                      <span className="text-base font-bold text-[#111018]">{p.name}</span>
                       {tier === 'SOLO' && (
-                        <span className="rounded-[5px] bg-[#EDF3F8] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E4D7B]">
+                        <span className="rounded-[5px] bg-[#F2EEFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#6E52F5]">
                           Recommandé
                         </span>
                       )}
                     </div>
                     <div className="mt-3 flex flex-wrap items-baseline gap-1.5">
-                      <span className="font-mono text-3xl font-bold tabular-nums text-[#0B1320]">
+                      <span className="font-mono text-3xl font-bold tabular-nums text-[#111018]">
                         {price}&nbsp;€
                       </span>
-                      <span className="whitespace-nowrap text-xs text-[#526071]">
+                      <span className="whitespace-nowrap text-xs text-[#555466]">
                         HT&nbsp;/&nbsp;mois
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs text-[#526071]">{p.tagline}</p>
+                    <p className="mt-1.5 text-xs text-[#555466]">{p.tagline}</p>
                     <ul className="mt-4 space-y-2">
                       {p.features.map((f) => (
-                        <li key={f} className="flex items-start gap-2 text-xs text-[#0B1320]">
+                        <li key={f} className="flex items-start gap-2 text-xs text-[#111018]">
                           <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F7A54]" strokeWidth={1.5} />
                           <span>{f}</span>
                         </li>
@@ -226,22 +226,22 @@ export function CheckoutClient({
 
           {/* Right: Stripe Checkout Summary */}
           <div className="lg:col-span-5">
-            <div className="space-y-5 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-6">
-              <div className="flex items-center justify-between border-b border-[#E4E2DC] pb-4">
+            <div className="space-y-5 rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] p-6">
+              <div className="flex items-center justify-between border-b border-[#E6E6EE] pb-4">
                 <div>
-                  <div className="text-xs font-semibold text-[#526071]">Récapitulatif</div>
-                  <div className="text-lg font-bold text-[#0B1320]">
+                  <div className="text-xs font-semibold text-[#555466]">Récapitulatif</div>
+                  <div className="text-lg font-bold text-[#111018]">
                     Avelonn Recover {selected.name}
                   </div>
                 </div>
-                <span className="rounded-[5px] border border-[#E4E2DC] bg-white px-3 py-1 font-mono text-xs font-semibold text-[#0B1320]">
+                <span className="rounded-[5px] border border-[#E6E6EE] bg-white px-3 py-1 font-mono text-xs font-semibold text-[#111018]">
                   {activeInterval === 'year' ? 'Annuel' : 'Mensuel'}
                 </span>
               </div>
 
               {(!isLoggedIn || isDemo) && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#526071]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#555466]">
                     Votre email professionnel
                   </label>
                   <input
@@ -249,21 +249,21 @@ export function CheckoutClient({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="vous@entreprise.fr"
-                    className="w-full rounded-[6px] border border-[#E4E2DC] bg-white px-3.5 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                    className="w-full rounded-[6px] border border-[#E6E6EE] bg-white px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5]"
                   />
                 </div>
               )}
 
               <div className="space-y-2.5 text-xs">
-                <div className="flex justify-between text-[#526071]">
+                <div className="flex justify-between text-[#555466]">
                   <span>Tarif {selected.name}</span>
-                  <span className="font-mono font-semibold tabular-nums text-[#0B1320]">
+                  <span className="font-mono font-semibold tabular-nums text-[#111018]">
                     {displayMonthly}&nbsp;€&nbsp;HT&nbsp;/&nbsp;mois
                   </span>
                 </div>
-                <div className="flex justify-between border-t border-[#E4E2DC] pt-3 text-sm font-bold text-[#0B1320]">
+                <div className="flex justify-between border-t border-[#E6E6EE] pt-3 text-sm font-bold text-[#111018]">
                   <span>Total facturé aujourd’hui</span>
-                  <span className="font-mono text-lg tabular-nums text-[#1E4D7B]">
+                  <span className="font-mono text-lg tabular-nums text-[#6E52F5]">
                     {dueTodayEur},00&nbsp;€&nbsp;HT
                   </span>
                 </div>
@@ -274,7 +274,7 @@ export function CheckoutClient({
                   type="button"
                   disabled={loading}
                   onClick={handlePayWithStripe}
-                  className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#0B1320] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#6E52F5] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:bg-[#5B3EE0] disabled:opacity-60"
                 >
                   {loading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -285,18 +285,18 @@ export function CheckoutClient({
                     ? `Choisir ${selected.name} via Stripe`
                     : `Créer mon espace & choisir ${selected.name}`}
                 </button>
-                <p className="text-center text-[11px] font-medium text-[#526071]">
+                <p className="text-center text-[11px] font-medium text-[#555466]">
                   Facturé dès aujourd’hui — sans engagement
                 </p>
               </div>
 
-              <div className="space-y-2 pt-1 text-xs text-[#526071]">
+              <div className="space-y-2 pt-1 text-xs text-[#555466]">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-[#1F7A54]" strokeWidth={1.5} />
                   <span>Résiliation en 1 clic depuis Paramètres &amp; Facturation</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 shrink-0 text-[#1E4D7B]" strokeWidth={1.5} />
+                  <Clock className="h-4 w-4 shrink-0 text-[#6E52F5]" strokeWidth={1.5} />
                   <span>Paiement annuel par virement SEPA disponible sur demande</span>
                 </div>
               </div>

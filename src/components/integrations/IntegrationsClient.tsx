@@ -146,14 +146,14 @@ export function IntegrationsClient({
     <div className="space-y-8">
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-[#0B1320]">Intégrations &amp; Sources</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)]">Intégrations &amp; Sources</h1>
           <HelpTip
             title="Webhook entrant, BCC & Sortie Pro"
             description="L’URL entrante alimente Recover automatiquement depuis votre CRM/ERP (authentifiée par x-inbound-secret). Le webhook sortant Make/Zapier (inclus Pro) notifie vos outils externes."
             guideHref="/aide"
           />
         </div>
-        <p className="mt-1 text-sm text-[#526071]">
+        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
           Sources automatiques et boîtes
         </p>
       </div>
@@ -170,13 +170,13 @@ export function IntegrationsClient({
 
       {/* Palier 1 : Actifs dès MVP */}
       <section className="space-y-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[#526071]">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
           1. Actifs dès maintenant
         </h2>
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
+          <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-5">
             <div className="flex items-center justify-between">
-              <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[#EDF3F8] text-[#1E4D7B]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]">
                 <Mail className="h-4 w-4" strokeWidth={1.5} />
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-[11px] font-semibold text-[#1F5E42]">
@@ -185,21 +185,21 @@ export function IntegrationsClient({
               </span>
             </div>
             <div className="mt-3 flex items-center gap-1.5">
-              <h3 className="text-sm font-bold text-[#0B1320]">Transfert email / BCC</h3>
+              <h3 className="text-sm font-bold text-[var(--ink-primary)]">Transfert email / BCC</h3>
               <SmartTooltip
                 content="Placez cette adresse en copie cachée (BCC) à l’envoi d’une facture ou transférez un PDF."
                 clickToToggle
               >
-                <button type="button" aria-label="Astuce BCC" className="text-[#7B8794] hover:text-[#1E4D7B]">
+                <button type="button" aria-label="Astuce BCC" className="text-[var(--ink-muted)] hover:text-[var(--brand-accent)]">
                   <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </button>
               </SmartTooltip>
             </div>
-            <p className="mt-1 text-xs text-[#526071]">
+            <p className="mt-1 text-xs text-[var(--ink-secondary)]">
               Copie cachée BCC ou transfert PDF.
             </p>
-            <div className="mt-4 flex items-center gap-2 rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] p-2">
-              <code className="flex-1 truncate font-mono text-xs text-[#0B1320]">
+            <div className="mt-4 flex items-center gap-2 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2">
+              <code className="flex-1 truncate font-mono text-xs text-[var(--ink-primary)]">
                 {inbound?.inbound_alias_email ?? 'suivi@in.avelonn.com'}
               </code>
               <CopyButton
@@ -210,10 +210,10 @@ export function IntegrationsClient({
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
+          <div className="flex flex-col justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-5">
             <div>
               <div className="flex items-center justify-between">
-                <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[#EDF3F8] text-[#1E4D7B]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]">
                   <Sparkles className="h-4 w-4" strokeWidth={1.5} />
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-[11px] font-semibold text-[#1F5E42]">
@@ -221,23 +221,23 @@ export function IntegrationsClient({
                   Actif
                 </span>
               </div>
-              <h3 className="mt-3 text-sm font-bold text-[#0B1320]">Import PDF IA Vision</h3>
-              <p className="mt-1 text-xs text-[#526071]">
+              <h3 className="mt-3 text-sm font-bold text-[var(--ink-primary)]">Import PDF IA Vision</h3>
+              <p className="mt-1 text-xs text-[var(--ink-secondary)]">
                 Extraction automatique des factures et devis.
               </p>
             </div>
             <Link
               href="/import"
-              className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E4D7B] hover:underline"
+              className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-accent)] hover:underline"
             >
               Ouvrir l’import <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Link>
           </div>
 
-          <div className="flex flex-col justify-between rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
+          <div className="flex flex-col justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-5">
             <div>
               <div className="flex items-center justify-between">
-                <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[#EDF3F8] text-[#1E4D7B]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]">
                   <FileSpreadsheet className="h-4 w-4" strokeWidth={1.5} />
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-[11px] font-semibold text-[#1F5E42]">
@@ -245,14 +245,14 @@ export function IntegrationsClient({
                   Actif
                 </span>
               </div>
-              <h3 className="mt-3 text-sm font-bold text-[#0B1320]">Profils CSV sauvegardés</h3>
-              <p className="mt-1 text-xs text-[#526071]">
+              <h3 className="mt-3 text-sm font-bold text-[var(--ink-primary)]">Profils CSV sauvegardés</h3>
+              <p className="mt-1 text-xs text-[var(--ink-secondary)]">
                 Imports Freebe, Indy et Excel mémorisés.
               </p>
             </div>
             <Link
               href="/import"
-              className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E4D7B] hover:underline"
+              className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-accent)] hover:underline"
             >
               Importer un CSV <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Link>
@@ -262,23 +262,23 @@ export function IntegrationsClient({
 
       {/* Palier 2 : Automatisation Make / Zapier (Pro) */}
       <section className="space-y-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[#526071]">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
           2. Automatisation Make / Zapier
         </h2>
-        <div className="space-y-5 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-6">
+        <div className="space-y-5 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[#EDF3F8] text-[#1E4D7B]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-[5px] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]">
                 <Webhook className="h-4 w-4" strokeWidth={1.5} />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-[#0B1320]">Webhooks Make / Zapier</h3>
-                  <span className="rounded-[4px] border border-[#1E4D7B]/25 bg-[#EDF3F8] px-2 py-0.5 text-[10px] font-bold text-[#1E4D7B]">
+                  <h3 className="text-sm font-bold text-[var(--ink-primary)]">Webhooks Make / Zapier</h3>
+                  <span className="rounded-[4px] border border-[var(--brand-accent)]/25 bg-[var(--brand-accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--brand-accent)]">
                     Pro
                   </span>
                 </div>
-                <p className="text-xs text-[#526071]">
+                <p className="text-xs text-[var(--ink-secondary)]">
                   Synchronisation no-code entrante et sortante.
                 </p>
               </div>
@@ -287,7 +287,7 @@ export function IntegrationsClient({
             {planTier !== 'PRO' ? (
               <Link
                 href="/checkout?plan=PRO"
-                className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B]"
+                className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
               >
                 Débloquer avec Pro <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
               </Link>
@@ -311,34 +311,34 @@ export function IntegrationsClient({
 
           <div className="grid gap-5 md:grid-cols-2">
             {/* Block A: Webhook entrant */}
-            <div className="space-y-3 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-4">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#0B1320]">
+            <div className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink-primary)]">
                 <span>Webhook entrant (alimenter Recover)</span>
                 <SmartTooltip content="Envoyez un POST JSON authentifié par x-inbound-secret." clickToToggle>
-                  <button type="button" aria-label="Détails webhook entrant" className="text-[#7B8794] hover:text-[#1E4D7B]">
+                  <button type="button" aria-label="Détails webhook entrant" className="text-[var(--ink-muted)] hover:text-[var(--brand-accent)]">
                     <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </button>
                 </SmartTooltip>
               </div>
-              <div className="flex items-center gap-2 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-2">
-                <code className="flex-1 truncate font-mono text-xs text-[#0B1320]">
+              <div className="flex items-center gap-2 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-2">
+                <code className="flex-1 truncate font-mono text-xs text-[var(--ink-primary)]">
                   {inboundEndpointUrl}
                 </code>
                 <CopyButton value={inboundEndpointUrl} tooltip="Copier l’URL du webhook" iconOnly />
               </div>
 
-              <div className="text-xs font-semibold text-[#526071]">
+              <div className="text-xs font-semibold text-[var(--ink-secondary)]">
                 En-tête <code className="font-mono">x-inbound-secret</code>
               </div>
-              <div className="flex items-center gap-1.5 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] p-2">
-                <code className="flex-1 truncate font-mono text-xs text-[#0B1320]">
+              <div className="flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-2">
+                <code className="flex-1 truncate font-mono text-xs text-[var(--ink-primary)]">
                   {showSecret ? secret || 'Non généré' : '••••••••••••••••••••••••'}
                 </code>
                 <SmartTooltip content={showSecret ? 'Masquer le secret' : 'Afficher le secret'}>
                   <button
                     type="button"
                     onClick={() => setShowSecret((s) => !s)}
-                    className="rounded-[5px] p-1.5 text-[#526071] hover:bg-[#F1F0EC]"
+                    className="rounded-[5px] p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]"
                     aria-label="Afficher ou masquer le secret"
                   >
                     {showSecret ? <EyeOff className="h-3.5 w-3.5" strokeWidth={1.5} /> : <Eye className="h-3.5 w-3.5" strokeWidth={1.5} />}
@@ -351,7 +351,7 @@ export function IntegrationsClient({
                     disabled={regenerating}
                     onClick={handleRegenerateSecret}
                     aria-label="Régénérer le secret"
-                    className="inline-flex items-center gap-1 rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-2 py-1 text-[11px] font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
+                    className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
                   >
                     <RefreshCw className={`h-3 w-3 ${regenerating ? 'animate-spin' : ''}`} strokeWidth={1.5} />
                     Régénérer
@@ -361,15 +361,15 @@ export function IntegrationsClient({
             </div>
 
             {/* Block B: Webhook sortant / Callback */}
-            <div className="flex flex-col justify-between space-y-3 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-4">
+            <div className="flex flex-col justify-between space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
               <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#0B1320]">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink-primary)]">
                   <span>Webhook sortant / Callback</span>
                   <SmartTooltip
                     content="URL appelée lorsqu’un dossier change de statut (facture payée, réponse détectée)."
                     clickToToggle
                   >
-                    <button type="button" aria-label="Détails webhook sortant" className="text-[#7B8794] hover:text-[#1E4D7B]">
+                    <button type="button" aria-label="Détails webhook sortant" className="text-[var(--ink-muted)] hover:text-[var(--brand-accent)]">
                       <Info className="h-3.5 w-3.5" strokeWidth={1.5} />
                     </button>
                   </SmartTooltip>
@@ -378,14 +378,14 @@ export function IntegrationsClient({
                   value={webhookUrl}
                   onChange={(e) => setWebhookUrl(e.target.value)}
                   placeholder="https://hook.eu1.make.com/…"
-                  className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-3 py-2 text-xs text-[#0B1320]"
+                  className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-2 text-xs text-[var(--ink-primary)]"
                 />
               </div>
               <div className="flex justify-end">
                 <button
                   type="button"
                   onClick={handleSaveWebhook}
-                  className="rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
+                  className="rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
                 >
                   Enregistrer &amp; activer
                 </button>
@@ -404,29 +404,29 @@ export function IntegrationsClient({
 
       {/* Palier 3 : Connecteurs à venir */}
       <section className="space-y-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[#526071]">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
           3. Connecteurs directs &amp; boîte mail à venir
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {/* Mail & SPF/DKIM/DMARC card */}
-          <div className="flex flex-col justify-between rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
+          <div className="flex flex-col justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-5">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#0B1320]">
-                  <Inbox className="h-4 w-4 shrink-0 text-[#1E4D7B]" strokeWidth={1.5} />
+                <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--ink-primary)]">
+                  <Inbox className="h-4 w-4 shrink-0 text-[var(--brand-accent)]" strokeWidth={1.5} />
                   Expédition pro
                 </h3>
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-[10px] font-semibold text-[#1F5E42]">
                   SMTP / DNS
                 </span>
               </div>
-              <p className="mt-2 text-xs text-[#526071]">
+              <p className="mt-2 text-xs text-[var(--ink-secondary)]">
                 SMTP &amp; domaine authentifié actifs.
               </p>
             </div>
             <Link
               href="/settings"
-              className="mt-4 inline-flex w-full items-center justify-center rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
+              className="mt-4 inline-flex w-full items-center justify-center rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
             >
               Configurer
             </Link>
@@ -435,23 +435,23 @@ export function IntegrationsClient({
           {partners.map((p) => (
             <div
               key={p.id}
-              className="flex flex-col justify-between rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5"
+              className="flex flex-col justify-between rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-5"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#0B1320]">{p.display_name}</h3>
+                  <h3 className="text-sm font-bold text-[var(--ink-primary)]">{p.display_name}</h3>
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-[5px] bg-[#FDF6E9] px-2 py-0.5 text-[10px] font-semibold text-[#8A5300]">
                     <Clock className="h-3 w-3 text-[#D97706]" strokeWidth={1.5} /> Bientôt
                   </span>
                 </div>
-                <p className="mt-2 text-xs text-[#526071]">
+                <p className="mt-2 text-xs text-[var(--ink-secondary)]">
                   Connecteur API en préparation. En attendant : PDF IA, BCC ou CSV.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => handleRequestPartner(p.provider, p.display_name)}
-                className="mt-4 w-full rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
+                className="mt-4 w-full rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
               >
                 Demander la connexion
               </button>

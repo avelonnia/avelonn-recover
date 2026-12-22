@@ -88,16 +88,16 @@ export function GlobalPdfDropzone() {
   return (
     <div
       aria-live="polite"
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-[#F7F6F2]/90 p-6 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[90] flex items-center justify-center bg-[var(--bg-canvas)]/90 p-6 backdrop-blur-[2px]"
     >
-      <div className="flex max-w-md flex-col items-center rounded-[6px] border-2 border-dashed border-[#1E4D7B] bg-[#FFFFFF] px-10 py-10 text-center">
-        <div className="flex h-11 w-11 items-center justify-center rounded-[6px] border border-[#E4E2DC] bg-[#EDF3F8] text-[#1E4D7B]">
+      <div className="flex max-w-md flex-col items-center rounded-[6px] border-2 border-dashed border-[var(--brand-accent)] bg-[#FFFFFF] px-10 py-10 text-center">
+        <div className="flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]">
           <FileUp className="h-5 w-5" strokeWidth={1.5} />
         </div>
-        <p className="mt-3 text-sm font-semibold text-[#0B1320]">
+        <p className="mt-3 text-sm font-semibold text-[var(--ink-primary)]">
           Déposez votre PDF pour lancer l’analyse
         </p>
-        <p className="mt-1 text-xs text-[#526071]">
+        <p className="mt-1 text-xs text-[var(--ink-secondary)]">
           Extraction IA Vision · PDF, PNG ou JPG
         </p>
       </div>

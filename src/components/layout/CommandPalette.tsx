@@ -383,7 +383,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex items-start justify-center bg-[#0B1320]/35 px-4 pt-16 sm:pt-24"
+      className="fixed inset-0 z-[95] flex items-start justify-center bg-[#111018]/35 px-4 pt-16 sm:pt-24"
       onClick={onClose}
     >
       <div
@@ -391,10 +391,10 @@ export function CommandPalette({
         aria-modal="true"
         aria-label="Palette de commandes"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF]"
+        className="w-full max-w-xl overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF]"
       >
-        <div className="flex items-center gap-2.5 border-b border-[#E4E2DC] px-4 py-3">
-          <Search className="h-4 w-4 shrink-0 text-[#7B8794]" strokeWidth={1.5} />
+        <div className="flex items-center gap-2.5 border-b border-[var(--border-hairline)] px-4 py-3">
+          <Search className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" strokeWidth={1.5} />
           <input
             ref={inputRef}
             value={query}
@@ -403,13 +403,13 @@ export function CommandPalette({
               setSelectedIndex(0);
             }}
             placeholder="Rechercher un client, une facture, un écran ou une action…"
-            className="w-full bg-transparent text-sm text-[#0B1320] placeholder-[#7B8794] outline-none"
+            className="w-full bg-transparent text-sm text-[var(--ink-primary)] placeholder-[var(--ink-muted)] outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="rounded-[5px] border border-[#E4E2DC] px-1.5 py-0.5 font-mono text-[10px] text-[#526071] hover:bg-[#F1F0EC]"
+            className="rounded-[5px] border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]"
           >
             Échap
           </button>
@@ -425,14 +425,14 @@ export function CommandPalette({
 
           {grouped.length === 0 && !loadingRecords ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
-              <X className="h-5 w-5 text-[#7B8794]" strokeWidth={1.5} />
-              <p className="mt-2 text-xs text-[#526071]">Aucun résultat pour « {query} ».</p>
+              <X className="h-5 w-5 text-[var(--ink-muted)]" strokeWidth={1.5} />
+              <p className="mt-2 text-xs text-[var(--ink-secondary)]">Aucun résultat pour « {query} ».</p>
             </div>
           ) : (
             <div className="space-y-3">
               {grouped.map((section) => (
                 <div key={section.group}>
-                  <div className="px-2.5 py-1 text-[11px] font-semibold text-[#7B8794]">
+                  <div className="px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-muted)]">
                     {section.group}
                   </div>
                   <div className="space-y-0.5">
@@ -448,24 +448,24 @@ export function CommandPalette({
                           onClick={item.onSelect}
                           className={`flex w-full items-center justify-between gap-3 rounded-[5px] px-2.5 py-2 text-left text-xs transition-colors ${
                             active
-                              ? 'bg-[#EDF3F8] text-[#0B1320]'
-                              : 'text-[#0B1320] hover:bg-[#F1F0EC]'
+                              ? 'bg-[var(--brand-accent-soft)] text-[var(--ink-primary)]'
+                              : 'text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]'
                           }`}
                         >
                           <span className="flex min-w-0 items-center gap-2.5">
                             <Icon
-                              className={`h-4 w-4 shrink-0 ${active ? 'text-[#1E4D7B]' : 'text-[#526071]'}`}
+                              className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent)]' : 'text-[var(--ink-secondary)]'}`}
                               strokeWidth={1.5}
                             />
                             <span className="truncate font-medium">{item.label}</span>
                           </span>
                           <span className="flex shrink-0 items-center gap-2">
                             {item.meta && (
-                              <span className="tabular-nums text-[11px] text-[#7B8794]">
+                              <span className="tabular-nums text-[11px] text-[var(--ink-muted)]">
                                 {item.meta}
                               </span>
                             )}
-                            {active && <ArrowRight className="h-3.5 w-3.5 text-[#1E4D7B]" strokeWidth={1.5} />}
+                            {active && <ArrowRight className="h-3.5 w-3.5 text-[var(--brand-accent)]" strokeWidth={1.5} />}
                           </span>
                         </button>
                       );
@@ -477,7 +477,7 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#E4E2DC] bg-[#F7F6F2] px-4 py-2 text-[11px] text-[#7B8794]">
+        <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2 text-[11px] text-[var(--ink-muted)]">
           <span>↑↓ naviguer · Entrée ouvrir</span>
           <span className="font-mono">⌘K / Ctrl+K</span>
         </div>

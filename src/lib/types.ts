@@ -77,6 +77,9 @@ export interface WorkspaceRow {
   current_period_end?: string | null;
   require_otp_new_device?: boolean;
   onboarding_checklist_dismissed?: boolean;
+  brand_primary_color?: string | null;
+  brand_secondary_color?: string | null;
+  brand_surface_style?: string | null;
   created_at: string;
   updated_at: string;
 }

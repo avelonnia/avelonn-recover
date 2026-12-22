@@ -71,14 +71,14 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] p-4 sm:p-8">
-      <div className="mx-auto max-w-3xl rounded-[6px] border border-[#E4E2DC] bg-white p-6 sm:p-10">
-        <div className="flex items-center justify-between border-b border-[#E4E2DC] pb-5">
+    <div className="min-h-screen bg-[#F8F8FB] p-4 sm:p-8">
+      <div className="mx-auto max-w-3xl rounded-[6px] border border-[#E6E6EE] bg-white p-6 sm:p-10">
+        <div className="flex items-center justify-between border-b border-[#E6E6EE] pb-5">
           <div className="flex items-center gap-2.5">
             <BrandMark size={32} />
-            <span className="font-bold text-[#0B1320]">Configuration Avelonn Recover</span>
+            <span className="font-bold text-[#111018]">Configuration Avelonn Recover</span>
           </div>
-          <span className="rounded-[5px] border border-[#E4E2DC] bg-[#EDF3F8] px-3 py-1 font-mono text-xs font-semibold tabular-nums text-[#1E4D7B]">
+          <span className="rounded-[5px] border border-[#E6E6EE] bg-[#F2EEFF] px-3 py-1 font-mono text-xs font-semibold tabular-nums text-[#6E52F5]">
             Étape {step} / 3
           </span>
         </div>
@@ -86,14 +86,14 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
         {step === 1 && (
           <div className="mt-6 space-y-5">
             <div>
-              <h1 className="text-2xl font-bold text-[#0B1320]">Votre entreprise</h1>
-              <p className="mt-1 text-sm text-[#526071]">
+              <h1 className="text-2xl font-bold text-[#111018]">Votre entreprise</h1>
+              <p className="mt-1 text-sm text-[#555466]">
                 Ces paramètres servent à personnaliser vos relances et vos mentions légales.
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">
+                <label className="mb-1 block text-xs font-semibold text-[#555466]">
                   Nom de l’entreprise *
                 </label>
                 <input
@@ -101,15 +101,15 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="Ex. Atelier Horizon SAS"
-                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3.5 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
+                  className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">Pays / Cadre légal</label>
+                <label className="mb-1 block text-xs font-semibold text-[#555466]">Pays / Cadre légal</label>
                 <select
                   value={countryCode}
                   onChange={(e) => setCountryCode(e.target.value as CountryCode)}
-                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3.5 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
+                  className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
                 >
                   <option value="FR">France (FR)</option>
                   <option value="EU">Union Européenne (EU)</option>
@@ -117,11 +117,11 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">Devise par défaut</label>
+                <label className="mb-1 block text-xs font-semibold text-[#555466]">Devise par défaut</label>
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value as 'EUR' | 'USD' | 'GBP' | 'CHF')}
-                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3.5 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
+                  className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
                 >
                   <option value="EUR">EUR (€)</option>
                   <option value="USD">USD ($)</option>
@@ -130,21 +130,21 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">Email Reply-To *</label>
+                <label className="mb-1 block text-xs font-semibold text-[#555466]">Email Reply-To *</label>
                 <input
                   type="email"
                   required
                   value={replyToEmail}
                   onChange={(e) => setReplyToEmail(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3.5 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
+                  className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">Fuseau horaire</label>
+                <label className="mb-1 block text-xs font-semibold text-[#555466]">Fuseau horaire</label>
                 <select
                   value={timezone}
                   onChange={(e) => setTimezone(e.target.value)}
-                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3.5 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
+                  className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
                 >
                   <option value="Europe/Paris">Europe/Paris</option>
                   <option value="Europe/London">Europe/London</option>
@@ -153,11 +153,11 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">Langue principale</label>
+                <label className="mb-1 block text-xs font-semibold text-[#555466]">Langue principale</label>
                 <select
                   value={defaultLocale}
                   onChange={(e) => setDefaultLocale(e.target.value as Locale)}
-                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3.5 py-2.5 text-sm text-[#0B1320] outline-none focus:border-[#1E4D7B] focus:bg-white"
+                  className="w-full rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] px-3.5 py-2.5 text-sm text-[#111018] outline-none focus:border-[#6E52F5] focus:bg-white"
                 >
                   <option value="fr">Français</option>
                   <option value="en">English</option>
@@ -169,7 +169,7 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
                 type="button"
                 disabled={companyName.trim().length < 2 || !replyToEmail.includes('@')}
                 onClick={() => setStep(2)}
-                className="inline-flex items-center gap-2 rounded-[6px] bg-[#0B1320] px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-[6px] bg-[#6E52F5] px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:bg-[#5B3EE0] disabled:opacity-50"
               >
                 Continuer <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
               </button>
@@ -180,8 +180,8 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
         {step === 2 && (
           <div className="mt-6 space-y-5">
             <div>
-              <h1 className="text-2xl font-bold text-[#0B1320]">Vos Playbooks actifs</h1>
-              <p className="mt-1 text-sm text-[#526071]">
+              <h1 className="text-2xl font-bold text-[#111018]">Vos Playbooks actifs</h1>
+              <p className="mt-1 text-sm text-[#555466]">
                 En mode Co-pilote, chaque relance attend votre validation en 1 clic avant envoi.
               </p>
             </div>
@@ -192,7 +192,7 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
                 return (
                   <div
                     key={pb.playbookType}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-4"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#E6E6EE] bg-[#F8F8FB] p-4"
                   >
                     <label className="flex items-start gap-3">
                       <input
@@ -203,11 +203,11 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
                           next[idx] = { ...pb, isEnabled: e.target.checked };
                           setPlaybooks(next);
                         }}
-                        className="mt-1 h-4 w-4 rounded accent-[#1E4D7B]"
+                        className="mt-1 h-4 w-4 rounded accent-[#6E52F5]"
                       />
                       <div>
-                        <div className="text-sm font-bold text-[#0B1320]">{info.fr}</div>
-                        <div className="text-xs text-[#526071]">{info.descriptionFr}</div>
+                        <div className="text-sm font-bold text-[#111018]">{info.fr}</div>
+                        <div className="text-xs text-[#555466]">{info.descriptionFr}</div>
                       </div>
                     </label>
                     <select
@@ -217,7 +217,7 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
                         next[idx] = { ...pb, automationMode: e.target.value as AutomationMode };
                         setPlaybooks(next);
                       }}
-                      className="rounded-[6px] border border-[#E4E2DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                      className="rounded-[6px] border border-[#E6E6EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#111018] outline-none focus:border-[#6E52F5]"
                     >
                       <option value="MANUAL">Manuel</option>
                       <option value="COPILOT">Co-pilote (recommandé)</option>
@@ -238,7 +238,7 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="rounded-[6px] border border-[#E4E2DC] bg-white px-5 py-2.5 text-sm font-semibold text-[#526071] transition-colors hover:bg-[#F1F0EC]"
+                className="rounded-[6px] border border-[#E6E6EE] bg-white px-5 py-2.5 text-sm font-semibold text-[#555466] transition-colors hover:bg-[#F3F3F7]"
               >
                 Retour
               </button>
@@ -246,7 +246,7 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
                 type="button"
                 disabled={submitting}
                 onClick={handleBootstrap}
-                className="inline-flex items-center gap-2 rounded-[6px] bg-[#0B1320] px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-[6px] bg-[#6E52F5] px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:bg-[#5B3EE0] disabled:opacity-60"
               >
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />}
                 Créer mon espace
@@ -259,8 +259,8 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
           <div className="mt-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-bold text-[#0B1320]">Premier import IA Vision (optionnel)</h1>
-                <p className="mt-1 text-sm text-[#526071]">
+                <h1 className="text-2xl font-bold text-[#111018]">Premier import IA Vision (optionnel)</h1>
+                <p className="mt-1 text-sm text-[#555466]">
                   Déposez une facture ou passez directement au tableau de bord.
                 </p>
               </div>
@@ -270,7 +270,7 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
                   router.push('/dashboard');
                   router.refresh();
                 }}
-                className="rounded-[6px] border border-[#E4E2DC] bg-white px-4 py-2 text-xs font-semibold text-[#0B1320] transition-colors hover:bg-[#F1F0EC]"
+                className="rounded-[6px] border border-[#E6E6EE] bg-white px-4 py-2 text-xs font-semibold text-[#111018] transition-colors hover:bg-[#F3F3F7]"
               >
                 Passer cette étape →
               </button>

@@ -50,13 +50,13 @@ export function TrialBanner({
       className={`flex flex-wrap items-center justify-between gap-3 rounded-[6px] border px-4 py-3 ${
         expired
           ? 'border-[#C24136]/30 border-l-2 border-l-[#C24136] bg-[#FCEEEA]'
-          : 'border-[#E4E2DC] border-l-2 border-l-[#1E4D7B] bg-[#FFFFFF]'
+          : 'border-[var(--border-hairline)] border-l-2 border-l-[var(--brand-accent)] bg-[#FFFFFF]'
       }`}
     >
       <div className="flex items-start gap-3">
         <div
           className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] ${
-            expired ? 'bg-[#C24136] text-[#FFFFFF]' : 'bg-[#EDF3F8] text-[#1E4D7B]'
+            expired ? 'bg-[#C24136] text-[#FFFFFF]' : 'bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]'
           }`}
         >
           {expired ? (
@@ -66,14 +66,14 @@ export function TrialBanner({
           )}
         </div>
         <div>
-          <div className="tabular-nums text-xs font-bold text-[#0B1320] sm:text-sm">
+          <div className="tabular-nums text-xs font-bold text-[var(--ink-primary)] sm:text-sm">
             {expired
               ? `Essai gratuit ${TRIAL_DURATION_DAYS}\u00A0jours terminé — Nouveaux envois et extractions IA mis en pause`
               : `Essai gratuit ${TRIAL_DURATION_DAYS}\u00A0jours — ${daysLeft}\u00A0${
                   daysLeft > 1 ? 'jours restants' : 'jour restant'
                 } (fin le ${endDateFR})`}
           </div>
-          <p className="mt-0.5 tabular-nums text-xs text-[#526071]">
+          <p className="mt-0.5 tabular-nums text-xs text-[var(--ink-secondary)]">
             {expired
               ? 'Vos dossiers restent accessibles en lecture seule et exportables (RGPD). Activez Solo ou Pro pour reprendre vos envois.'
               : `1 seul essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise : ${PLAN_LIMITS.TRIAL.maxExtractions} extractions IA, ${PLAN_LIMITS.TRIAL.maxSentEmails} emails, ${PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers suivis.`}
@@ -84,7 +84,7 @@ export function TrialBanner({
       <div className="flex items-center gap-2">
         <Link
           href="/checkout?plan=SOLO"
-          className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B1320] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B]"
+          className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
         >
           Choisir Solo / Pro
           <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -94,7 +94,7 @@ export function TrialBanner({
             type="button"
             onClick={() => setDismissed(true)}
             aria-label="Masquer"
-            className="rounded-[5px] p-1.5 text-[#526071] hover:bg-[#F1F0EC]"
+            className="rounded-[5px] p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]"
           >
             <X className="h-4 w-4" strokeWidth={1.5} />
           </button>

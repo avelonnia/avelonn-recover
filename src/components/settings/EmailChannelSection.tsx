@@ -403,13 +403,13 @@ export function EmailChannelSection({
   return (
     <section
       id="boites-mail"
-      className="space-y-5 rounded-[6px] border border-[#E4E2DC] bg-white p-6"
+      className="space-y-5 rounded-[6px] border border-[var(--border-hairline)] bg-white p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Mail className="h-4 w-4 text-[#1E4D7B]" strokeWidth={1.5} />
-            <h2 className="text-lg font-bold text-[#0B1320]">
+            <Mail className="h-4 w-4 text-[var(--brand-accent)]" strokeWidth={1.5} />
+            <h2 className="text-lg font-bold text-[var(--ink-primary)]">
               Boîtes mail &amp; Expédition
             </h2>
             <HelpTip
@@ -418,17 +418,17 @@ export function EmailChannelSection({
               guideHref="/aide"
             />
           </div>
-          <p className="mt-1 text-xs text-[#526071]">
+          <p className="mt-1 text-xs text-[var(--ink-secondary)]">
             Reliez vos boîtes professionnelles pour envoyer sous votre vraie adresse.
           </p>
         </div>
 
-        <div className="rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] px-3.5 py-2 text-[11px]">
-          <div className="font-semibold text-[#7B8794]">Aperçu client :</div>
-          <div className="mt-0.5 text-[#0B1320]">
+        <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-[11px]">
+          <div className="font-semibold text-[var(--ink-muted)]">Aperçu client :</div>
+          <div className="mt-0.5 text-[var(--ink-primary)]">
             <strong>De :</strong> {previewFromName} &lt;{previewFromEmail}&gt;
           </div>
-          <div className="text-[#526071]">
+          <div className="text-[var(--ink-secondary)]">
             <strong>Répondre à :</strong> {previewReplyTo}
           </div>
         </div>
@@ -438,13 +438,13 @@ export function EmailChannelSection({
       {connections.length > 0 && (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-[#7B8794]">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--ink-muted)]">
               Boîtes connectées (<span className="tabular-nums">{connections.length}</span>)
             </h3>
             <button
               type="button"
               onClick={resetWizard}
-              className="inline-flex items-center gap-1 rounded-[5px] border border-[#E4E2DC] bg-[#EDF3F8] px-3 py-1 text-[11px] font-semibold text-[#1E4D7B] transition-colors hover:bg-[#E4E2DC]/50"
+              className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] px-3 py-1 text-[11px] font-semibold text-[var(--brand-accent)] transition-colors hover:bg-[var(--border-hairline)]/50"
             >
               <Plus className="h-3 w-3" strokeWidth={1.5} />
               Ajouter une autre boîte
@@ -459,18 +459,18 @@ export function EmailChannelSection({
                   key={conn.id || conn.sender_email || 'default'}
                   className={`flex flex-col justify-between gap-3 rounded-[6px] border p-4 ${
                     conn.is_default
-                      ? 'border-[#1E4D7B] border-l-2 bg-[#EDF3F8]/40'
-                      : 'border-[#E4E2DC] bg-white'
+                      ? 'border-[var(--brand-accent)] border-l-2 bg-[var(--brand-accent-soft)]/40'
+                      : 'border-[var(--border-hairline)] bg-white'
                   }`}
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#0B1320]">
+                      <span className="text-xs font-bold text-[var(--ink-primary)]">
                         {conn.label || conn.sender_email || 'Boîte entreprise'}
                       </span>
                       <div className="flex items-center gap-1.5">
                         {conn.is_default && (
-                          <span className="inline-flex items-center gap-1 rounded-[5px] bg-[#0B1320] px-2 py-0.5 text-[10px] font-semibold text-white">
+                          <span className="inline-flex items-center gap-1 rounded-[5px] bg-[var(--ink-primary)] px-2 py-0.5 text-[10px] font-semibold text-white">
                             <Star className="h-2.5 w-2.5" strokeWidth={1.5} />
                             Par défaut
                           </span>
@@ -480,7 +480,7 @@ export function EmailChannelSection({
                         </span>
                       </div>
                     </div>
-                    <div className="text-xs font-medium text-[#526071]">
+                    <div className="text-xs font-medium text-[var(--ink-secondary)]">
                       {conn.sender_email || 'Via domaine Avelonn'}
                     </div>
                     {conn.last_error && (
@@ -488,12 +488,12 @@ export function EmailChannelSection({
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 border-t border-[#E4E2DC] pt-2.5 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-hairline)] pt-2.5 text-[11px]">
                     {!conn.is_default && conn.id && (
                       <button
                         type="button"
                         onClick={() => void handleSetDefault(conn.id!)}
-                        className="rounded-[5px] border border-[#E4E2DC] bg-white px-2.5 py-1 font-semibold text-[#0B1320] transition-colors hover:bg-[#F1F0EC]"
+                        className="rounded-[5px] border border-[var(--border-hairline)] bg-white px-2.5 py-1 font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-sidebar)]"
                       >
                         Définir par défaut
                       </button>
@@ -503,7 +503,7 @@ export function EmailChannelSection({
                         type="button"
                         disabled={testingId === conn.id}
                         onClick={() => void handleTestExisting(conn)}
-                        className="inline-flex items-center gap-1 rounded-[5px] border border-[#E4E2DC] bg-white px-2.5 py-1 font-semibold text-[#0B1320] transition-colors hover:bg-[#F1F0EC]"
+                        className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-white px-2.5 py-1 font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-sidebar)]"
                       >
                         {testingId === conn.id ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -517,7 +517,7 @@ export function EmailChannelSection({
                       <button
                         type="button"
                         onClick={() => openEditMailbox(conn)}
-                        className="rounded-[5px] border border-[#E4E2DC] bg-white px-2.5 py-1 font-semibold text-[#526071] transition-colors hover:bg-[#F1F0EC]"
+                        className="rounded-[5px] border border-[var(--border-hairline)] bg-white px-2.5 py-1 font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-sidebar)]"
                       >
                         Modifier
                       </button>
@@ -528,7 +528,7 @@ export function EmailChannelSection({
                           type="button"
                           aria-label="Supprimer cette boîte"
                           onClick={() => void handleDeleteMailbox(conn.id!)}
-                          className="rounded-[5px] border border-transparent p-1.5 text-[#7B8794] transition-colors hover:border-[#C24136]/30 hover:bg-[#FCEEEA] hover:text-[#9B2C2C]"
+                          className="rounded-[5px] border border-transparent p-1.5 text-[var(--ink-muted)] transition-colors hover:border-[#C24136]/30 hover:bg-[#FCEEEA] hover:text-[#9B2C2C]"
                         >
                           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                         </button>
@@ -549,12 +549,12 @@ export function EmailChannelSection({
           onClick={() => setSelectedCard('GOOGLE')}
           className={`cursor-pointer rounded-[6px] border p-4 transition-colors ${
             selectedCard === 'GOOGLE'
-              ? 'border-[#1E4D7B] border-l-2 bg-[#EDF3F8]/40'
-              : 'border-[#E4E2DC] bg-white hover:bg-[#F7F6F2]'
+              ? 'border-[var(--brand-accent)] border-l-2 bg-[var(--brand-accent-soft)]/40'
+              : 'border-[var(--border-hairline)] bg-white hover:bg-[var(--bg-canvas)]'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#0B1320]">Google / Gmail</span>
+            <span className="text-xs font-bold text-[var(--ink-primary)]">Google / Gmail</span>
             <span
               className={`inline-flex items-center gap-1 rounded-[5px] px-2 py-0.5 text-[10px] font-semibold ${
                 gmailEnabled
@@ -566,14 +566,14 @@ export function EmailChannelSection({
               {gmailEnabled ? 'OAuth prêt' : 'Validation en cours'}
             </span>
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-[#526071]">
+          <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
             Les emails partent depuis votre vraie adresse Gmail / Workspace et apparaissent dans vos Envoyés.
           </p>
           <div className="mt-3 space-y-1.5">
             {gmailEnabled ? (
               <a
                 href={`/api/email-connections/google/start?returnTo=${encodeURIComponent(returnTo)}`}
-                className="inline-flex w-full items-center justify-center rounded-[6px] bg-[#0B1320] px-3 py-2 text-[11px] font-semibold text-white transition-opacity hover:opacity-90"
+                className="inline-flex w-full items-center justify-center rounded-[6px] bg-[var(--brand-accent)] px-3 py-2 text-[11px] font-semibold text-[var(--brand-accent-ink)] transition-opacity hover:bg-[var(--brand-accent-hover)]"
               >
                 Connecter Google / Gmail
               </a>
@@ -584,7 +584,7 @@ export function EmailChannelSection({
                   e.stopPropagation();
                   applyPreset('GMAIL_SMTP');
                 }}
-                className="w-full rounded-[6px] border border-[#E4E2DC] bg-white px-3 py-2 text-[11px] font-semibold text-[#0B1320] transition-colors hover:bg-[#F1F0EC]"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-white px-3 py-2 text-[11px] font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-sidebar)]"
               >
                 Connecter Gmail via mot de passe d’application
               </button>
@@ -597,12 +597,12 @@ export function EmailChannelSection({
           onClick={() => setSelectedCard('MICROSOFT')}
           className={`cursor-pointer rounded-[6px] border p-4 transition-colors ${
             selectedCard === 'MICROSOFT'
-              ? 'border-[#1E4D7B] border-l-2 bg-[#EDF3F8]/40'
-              : 'border-[#E4E2DC] bg-white hover:bg-[#F7F6F2]'
+              ? 'border-[var(--brand-accent)] border-l-2 bg-[var(--brand-accent-soft)]/40'
+              : 'border-[var(--border-hairline)] bg-white hover:bg-[var(--bg-canvas)]'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#0B1320]">Microsoft 365 / Outlook</span>
+            <span className="text-xs font-bold text-[var(--ink-primary)]">Microsoft 365 / Outlook</span>
             <span
               className={`inline-flex items-center gap-1 rounded-[5px] px-2 py-0.5 text-[10px] font-semibold ${
                 microsoftEnabled
@@ -614,14 +614,14 @@ export function EmailChannelSection({
               {microsoftEnabled ? 'OAuth prêt' : 'Validation en cours'}
             </span>
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-[#526071]">
+          <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
             Envoi via votre messagerie Microsoft 365 / Outlook avec copie automatique dans vos Éléments envoyés.
           </p>
           <div className="mt-3 space-y-1.5">
             {microsoftEnabled ? (
               <a
                 href={`/api/email-connections/microsoft/start?returnTo=${encodeURIComponent(returnTo)}`}
-                className="inline-flex w-full items-center justify-center rounded-[6px] bg-[#0B1320] px-3 py-2 text-[11px] font-semibold text-white transition-opacity hover:opacity-90"
+                className="inline-flex w-full items-center justify-center rounded-[6px] bg-[var(--brand-accent)] px-3 py-2 text-[11px] font-semibold text-[var(--brand-accent-ink)] transition-opacity hover:bg-[var(--brand-accent-hover)]"
               >
                 Connecter Microsoft 365 / Outlook
               </a>
@@ -632,7 +632,7 @@ export function EmailChannelSection({
                   e.stopPropagation();
                   applyPreset('OUTLOOK_SMTP');
                 }}
-                className="w-full rounded-[6px] border border-[#E4E2DC] bg-white px-3 py-2 text-[11px] font-semibold text-[#0B1320] transition-colors hover:bg-[#F1F0EC]"
+                className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-white px-3 py-2 text-[11px] font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-sidebar)]"
               >
                 Connecter Outlook via assistant guidé
               </button>
@@ -646,20 +646,20 @@ export function EmailChannelSection({
           onClick={() => setSelectedCard('SMTP')}
           className={`flex flex-col justify-between rounded-[6px] border p-4 text-left transition-colors ${
             selectedCard === 'SMTP'
-              ? 'border-[#1E4D7B] border-l-2 bg-[#EDF3F8]/40'
-              : 'border-[#E4E2DC] bg-white hover:bg-[#F7F6F2]'
+              ? 'border-[var(--brand-accent)] border-l-2 bg-[var(--brand-accent-soft)]/40'
+              : 'border-[var(--border-hairline)] bg-white hover:bg-[var(--bg-canvas)]'
           }`}
         >
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#0B1320]">Autre boîte mail pro</span>
-              <Server className="h-3.5 w-3.5 text-[#1E4D7B]" strokeWidth={1.5} />
+              <span className="text-xs font-bold text-[var(--ink-primary)]">Autre boîte mail pro</span>
+              <Server className="h-3.5 w-3.5 text-[var(--brand-accent)]" strokeWidth={1.5} />
             </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-[#526071]">
+            <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
               Assistant guidé pour OVH, IONOS, Hostinger, Infomaniak, Zoho, iCloud, Gmail ou Outlook.
             </p>
           </div>
-          <span className="mt-3 inline-block text-[11px] font-bold text-[#1E4D7B]">
+          <span className="mt-3 inline-block text-[11px] font-bold text-[var(--brand-accent)]">
             Configurer ci-dessous ↓
           </span>
         </button>
@@ -670,22 +670,22 @@ export function EmailChannelSection({
           onClick={() => setSelectedCard('PLATFORM')}
           className={`flex flex-col justify-between rounded-[6px] border p-4 text-left transition-colors ${
             selectedCard === 'PLATFORM'
-              ? 'border-[#1E4D7B] border-l-2 bg-[#EDF3F8]/40'
-              : 'border-[#E4E2DC] bg-white hover:bg-[#F7F6F2]'
+              ? 'border-[var(--brand-accent)] border-l-2 bg-[var(--brand-accent-soft)]/40'
+              : 'border-[var(--border-hairline)] bg-white hover:bg-[var(--bg-canvas)]'
           }`}
         >
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#0B1320]">Envoi via Avelonn</span>
+              <span className="text-xs font-bold text-[var(--ink-primary)]">Envoi via Avelonn</span>
               <span className="rounded-[5px] bg-[#F2F4F7] px-2 py-0.5 text-[10px] font-semibold text-[#475467]">
                 Démarrage rapide
               </span>
             </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-[#526071]">
+            <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
               Sans connecter de boîte. Recommandé uniquement pour tester.
             </p>
           </div>
-          <span className="mt-3 inline-block text-[11px] font-semibold text-[#7B8794]">
+          <span className="mt-3 inline-block text-[11px] font-semibold text-[var(--ink-muted)]">
             Sans connexion
           </span>
         </button>
@@ -693,7 +693,7 @@ export function EmailChannelSection({
 
       {/* Platform quick-start explanation */}
       {selectedCard === 'PLATFORM' && (
-        <div className="rounded-[6px] border border-[#E4E2DC] border-l-2 border-l-[#D97706] bg-[#FDF6E9] p-4 text-xs text-[#8A5300] space-y-1.5">
+        <div className="rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[#D97706] bg-[#FDF6E9] p-4 text-xs text-[#8A5300] space-y-1.5">
           <p className="font-bold">Mode Démarrage rapide — sans connexion</p>
           <p>
             Envoyé via le domaine Avelonn au nom de <strong>{workspace.company_name}</strong> ; les réponses clients sont redirigées vers{' '}
@@ -704,16 +704,16 @@ export function EmailChannelSection({
 
       {/* Guided 3-step SMTP/IMAP Wizard */}
       {selectedCard === 'SMTP' && (
-        <div className="space-y-4 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-5">
+        <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#0B1320]">
+            <h3 className="text-sm font-bold text-[var(--ink-primary)]">
               {editingId ? 'Modifier la boîte mail' : 'Assistant guidé — Connecter une boîte mail en 3 étapes'}
             </h3>
             {editingId && (
               <button
                 type="button"
                 onClick={resetWizard}
-                className="text-xs font-semibold text-[#1E4D7B] hover:underline"
+                className="text-xs font-semibold text-[var(--brand-accent)] hover:underline"
               >
                 + Ajouter plutôt une nouvelle boîte
               </button>
@@ -722,7 +722,7 @@ export function EmailChannelSection({
 
           {/* Step 1: Visual provider selector */}
           <div className="space-y-2">
-            <div className="text-xs font-bold text-[#526071]">
+            <div className="text-xs font-bold text-[var(--ink-secondary)]">
               Étape 1 · Choisissez votre fournisseur de messagerie
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -733,8 +733,8 @@ export function EmailChannelSection({
                   onClick={() => applyPreset(preset.id)}
                   className={`rounded-[6px] border px-3 py-2 text-left text-xs font-semibold transition-colors ${
                     providerPreset === preset.id
-                      ? 'border-[#1E4D7B] bg-[#EDF3F8] text-[#1E4D7B]'
-                      : 'border-[#E4E2DC] bg-white text-[#0B1320] hover:bg-[#F1F0EC]'
+                      ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]'
+                      : 'border-[var(--border-hairline)] bg-white text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]'
                   }`}
                 >
                   {preset.label}
@@ -743,12 +743,12 @@ export function EmailChannelSection({
             </div>
 
             {/* Contextual concise help */}
-            <div className="rounded-[6px] border border-[#E4E2DC] border-l-2 border-l-[#1E4D7B] bg-white p-3 text-xs text-[#0B1320]">
+            <div className="rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--brand-accent)] bg-white p-3 text-xs text-[var(--ink-primary)]">
               <div className="flex items-center gap-1.5 font-bold">
-                <HelpCircle className="h-3.5 w-3.5 shrink-0 text-[#1E4D7B]" strokeWidth={1.5} />
+                <HelpCircle className="h-3.5 w-3.5 shrink-0 text-[var(--brand-accent)]" strokeWidth={1.5} />
                 {activePreset.helpTitle}
               </div>
-              <ul className="mt-1 space-y-0.5 text-[11px] text-[#526071]">
+              <ul className="mt-1 space-y-0.5 text-[11px] text-[var(--ink-secondary)]">
                 {activePreset.helpSteps.map((s, idx) => (
                   <li key={idx}>• {s}</li>
                 ))}
@@ -758,13 +758,13 @@ export function EmailChannelSection({
 
           {/* Step 2: Simple inputs */}
           <div className="space-y-3">
-            <div className="text-xs font-bold text-[#526071]">
+            <div className="text-xs font-bold text-[var(--ink-secondary)]">
               Étape 2 · Renseignez votre adresse et votre mot de passe d’accès
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                   Adresse email professionnelle *
                 </label>
                 <input
@@ -777,24 +777,24 @@ export function EmailChannelSection({
                     }
                   }}
                   placeholder="compta@votre-entreprise.fr"
-                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-white px-3 py-2 text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-white px-3 py-2 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                   Nom affiché au client
                 </label>
                 <input
                   value={senderName}
                   onChange={(e) => setSenderName(e.target.value)}
                   placeholder="Camille — Atelier Horizon"
-                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-white px-3 py-2 text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-white px-3 py-2 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                   Mot de passe ou mot de passe d’application *
                 </label>
                 <input
@@ -802,36 +802,36 @@ export function EmailChannelSection({
                   value={smtpPassword}
                   onChange={(e) => setSmtpPassword(e.target.value)}
                   placeholder={editingId ? '•••••••• (laisser vide pour conserver)' : 'Code à 16 caractères ou mot de passe'}
-                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-white px-3 py-2 text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-white px-3 py-2 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                   Libellé interne (ex. Comptabilité, Commercial)
                 </label>
                 <input
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder="Boîte comptabilité"
-                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-white px-3 py-2 text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-white px-3 py-2 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                 />
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-xs font-medium text-[#0B1320] cursor-pointer">
+            <label className="flex items-center gap-2 text-xs font-medium text-[var(--ink-primary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={imapSyncEnabled}
                 onChange={(e) => setImapSyncEnabled(e.target.checked)}
-                className="h-4 w-4 rounded accent-[#1E4D7B]"
+                className="h-4 w-4 rounded accent-[var(--brand-accent)]"
               />
               <span>Détecter les réponses clients (IMAP lecture seule)</span>
               <SmartTooltip
                 content="Lit uniquement les en-têtes pour passer automatiquement le dossier en « Réponse reçue » dès qu’un client répond."
                 clickToToggle
               >
-                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-[#E4E2DC] bg-white text-[10px] font-bold text-[#526071]">
+                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-white text-[10px] font-bold text-[var(--ink-secondary)]">
                   ?
                 </span>
               </SmartTooltip>
@@ -842,84 +842,84 @@ export function EmailChannelSection({
               <button
                 type="button"
                 onClick={() => setShowAdvancedSmtp((v) => !v)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#526071] hover:text-[#0B1320]"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               >
                 {showAdvancedSmtp ? <ChevronUp className="h-3.5 w-3.5" strokeWidth={1.5} /> : <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.5} />}
                 Paramètres avancés (hôte, port, SSL/TLS, IMAP)
               </button>
 
               {showAdvancedSmtp && (
-                <div className="mt-3 grid gap-3 rounded-[6px] border border-[#E4E2DC] bg-white p-3.5 sm:grid-cols-3">
+                <div className="mt-3 grid gap-3 rounded-[6px] border border-[var(--border-hairline)] bg-white p-3.5 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#526071]">
+                    <label className="mb-1 block text-[11px] font-semibold text-[var(--ink-secondary)]">
                       Hôte SMTP
                     </label>
                     <input
                       value={smtpHost}
                       onChange={(e) => setSmtpHost(e.target.value)}
-                      className="w-full rounded-[5px] border border-[#E4E2DC] px-2.5 py-1.5 font-mono text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                      className="w-full rounded-[5px] border border-[var(--border-hairline)] px-2.5 py-1.5 font-mono text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#526071]">
+                    <label className="mb-1 block text-[11px] font-semibold text-[var(--ink-secondary)]">
                       Port SMTP
                     </label>
                     <input
                       type="number"
                       value={smtpPort}
                       onChange={(e) => setSmtpPort(Number(e.target.value) || 465)}
-                      className="w-full rounded-[5px] border border-[#E4E2DC] px-2.5 py-1.5 font-mono text-xs tabular-nums text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                      className="w-full rounded-[5px] border border-[var(--border-hairline)] px-2.5 py-1.5 font-mono text-xs tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#526071]">
+                    <label className="mb-1 block text-[11px] font-semibold text-[var(--ink-secondary)]">
                       Identifiant SMTP
                     </label>
                     <input
                       value={smtpUser}
                       onChange={(e) => setSmtpUser(e.target.value)}
                       placeholder={senderEmail}
-                      className="w-full rounded-[5px] border border-[#E4E2DC] px-2.5 py-1.5 text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                      className="w-full rounded-[5px] border border-[var(--border-hairline)] px-2.5 py-1.5 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#526071]">
+                    <label className="mb-1 block text-[11px] font-semibold text-[var(--ink-secondary)]">
                       Hôte IMAP (lecture réponses)
                     </label>
                     <input
                       value={imapHost}
                       onChange={(e) => setImapHost(e.target.value)}
-                      className="w-full rounded-[5px] border border-[#E4E2DC] px-2.5 py-1.5 font-mono text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                      className="w-full rounded-[5px] border border-[var(--border-hairline)] px-2.5 py-1.5 font-mono text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#526071]">
+                    <label className="mb-1 block text-[11px] font-semibold text-[var(--ink-secondary)]">
                       Port IMAP
                     </label>
                     <input
                       type="number"
                       value={imapPort}
                       onChange={(e) => setImapPort(Number(e.target.value) || 993)}
-                      className="w-full rounded-[5px] border border-[#E4E2DC] px-2.5 py-1.5 font-mono text-xs tabular-nums text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                      className="w-full rounded-[5px] border border-[var(--border-hairline)] px-2.5 py-1.5 font-mono text-xs tabular-nums text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#526071]">
+                    <label className="mb-1 block text-[11px] font-semibold text-[var(--ink-secondary)]">
                       Répondre à (Reply-To)
                     </label>
                     <input
                       type="email"
                       value={replyToEmail}
                       onChange={(e) => setReplyToEmail(e.target.value)}
-                      className="w-full rounded-[5px] border border-[#E4E2DC] px-2.5 py-1.5 text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                      className="w-full rounded-[5px] border border-[var(--border-hairline)] px-2.5 py-1.5 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                     />
                   </div>
-                  <label className="sm:col-span-3 flex items-center gap-2 text-xs text-[#526071]">
+                  <label className="sm:col-span-3 flex items-center gap-2 text-xs text-[var(--ink-secondary)]">
                     <input
                       type="checkbox"
                       checked={smtpSecure}
                       onChange={(e) => setSmtpSecure(e.target.checked)}
-                      className="h-3.5 w-3.5 rounded accent-[#1E4D7B]"
+                      className="h-3.5 w-3.5 rounded accent-[var(--brand-accent)]"
                     />
                     Chiffrement SSL direct (activé sur port 465 ; décochez pour STARTTLS sur port 587)
                   </label>
@@ -929,15 +929,15 @@ export function EmailChannelSection({
           </div>
 
           {/* Step 3: Mandatory Test & Save */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E2DC] pt-3">
-            <span className="text-xs font-semibold text-[#526071]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3">
+            <span className="text-xs font-semibold text-[var(--ink-secondary)]">
               Étape 3 · Testez l’envoi réel avant activation
             </span>
             <button
               type="button"
               disabled={saving || Boolean(testingId)}
               onClick={() => void saveAndTestSmtp()}
-              className="inline-flex items-center gap-2 rounded-[6px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-opacity hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
             >
               {saving || testingId ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -951,11 +951,11 @@ export function EmailChannelSection({
       )}
 
       {/* Collapsible Advanced Custom Domain (SPF / DKIM / DMARC) */}
-      <div className="border-t border-[#E4E2DC] pt-3">
+      <div className="border-t border-[var(--border-hairline)] pt-3">
         <button
           type="button"
           onClick={() => setShowCustomDomain((v) => !v)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#526071] hover:text-[#1E4D7B]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--brand-accent)]"
         >
           <Globe className="h-3.5 w-3.5" strokeWidth={1.5} />
           Utiliser un domaine personnalisé (SPF / DKIM / DMARC) — option avancée PME
@@ -963,10 +963,10 @@ export function EmailChannelSection({
         </button>
 
         {showCustomDomain && (
-          <div className="mt-3 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-4 space-y-3">
+          <div className="mt-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-3">
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex-1 min-w-[220px]">
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                   Adresse professionnelle d’expédition *
                 </label>
                 <input
@@ -974,14 +974,14 @@ export function EmailChannelSection({
                   value={customDomainEmail}
                   onChange={(e) => setCustomDomainEmail(e.target.value)}
                   placeholder="facturation@votre-entreprise.fr"
-                  className="w-full rounded-[6px] border border-[#E4E2DC] bg-white px-3 py-2 text-xs text-[#0B1320] outline-none focus:border-[#1E4D7B]"
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-white px-3 py-2 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                 />
               </div>
               <button
                 type="button"
                 disabled={verifyingDomain}
                 onClick={() => void handleVerifyDomain()}
-                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-opacity hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
               >
                 {verifyingDomain ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1007,14 +1007,14 @@ export function EmailChannelSection({
                 {dnsRecords.map((rec, i) => (
                   <div
                     key={`${rec.purpose}-${i}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#E4E2DC] bg-white p-2.5 text-[11px]"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-white p-2.5 text-[11px]"
                   >
                     <div className="min-w-0 flex-1">
-                      <span className="font-bold text-[#0B1320]">
+                      <span className="font-bold text-[var(--ink-primary)]">
                         {rec.purpose} ({rec.type})
                       </span>{' '}
-                      <span className="font-mono text-[#526071]">{rec.host}</span>
-                      <div className="font-mono text-[10px] text-[#526071] break-all">{rec.value}</div>
+                      <span className="font-mono text-[var(--ink-secondary)]">{rec.host}</span>
+                      <div className="font-mono text-[10px] text-[var(--ink-secondary)] break-all">{rec.value}</div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <CopyButton value={rec.value} label="Copier" />

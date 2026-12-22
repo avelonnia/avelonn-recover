@@ -40,6 +40,19 @@ const settingsSchema = z.object({
   reminders_global_enabled: z.boolean().optional(),
   require_otp_new_device: z.boolean().optional(),
   onboarding_checklist_dismissed: z.boolean().optional(),
+  brand_primary_color: z
+    .string()
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .nullable()
+    .optional(),
+  brand_secondary_color: z
+    .string()
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .nullable()
+    .optional(),
+  brand_surface_style: z.enum(['ARCHITECTURAL', 'PURE_WHITE', 'MINERAL']).nullable().optional(),
 });
 
 export async function PATCH(request: Request) {

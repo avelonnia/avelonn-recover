@@ -2,14 +2,14 @@ export function Skeleton({ className = '' }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-[6px] border border-[#E4E2DC]/60 bg-[#F1F0EC] ${className}`}
+      className={`animate-pulse rounded-[6px] border border-[var(--border-hairline)]/60 bg-[var(--bg-sidebar)] ${className}`}
     />
   );
 }
 
 export function CardSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="space-y-3 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-5">
+    <div className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-5">
       <div className="flex items-center justify-between gap-4">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-5 w-20" />
@@ -23,11 +23,11 @@ export function CardSkeleton({ rows = 3 }: { rows?: number }) {
 
 export function TableSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="overflow-hidden rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF]">
-      <div className="border-b border-[#E4E2DC] bg-[#F1F0EC]/60 px-4 py-3">
+    <div className="overflow-hidden rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF]">
+      <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)]/60 px-4 py-3">
         <Skeleton className="h-3.5 w-48" />
       </div>
-      <div className="divide-y divide-[#E4E2DC]">
+      <div className="divide-y divide-[var(--border-hairline)]">
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className="flex items-center justify-between gap-4 px-4 py-3.5">
             <div className="flex items-center gap-3">

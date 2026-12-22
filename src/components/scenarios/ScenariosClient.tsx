@@ -198,14 +198,14 @@ export function ScenariosClient({
     <div className="space-y-6">
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-[#0B1320]">Scénarios &amp; templates</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)]">Scénarios &amp; templates</h1>
           <HelpTip
             title="Personnalisation & variables"
             description="Adaptez vos messages FR/EN par Playbook, choisissez la boîte d’envoi et vérifiez le rendu exact sur un dossier réel avant d’envoyer un email test."
             guideHref="/aide"
           />
         </div>
-        <p className="mt-1 text-sm text-[#526071]">
+        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
           Modèles FR/EN par flux
         </p>
       </div>
@@ -225,8 +225,8 @@ export function ScenariosClient({
               }}
               className={`rounded-[5px] px-3.5 py-2 text-xs font-semibold transition-colors ${
                 active
-                  ? 'bg-[#0B1320] text-[#FFFFFF]'
-                  : 'border border-[#E4E2DC] bg-[#FFFFFF] text-[#526071] hover:bg-[#F1F0EC] hover:text-[#0B1320]'
+                  ? 'bg-[var(--ink-primary)] text-[#FFFFFF]'
+                  : 'border border-[var(--border-hairline)] bg-[#FFFFFF] text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)] hover:text-[var(--ink-primary)]'
               }`}
             >
               {formatPlaybookLabel(pb.playbook_type, 'fr')}
@@ -244,8 +244,8 @@ export function ScenariosClient({
             onClick={() => setSelectedRuleId(rule.id)}
             className={`rounded-[5px] border px-3 py-1.5 text-xs font-semibold transition-colors ${
               activeRule?.id === rule.id
-                ? 'border-[#1E4D7B] bg-[#EDF3F8] text-[#1E4D7B]'
-                : 'border-[#E4E2DC] bg-[#FFFFFF] text-[#526071] hover:bg-[#F1F0EC]'
+                ? 'border-[var(--brand-accent)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent)]'
+                : 'border-[var(--border-hairline)] bg-[#FFFFFF] text-[var(--ink-secondary)] hover:bg-[var(--bg-sidebar)]'
             }`}
           >
             {rule.name}
@@ -256,16 +256,16 @@ export function ScenariosClient({
       {activeRule && (
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Editor */}
-          <div className="space-y-4 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-6 lg:col-span-7">
+          <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex gap-1 rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] p-0.5">
+              <div className="flex gap-1 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5">
                 {(['fr', 'en'] as const).map((loc) => (
                   <button
                     key={loc}
                     type="button"
                     onClick={() => setEditLocale(loc)}
                     className={`rounded-[4px] px-3 py-1 text-xs font-bold transition-colors ${
-                      editLocale === loc ? 'bg-[#FFFFFF] text-[#0B1320]' : 'text-[#526071]'
+                      editLocale === loc ? 'bg-[#FFFFFF] text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)]'
                     }`}
                   >
                     {loc.toUpperCase()}
@@ -275,7 +275,7 @@ export function ScenariosClient({
               <select
                 value={activeRule.format_mode}
                 onChange={(e) => updateRuleLocal({ format_mode: e.target.value as 'PLAIN' | 'STYLED' })}
-                className="rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-1.5 text-xs font-semibold text-[#0B1320]"
+                className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)]"
               >
                 <option value="PLAIN">Texte sobre (recommandé)</option>
                 <option value="STYLED">Carte stylée</option>
@@ -284,18 +284,18 @@ export function ScenariosClient({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                   Nom d’expéditeur (optionnel)
                 </label>
                 <input
                   value={activeRule.sender_name_override ?? ''}
                   onChange={(e) => updateRuleLocal({ sender_name_override: e.target.value || null })}
                   placeholder={workspace.sender_name || workspace.company_name}
-                  className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs text-[#0B1320]"
+                  className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#526071]">
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                   Reply-To (optionnel)
                 </label>
                 <input
@@ -303,13 +303,13 @@ export function ScenariosClient({
                   value={activeRule.reply_to_override ?? ''}
                   onChange={(e) => updateRuleLocal({ reply_to_override: e.target.value || null })}
                   placeholder={workspace.reply_to_email}
-                  className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs text-[#0B1320]"
+                  className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)]"
                 />
               </div>
               <div>
                 <label
                   title="Séparez plusieurs adresses par des virgules."
-                  className="mb-1 block text-xs font-semibold text-[#526071]"
+                  className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]"
                 >
                   CC
                 </label>
@@ -324,13 +324,13 @@ export function ScenariosClient({
                     })
                   }
                   placeholder="compta@… (virgules)"
-                  className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs text-[#0B1320]"
+                  className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)]"
                 />
               </div>
               <div>
                 <label
                   title="Séparez plusieurs adresses par des virgules."
-                  className="mb-1 block text-xs font-semibold text-[#526071]"
+                  className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]"
                 >
                   BCC
                 </label>
@@ -345,14 +345,14 @@ export function ScenariosClient({
                     })
                   }
                   placeholder="archive@… (virgules)"
-                  className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs text-[#0B1320]"
+                  className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[#526071]">
-                <Mail className="h-3.5 w-3.5 text-[#1E4D7B]" strokeWidth={1.5} />
+              <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
+                <Mail className="h-3.5 w-3.5 text-[var(--brand-accent)]" strokeWidth={1.5} />
                 Envoyer depuis :
               </label>
               <select
@@ -360,7 +360,7 @@ export function ScenariosClient({
                 onChange={(e) =>
                   updateRuleLocal({ email_connection_id: e.target.value || null })
                 }
-                className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs font-medium text-[#0B1320]"
+                className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium text-[var(--ink-primary)]"
               >
                 <option value="">Boîte du playbook ou boîte par défaut</option>
                 {emailConnections
@@ -373,13 +373,13 @@ export function ScenariosClient({
               </select>
             </div>
 
-            <div className="flex flex-wrap gap-4 text-xs text-[#0B1320]">
+            <div className="flex flex-wrap gap-4 text-xs text-[var(--ink-primary)]">
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={activeRule.include_payment_instructions}
                   onChange={(e) => updateRuleLocal({ include_payment_instructions: e.target.checked })}
-                  className="accent-[#1E4D7B]"
+                  className="accent-[var(--brand-accent)]"
                 />
                 IBAN / Paiement
               </label>
@@ -388,7 +388,7 @@ export function ScenariosClient({
                   type="checkbox"
                   checked={activeRule.include_late_notice}
                   onChange={(e) => updateRuleLocal({ include_late_notice: e.target.checked })}
-                  className="accent-[#1E4D7B]"
+                  className="accent-[var(--brand-accent)]"
                 />
                 Mentions retard FR/UE/US
               </label>
@@ -397,14 +397,14 @@ export function ScenariosClient({
                   type="checkbox"
                   checked={activeRule.include_unsubscribe_link}
                   onChange={(e) => updateRuleLocal({ include_unsubscribe_link: e.target.checked })}
-                  className="accent-[#1E4D7B]"
+                  className="accent-[var(--brand-accent)]"
                 />
                 Lien désinscription
               </label>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                 Salutation si prénom absent ({editLocale.toUpperCase()})
               </label>
               <input
@@ -416,12 +416,12 @@ export function ScenariosClient({
                       : { fallback_greeting_en: e.target.value }
                   )
                 }
-                className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-xs text-[#0B1320]"
+                className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)]"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#526071]">
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                 Objet ({editLocale.toUpperCase()})
               </label>
               <input
@@ -431,13 +431,13 @@ export function ScenariosClient({
                     editLocale === 'fr' ? { subject_fr: e.target.value } : { subject_en: e.target.value }
                   )
                 }
-                className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-3 py-2 text-sm text-[#0B1320]"
+                className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--ink-primary)]"
               />
             </div>
 
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-semibold text-[#526071]">
+                <label className="text-xs font-semibold text-[var(--ink-secondary)]">
                   Corps du message ({editLocale.toUpperCase()})
                 </label>
               </div>
@@ -447,7 +447,7 @@ export function ScenariosClient({
                     key={v}
                     type="button"
                     onClick={() => appendVar(v)}
-                    className="rounded-[4px] border border-[#E4E2DC] bg-[#F7F6F2] px-2 py-0.5 font-mono text-[11px] text-[#1E4D7B] hover:bg-[#EDF3F8]"
+                    className="rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-[11px] text-[var(--brand-accent)] hover:bg-[var(--brand-accent-soft)]"
                   >
                     {v}
                   </button>
@@ -461,7 +461,7 @@ export function ScenariosClient({
                     editLocale === 'fr' ? { body_fr: e.target.value } : { body_en: e.target.value }
                   )
                 }
-                className="w-full rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] p-3 text-sm leading-relaxed text-[#0B1320]"
+                className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-sm leading-relaxed text-[var(--ink-primary)]"
               />
             </div>
 
@@ -470,7 +470,7 @@ export function ScenariosClient({
                 type="button"
                 disabled={testing}
                 onClick={handleSendTest}
-                className="inline-flex items-center gap-2 rounded-[5px] border border-[#E4E2DC] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#0B1320] hover:bg-[#F1F0EC]"
+                className="inline-flex items-center gap-2 rounded-[5px] border border-[var(--border-hairline)] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-sidebar)]"
               >
                 {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" strokeWidth={1.5} />}
                 M’envoyer un mail test
@@ -479,7 +479,7 @@ export function ScenariosClient({
                 type="button"
                 disabled={saving}
                 onClick={handleSave}
-                className="inline-flex items-center gap-2 rounded-[5px] bg-[#0B1320] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#1E4D7B] disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-[5px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
               >
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" strokeWidth={1.5} />}
                 Enregistrer
@@ -488,17 +488,17 @@ export function ScenariosClient({
           </div>
 
           {/* Live Preview */}
-          <div className="space-y-4 rounded-[6px] border border-[#E4E2DC] bg-[#FFFFFF] p-6 lg:col-span-5">
+          <div className="space-y-4 rounded-[6px] border border-[var(--border-hairline)] bg-[#FFFFFF] p-6 lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#0B1320]">
-                <Eye className="h-4 w-4 text-[#1E4D7B]" strokeWidth={1.5} />
+              <div className="flex items-center gap-2 text-sm font-bold text-[var(--ink-primary)]">
+                <Eye className="h-4 w-4 text-[var(--brand-accent)]" strokeWidth={1.5} />
                 Aperçu en direct
               </div>
               {sampleReceivables.length > 0 && (
                 <select
                   value={previewRecId}
                   onChange={(e) => setPreviewRecId(e.target.value)}
-                  className="max-w-[180px] rounded-[5px] border border-[#E4E2DC] bg-[#F7F6F2] px-2.5 py-1 text-xs text-[#0B1320]"
+                  className="max-w-[180px] rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--ink-primary)]"
                 >
                   {sampleReceivables.map((rec) => (
                     <option key={rec.id} value={rec.id}>
@@ -533,12 +533,12 @@ export function ScenariosClient({
                   isDemoMode={isDemo}
                   compact
                 />
-                <div className="space-y-3 rounded-[6px] border border-[#E4E2DC] bg-[#F7F6F2] p-4">
-                  <div className="border-b border-[#E4E2DC] pb-2 text-xs">
-                    <span className="font-semibold text-[#526071]">Objet : </span>
-                    <span className="font-bold text-[#0B1320]">{previewResult.subject}</span>
+                <div className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                  <div className="border-b border-[var(--border-hairline)] pb-2 text-xs">
+                    <span className="font-semibold text-[var(--ink-secondary)]">Objet : </span>
+                    <span className="font-bold text-[var(--ink-primary)]">{previewResult.subject}</span>
                   </div>
-                  <div className="whitespace-pre-line text-xs leading-relaxed text-[#0B1320]">
+                  <div className="whitespace-pre-line text-xs leading-relaxed text-[var(--ink-primary)]">
                     {previewResult.text}
                   </div>
                 </div>
