@@ -336,21 +336,21 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         <div className="relative z-20 mx-auto -mt-28 max-w-6xl px-4 sm:-mt-36 sm:px-8">
           <div className="relative">
             {/* Left Floating KPI Card */}
-            <div className="hidden lg:block absolute left-0 top-20 z-30 w-48 rounded-xl border border-[#E6E6EE] bg-white p-4 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
+            <div className="hidden lg:block absolute -left-4 top-20 z-30 w-44 rounded-xl border border-[#E6E6EE] bg-white p-3.5 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
               <div className="flex items-center justify-between text-[11px] font-semibold text-[#7C7B8E]">
                 <span>{locale === 'fr' ? 'Récupéré ce mois' : 'Recovered this month'}</span>
-                <span className="h-2 w-2 rounded-full bg-[#1F7A54]" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#1F7A54]" />
               </div>
-              <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#111018]">
+              <div className="mt-2 font-mono text-xl font-bold tabular-nums text-[#111018]">
                 25&nbsp;480,00&nbsp;€
               </div>
               <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-[#F2EEFF] px-2 py-0.5 text-[10px] font-semibold text-[#6E52F5]">
-                92&nbsp;% · Co-pilote actif
+                92&nbsp;% · Co-pilote
               </div>
             </div>
 
             {/* Right Floating Chart Micro-Card */}
-            <div className="hidden lg:block absolute right-0 top-12 z-30 w-52 rounded-xl border border-[#E6E6EE] bg-white p-4 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
+            <div className="hidden lg:block absolute -right-4 top-12 z-30 w-48 rounded-xl border border-[#E6E6EE] bg-white p-3.5 shadow-[0_20px_50px_rgba(17,16,24,0.12)]">
               <div className="flex items-center justify-between text-[11px] font-semibold text-[#111018]">
                 <span>{locale === 'fr' ? 'Encaissements' : 'Collections'}</span>
                 <span className="rounded-md bg-[#F2EEFF] px-1.5 py-0.5 text-[10px] font-semibold text-[#6E52F5]">
@@ -384,7 +384,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             </div>
 
             {/* Central Browser Frame */}
-            <div className="overflow-hidden rounded-2xl border border-[#E6E6EE] bg-white shadow-[0_28px_80px_rgba(17,16,24,0.14)] lg:mx-36">
+            <div className="overflow-hidden rounded-2xl border border-[#E6E6EE] bg-white shadow-[0_28px_80px_rgba(17,16,24,0.14)] lg:mx-44">
               <div className="flex items-center justify-between border-b border-[#E6E6EE] bg-[#FAFAFC] px-4 py-2.5">
                 <div className="flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#E4E2EC]" />
