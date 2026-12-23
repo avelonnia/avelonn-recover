@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { ensureWorkspaceBootstrapped } from '@/lib/supabase/bootstrap';
+import { getWorkspaceRoutingState } from '@/lib/auth/post-auth-redirect';
 import {
   DEFAULT_CADENCE_BY_PLAYBOOK,
   DEFAULT_REMINDER_TEMPLATES,
@@ -27,6 +28,11 @@ const onboardingSchema = z.object({
   currency: z.enum(['EUR', 'USD', 'GBP', 'CHF']),
   replyToEmail: z.string().trim().email(),
   timezone: z.string().trim().min(3).max(80),
+  sirenSiret: z.string().trim().max(40).optional(),
+  vatNumber: z.string().trim().max(40).optional(),
+  bankIban: z.string().trim().max(45).optional(),
+  bankBic: z.string().trim().max(20).optional(),
+  signatureText: z.string().trim().max(500).optional(),
   playbooks: z.array(playbookPrefSchema).optional(),
 });
 
@@ -34,6 +40,14 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
+
+  const routing = await getWorkspaceRoutingState(supabase, user);
+  if (!routing.hasActiveSubscription) {
+    return NextResponse.json(
+      { error: 'SUBSCRIPTION_REQUIRED', message: 'Un abonnement actif est requis pour configurer votre espace.' },
+      { status: 402 }
+    );
+  }
 
   let body: unknown;
   try {
@@ -58,6 +72,7 @@ export async function POST(request: Request) {
     currency: input.currency,
     replyToEmail: input.replyToEmail,
     timezone: input.timezone,
+    markOnboardingCompleted: true,
     client: supabase,
   });
 
@@ -66,6 +81,32 @@ export async function POST(request: Request) {
       { error: 'BOOTSTRAP_FAILED', message: 'Impossible d’initialiser votre espace pour le moment.' },
       { status: 500 }
     );
+  }
+
+  const nowIso = new Date().toISOString();
+  const optionalUpdate: Record<string, unknown> = {
+    onboarding_completed: true,
+    onboarding_completed_at: nowIso,
+  };
+  if (input.sirenSiret !== undefined) optionalUpdate.siren_siret = input.sirenSiret || null;
+  if (input.vatNumber !== undefined) optionalUpdate.vat_number = input.vatNumber || null;
+  if (input.bankIban !== undefined) optionalUpdate.bank_iban = input.bankIban.replace(/\s+/g, '').toUpperCase() || null;
+  if (input.bankBic !== undefined) optionalUpdate.bank_bic = input.bankBic.replace(/\s+/g, '').toUpperCase() || null;
+  if (input.signatureText !== undefined) optionalUpdate.signature_text = input.signatureText || null;
+
+  const { error: profileUpdErr } = await supabase
+    .from('workspaces')
+    .update(optionalUpdate)
+    .eq('id', wsId);
+
+  if (profileUpdErr) {
+    // Fallback if onboarding_completed_at or optional columns are not yet present in remote schema
+    const { onboarding_completed_at: _omit, ...fallbackUpdate } = optionalUpdate;
+    void _omit;
+    await supabase
+      .from('workspaces')
+      .update(fallbackUpdate)
+      .eq('id', wsId);
   }
 
   const { data: playbooks } = await supabase

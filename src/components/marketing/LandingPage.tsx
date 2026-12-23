@@ -27,7 +27,13 @@ import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
 import { DemoLeadModal } from '@/components/marketing/DemoLeadForm';
 import { BrandLockup } from '@/components/ui/BrandLogo';
 
-export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean }) {
+export function LandingPage({
+  annualEnabled = false,
+  authStatus = 'guest',
+}: {
+  annualEnabled?: boolean;
+  authStatus?: 'guest' | 'authenticated_no_sub' | 'authenticated_active';
+}) {
   const prefersReducedMotion = useReducedMotion();
   const mockupWrapperRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
@@ -265,13 +271,17 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
               {locale.toUpperCase()}
             </button>
             <Link
-              href="/login"
+              href={authStatus === 'authenticated_active' ? '/dashboard' : '/connexion'}
               className="rounded-lg px-3.5 py-2 text-xs font-semibold text-white/85 transition-colors hover:text-white sm:text-sm"
             >
-              {t.login}
+              {authStatus === 'authenticated_active'
+                ? locale === 'fr'
+                  ? 'Accéder à mon espace'
+                  : 'Open dashboard'
+                : t.login}
             </Link>
             <Link
-              href="/pricing"
+              href="/tarifs"
               className="rounded-lg border border-white/25 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15 sm:text-sm"
             >
               {t.ctaStart}
@@ -308,7 +318,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
           <motion.div variants={heroItem} className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <motion.div {...buttonTapProps}>
               <Link
-                href="/pricing"
+                href="/tarifs"
                 className="group relative inline-flex items-center gap-2 overflow-hidden rounded-lg bg-gradient-to-b from-[#7870FF] to-[#635BFF] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(99,91,255,0.42)] transition-all hover:brightness-110"
               >
                 <span
@@ -596,7 +606,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     : 'Sequential gapless numbering, VAT breakdown, 1-click quote conversion, and built-in SEPA transfer QR code.'}
                 </p>
                 <Link
-                  href="/signup?intent=trial"
+                  href="/tarifs"
                   className="mt-5 inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#7E63FF] to-[#6142F4] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-all hover:brightness-110"
                 >
                   <FileText className="h-3.5 w-3.5" />
@@ -985,7 +995,14 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 </div>
                 <div className="mt-6 space-y-1.5">
                   <Link
-                    href={`/checkout?plan=${plan.tier}&interval=${activeInterval}`}
+                    href={(() => {
+                      const slug = plan.tier.toLowerCase() === 'pro' ? 'pro' : 'standard';
+                      if (authStatus === 'authenticated_active') return '/dashboard';
+                      if (authStatus === 'authenticated_no_sub') {
+                        return `/checkout/start?plan=${slug}&interval=${activeInterval}`;
+                      }
+                      return `/inscription?plan=${slug}&interval=${activeInterval}`;
+                    })()}
                     className={`flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-all ${
                       plan.highlight
                         ? 'bg-gradient-to-b from-[#7870FF] to-[#635BFF] text-white shadow-xs hover:brightness-110'
@@ -1055,7 +1072,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 </p>
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <Link
-                    href="/pricing"
+                    href="/tarifs"
                     className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#7E63FF] to-[#6142F4] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:brightness-110"
                   >
                     {t.ctaStart}
@@ -1112,7 +1129,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     </a>
                   </li>
                   <li>
-                    <Link href="/pricing" className="hover:text-white">
+                    <Link href="/tarifs" className="hover:text-white">
                       Tarifs Standard &amp; Pro
                     </Link>
                   </li>
@@ -1123,7 +1140,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 <div className="font-semibold text-white">Accès</div>
                 <ul className="space-y-2 text-[var(--ink-muted)]">
                   <li>
-                    <Link href="/pricing" className="hover:text-white">
+                    <Link href="/tarifs" className="hover:text-white">
                       Je me lance
                     </Link>
                   </li>
@@ -1133,8 +1150,12 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     </Link>
                   </li>
                   <li>
-                    <Link href="/login" className="hover:text-white">
-                      {t.login}
+                    <Link href={authStatus === 'authenticated_active' ? '/dashboard' : '/connexion'} className="hover:text-white">
+                      {authStatus === 'authenticated_active'
+                        ? locale === 'fr'
+                          ? 'Accéder à mon espace'
+                          : 'Open dashboard'
+                        : t.login}
                     </Link>
                   </li>
                 </ul>

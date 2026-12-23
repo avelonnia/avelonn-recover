@@ -12,6 +12,11 @@ import type { AutomationMode, CountryCode, Locale } from '@/lib/types';
 interface OnboardingWizardProps {
   defaultEmail: string;
   defaultCompany?: string;
+  defaultSiret?: string;
+  defaultVat?: string;
+  defaultIban?: string;
+  defaultBic?: string;
+  defaultSignature?: string;
 }
 
 const INITIAL_PLAYBOOKS: Array<{
@@ -26,10 +31,24 @@ const INITIAL_PLAYBOOKS: Array<{
   { playbookType: 'CLIENT_REACTIVATION', isEnabled: false, automationMode: 'MANUAL' },
 ];
 
-export function OnboardingWizard({ defaultEmail, defaultCompany = '' }: OnboardingWizardProps) {
+export function OnboardingWizard({
+  defaultEmail,
+  defaultCompany = '',
+  defaultSiret = '',
+  defaultVat = '',
+  defaultIban = '',
+  defaultBic = '',
+  defaultSignature = '',
+}: OnboardingWizardProps) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
   const [companyName, setCompanyName] = useState(defaultCompany);
+  const [sirenSiret, setSirenSiret] = useState(defaultSiret);
+  const [vatNumber, setVatNumber] = useState(defaultVat);
+  const [bankIban, setBankIban] = useState(defaultIban);
+  const [bankBic, setBankBic] = useState(defaultBic);
+  const [signatureText, setSignatureText] = useState(defaultSignature);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [countryCode, setCountryCode] = useState<CountryCode>('FR');
   const [defaultLocale, setDefaultLocale] = useState<Locale>('fr');
   const [currency, setCurrency] = useState<'EUR' | 'USD' | 'GBP' | 'CHF'>('EUR');
@@ -53,6 +72,11 @@ export function OnboardingWizard({ defaultEmail, defaultCompany = '' }: Onboardi
           currency,
           replyToEmail: replyToEmail.trim(),
           timezone,
+          sirenSiret: sirenSiret.trim(),
+          vatNumber: vatNumber.trim(),
+          bankIban: bankIban.trim(),
+          bankBic: bankBic.trim(),
+          signatureText: signatureText.trim(),
           playbooks,
         }),
       });
@@ -61,6 +85,17 @@ export function OnboardingWizard({ defaultEmail, defaultCompany = '' }: Onboardi
         setError(json.message || 'Impossible de finaliser la configuration. Réessayez.');
         return;
       }
+
+      if (logoFile) {
+        const fd = new FormData();
+        fd.append('file', logoFile);
+        fd.append('kind', 'logo');
+        await fetch('/api/workspace-assets', {
+          method: 'POST',
+          body: fd,
+        }).catch(() => {});
+      }
+
       toast.success('Votre espace Avelonn Recover est prêt !');
       router.push('/dashboard');
       router.refresh();
@@ -182,17 +217,63 @@ export function OnboardingWizard({ defaultEmail, defaultCompany = '' }: Onboardi
                 </select>
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  router.push('/dashboard');
-                  router.refresh();
-                }}
-                className="text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:underline"
-              >
-                Configurer plus tard
-              </button>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">SIRET / SIREN (optionnel)</label>
+                <input
+                  value={sirenSiret}
+                  onChange={(e) => setSirenSiret(e.target.value)}
+                  placeholder="Ex. 902 123 456 00018"
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">N° TVA intracommunautaire (optionnel)</label>
+                <input
+                  value={vatNumber}
+                  onChange={(e) => setVatNumber(e.target.value)}
+                  placeholder="Ex. FR12345678901"
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">IBAN (virements clients, optionnel)</label>
+                <input
+                  value={bankIban}
+                  onChange={(e) => setBankIban(e.target.value)}
+                  placeholder="FR76 ...."
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">BIC (optionnel)</label>
+                <input
+                  value={bankBic}
+                  onChange={(e) => setBankBic(e.target.value)}
+                  placeholder="BNPAFRPP"
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Logo entreprise (optionnel, PNG/JPG ≤ 2 Mo)</label>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)}
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-secondary)] file:mr-3 file:rounded file:border-0 file:bg-[var(--brand-accent)]/10 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[var(--brand-accent)]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">Signature email (optionnel)</label>
+                <input
+                  value={signatureText}
+                  onChange={(e) => setSignatureText(e.target.value)}
+                  placeholder="Ex. Bien cordialement, Camille — Direction"
+                  className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)] focus:bg-[var(--bg-surface)]"
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
               <button
                 type="button"
                 disabled={companyName.trim().length < 2 || !replyToEmail.includes('@')}

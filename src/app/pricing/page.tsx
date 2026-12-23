@@ -1,39 +1,17 @@
-import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
-import { isAnnualStripeConfigured } from '@/lib/stripe';
-import { PricingClient } from '@/components/marketing/PricingClient';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
-export default async function PricingPage() {
-  const annualEnabled = isAnnualStripeConfigured();
-  let hasUsedTrial = false;
-  let isLoggedIn = false;
-
-  if (isSupabaseConfigured()) {
-    try {
-      const supabase = await createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        isLoggedIn = true;
-        const { data: ws } = await supabase
-          .from('workspaces')
-          .select('trial_used_at')
-          .eq('owner_id', user.id)
-          .maybeSingle();
-        hasUsedTrial = Boolean(ws?.trial_used_at);
-      }
-    } catch {
-      hasUsedTrial = false;
-    }
-  }
-
-  return (
-    <PricingClient
-      annualEnabled={annualEnabled}
-      hasUsedTrial={hasUsedTrial}
-      isLoggedIn={isLoggedIn}
-    />
-  );
+export default async function PricingRedirectPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string; checkout?: string; error?: string }>;
+}) {
+  const params = await searchParams;
+  const qs = new URLSearchParams();
+  if (params.notice) qs.set('notice', params.notice);
+  if (params.checkout) qs.set('checkout', params.checkout);
+  if (params.error) qs.set('error', params.error);
+  const query = qs.toString();
+  redirect(query ? `/tarifs?${query}` : '/tarifs');
 }

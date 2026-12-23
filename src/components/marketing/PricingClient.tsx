@@ -2,18 +2,31 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, Minus, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, Minus, ShieldCheck } from 'lucide-react';
 import { PLAN_LIMITS } from '@/lib/plans';
 import { BrandMark } from '@/components/ui/BrandLogo';
 
+export type PricingAuthState = 'guest' | 'authenticated_no_sub' | 'authenticated_active';
+export type PricingNotice =
+  | 'subscription_required'
+  | 'checkout_canceled'
+  | 'checkout_unavailable'
+  | null;
+
 interface PricingClientProps {
   annualEnabled: boolean;
-  hasUsedTrial?: boolean;
-  isLoggedIn?: boolean;
+  authState?: PricingAuthState;
+  notice?: PricingNotice;
 }
 
-export function PricingClient({ annualEnabled, isLoggedIn = false }: PricingClientProps) {
+export function PricingClient({
+  annualEnabled,
+  authState = 'guest',
+  notice = null,
+}: PricingClientProps) {
   const [interval, setInterval] = useState<'month' | 'year'>('month');
+  const [loadingPlan, setLoadingPlan] = useState<'standard' | 'pro' | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const activeInterval = annualEnabled ? interval : 'month';
 
   const standardPrice =
@@ -21,9 +34,34 @@ export function PricingClient({ annualEnabled, isLoggedIn = false }: PricingClie
   const proPrice =
     activeInterval === 'year' ? PLAN_LIMITS.PRO.annualMonthlyHtEur : PLAN_LIMITS.PRO.monthlyHtEur;
 
+  const handleStartCheckout = async (planSlug: 'standard' | 'pro') => {
+    setCheckoutError(null);
+    setLoadingPlan(planSlug);
+    try {
+      const res = await fetch('/api/stripe/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: planSlug, interval: activeInterval }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { url?: string; message?: string };
+      if (res.ok && json.url) {
+        window.location.assign(json.url);
+        return;
+      }
+      setCheckoutError(
+        json.message || 'Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.'
+      );
+    } catch {
+      setCheckoutError('Impossible de joindre le service de paiement. Réessayez dans un instant.');
+    } finally {
+      setLoadingPlan(null);
+    }
+  };
+
   const plans = [
     {
       key: 'SOLO' as const,
+      slug: 'standard' as const,
       name: PLAN_LIMITS.SOLO.name,
       tagline:
         'Pour les indépendants et TPE qui veulent encaisser plus vite et automatiser l’essentiel.',
@@ -33,8 +71,8 @@ export function PricingClient({ annualEnabled, isLoggedIn = false }: PricingClie
         activeInterval === 'year'
           ? `Facturé ${PLAN_LIMITS.SOLO.annualTotalHtEur}\u00A0€ HT/an`
           : null,
-      href: `/checkout?plan=SOLO&interval=${activeInterval}`,
-      cta: 'Choisir Standard',
+      guestHref: `/inscription?plan=standard${activeInterval === 'year' ? '&interval=year' : ''}`,
+      cta: authState === 'authenticated_active' ? 'Accéder à mon espace' : 'Choisir Standard',
       subNote: '7 jours inclus avant facturation · résiliable à tout moment.',
       recommended: false,
       perks: [
@@ -50,6 +88,7 @@ export function PricingClient({ annualEnabled, isLoggedIn = false }: PricingClie
     },
     {
       key: 'PRO' as const,
+      slug: 'pro' as const,
       name: PLAN_LIMITS.PRO.name,
       tagline: 'Le cockpit commercial et recouvrement complet propulsé par l’IA.',
       price: `${proPrice}\u00A0€`,
@@ -58,8 +97,8 @@ export function PricingClient({ annualEnabled, isLoggedIn = false }: PricingClie
         activeInterval === 'year'
           ? `Facturé ${PLAN_LIMITS.PRO.annualTotalHtEur}\u00A0€ HT/an`
           : null,
-      href: `/checkout?plan=PRO&interval=${activeInterval}`,
-      cta: 'Choisir Pro',
+      guestHref: `/inscription?plan=pro${activeInterval === 'year' ? '&interval=year' : ''}`,
+      cta: authState === 'authenticated_active' ? 'Accéder à mon espace' : 'Choisir Pro',
       subNote: '7 jours inclus avant facturation · résiliable à tout moment.',
       recommended: true,
       perks: [
@@ -153,22 +192,39 @@ export function PricingClient({ annualEnabled, isLoggedIn = false }: PricingClie
             <BrandMark size={28} />
             Avelonn Recover
           </div>
-          {isLoggedIn ? (
+          {authState !== 'guest' ? (
             <Link
-              href="/dashboard"
+              href={authState === 'authenticated_active' ? '/dashboard' : '/connexion'}
               className="text-xs font-semibold text-[#635BFF] hover:underline"
             >
-              Mon espace →
+              {authState === 'authenticated_active' ? 'Mon espace →' : 'Compte connecté'}
             </Link>
           ) : (
             <Link
-              href="/login"
+              href="/connexion"
               className="text-xs font-semibold text-[#635BFF] hover:underline"
             >
               Se connecter
             </Link>
           )}
         </div>
+
+        {notice && (
+          <div className="mt-6 rounded-[8px] border border-[#E6E6F0] border-l-2 border-l-[#635BFF] bg-[#F4F3FF] px-4 py-3 text-xs font-medium text-[#111018]">
+            {notice === 'subscription_required' &&
+              'Choisissez une formule (Standard ou Pro) pour activer votre espace et accéder au tableau de bord.'}
+            {notice === 'checkout_canceled' &&
+              'Le paiement Stripe a été annulé. Vous pouvez sélectionner votre formule ci-dessous à tout moment.'}
+            {notice === 'checkout_unavailable' &&
+              'Le service de paiement est momentanément indisponible. Réessayez dans un instant.'}
+          </div>
+        )}
+
+        {checkoutError && (
+          <div className="mt-4 rounded-[8px] border border-[#C24136]/30 bg-[#FCEEEA] px-4 py-3 text-xs font-medium text-[#9B2C2C]">
+            {checkoutError}
+          </div>
+        )}
 
         <div className="mt-8 text-center">
           <h1 className="text-3xl font-bold tracking-tight text-[#111018]">
@@ -252,16 +308,32 @@ export function PricingClient({ annualEnabled, isLoggedIn = false }: PricingClie
               </div>
 
               <div className="mt-7 space-y-2">
-                <Link
-                  href={p.href}
-                  className={`flex items-center justify-center rounded-[7px] px-4 py-3 text-xs font-semibold transition-all ${
-                    p.recommended
-                      ? 'bg-gradient-to-b from-[#7870FF] to-[#635BFF] text-white shadow-[0_8px_24px_rgba(99,91,255,0.28)] hover:brightness-110'
-                      : 'border border-[#111018] bg-white text-[#111018] hover:bg-[#F3F3F8]'
-                  }`}
-                >
-                  {p.cta}
-                </Link>
+                {authState === 'authenticated_no_sub' ? (
+                  <button
+                    type="button"
+                    disabled={loadingPlan !== null}
+                    onClick={() => void handleStartCheckout(p.slug)}
+                    className={`flex w-full items-center justify-center gap-2 rounded-[7px] px-4 py-3 text-xs font-semibold transition-all disabled:opacity-60 ${
+                      p.recommended
+                        ? 'bg-gradient-to-b from-[#7870FF] to-[#635BFF] text-white shadow-[0_8px_24px_rgba(99,91,255,0.28)] hover:brightness-110'
+                        : 'border border-[#111018] bg-white text-[#111018] hover:bg-[#F3F3F8]'
+                    }`}
+                  >
+                    {loadingPlan === p.slug && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    {p.cta}
+                  </button>
+                ) : (
+                  <Link
+                    href={authState === 'authenticated_active' ? '/dashboard' : p.guestHref}
+                    className={`flex items-center justify-center rounded-[7px] px-4 py-3 text-xs font-semibold transition-all ${
+                      p.recommended
+                        ? 'bg-gradient-to-b from-[#7870FF] to-[#635BFF] text-white shadow-[0_8px_24px_rgba(99,91,255,0.28)] hover:brightness-110'
+                        : 'border border-[#111018] bg-white text-[#111018] hover:bg-[#F3F3F8]'
+                    }`}
+                  >
+                    {p.cta}
+                  </Link>
+                )}
                 <p className="text-center text-[11px] text-[#6E7891]">{p.subNote}</p>
               </div>
             </div>

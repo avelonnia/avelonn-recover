@@ -152,8 +152,9 @@ export async function ensureWorkspaceBootstrapped(
       reply_to_email: replyEmail,
       reminder_timezone: input.timezone ?? 'Europe/Paris',
       plan_tier: 'TRIAL',
+      stripe_subscription_status: null,
       is_demo: false,
-      onboarding_completed: input.markOnboardingCompleted ?? true,
+      onboarding_completed: input.markOnboardingCompleted ?? false,
       trial_started_at: trialAlreadyUsed ? null : now.toISOString(),
       trial_ends_at: trialAlreadyUsed ? now.toISOString() : trialEnds.toISOString(),
       trial_used_at: trialAlreadyUsed ? now.toISOString() : null,
@@ -222,17 +223,21 @@ export async function ensureWorkspaceBootstrapped(
     }
   } else {
     try {
+      const updatePayload: Record<string, unknown> = {
+        company_name: company,
+        country_code: input.countryCode ?? undefined,
+        default_locale: input.defaultLocale ?? undefined,
+        reporting_currency: input.currency ?? undefined,
+        reply_to_email: replyEmail,
+        reminder_timezone: input.timezone ?? undefined,
+      };
+      if (typeof input.markOnboardingCompleted === 'boolean') {
+        updatePayload.onboarding_completed = input.markOnboardingCompleted;
+      }
+
       const { error: updErr } = await db
         .from('workspaces')
-        .update({
-          company_name: company,
-          country_code: input.countryCode ?? undefined,
-          default_locale: input.defaultLocale ?? undefined,
-          reporting_currency: input.currency ?? undefined,
-          reply_to_email: replyEmail,
-          reminder_timezone: input.timezone ?? undefined,
-          onboarding_completed: input.markOnboardingCompleted ?? true,
-        })
+        .update(updatePayload)
         .eq('id', workspaceId);
 
       if (updErr) {

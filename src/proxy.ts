@@ -7,7 +7,7 @@ const PUBLIC_PREFIXES = [
   '/demo',
   '/pricing',
   '/tarifs',
-  '/checkout',
+  '/checkout/start',
   '/billing/success',
   '/rdv/',
   '/mentions-legales',
@@ -15,6 +15,8 @@ const PUBLIC_PREFIXES = [
   '/confidentialite',
   '/login',
   '/signup',
+  '/connexion',
+  '/inscription',
   '/forgot-password',
   '/auth/callback',
   '/unsubscribe',
@@ -23,6 +25,7 @@ const PUBLIC_PREFIXES = [
   '/api/unsubscribe',
   '/api/webhooks/',
   '/api/cron/',
+  '/api/stripe/confirm',
   '/_next/',
   '/favicon.ico',
   '/icon.png',
@@ -48,6 +51,16 @@ export async function proxy(request: NextRequest) {
   const isHttps = isHttpsRequest(request);
   const requestHeaders = new Headers(request.headers);
 
+  // Safety net: if Supabase OAuth ever falls back to Site URL (/?code=...), forward cleanly to /auth/callback
+  if (
+    pathname === '/' &&
+    (request.nextUrl.searchParams.has('code') || request.nextUrl.searchParams.has('error_code'))
+  ) {
+    const cbUrl = new URL('/auth/callback', request.url);
+    cbUrl.search = request.nextUrl.search;
+    return NextResponse.redirect(cbUrl);
+  }
+
   if (isPublicPath(pathname)) {
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
@@ -59,9 +72,7 @@ export async function proxy(request: NextRequest) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
-    const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('next', pathname);
-    return NextResponse.redirect(loginUrl);
+    return NextResponse.redirect(new URL('/connexion', request.url));
   }
 
   let response = NextResponse.next({ request: { headers: requestHeaders } });
@@ -95,9 +106,7 @@ export async function proxy(request: NextRequest) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
-    const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('next', pathname);
-    return NextResponse.redirect(loginUrl);
+    return NextResponse.redirect(new URL('/connexion', request.url));
   }
 
   return response;

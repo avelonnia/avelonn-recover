@@ -187,7 +187,7 @@ export function AppShell({
       const supabase = createClient();
       await supabase.auth.signOut();
     }
-    router.push('/login');
+    router.push('/connexion');
     router.refresh();
   };
 
@@ -370,7 +370,7 @@ export function AppShell({
               </span>
             </div>
             <Link
-              href="/checkout?plan=PRO"
+              href="/tarifs"
               onClick={() => setMobileOpen(false)}
               className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
             >
@@ -410,7 +410,7 @@ export function AppShell({
                     : `1 essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise.`}
                 </p>
                 <Link
-                  href="/checkout?plan=SOLO"
+                  href="/tarifs"
                   onClick={() => setMobileOpen(false)}
                   className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
                 >
@@ -517,14 +517,14 @@ export function AppShell({
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
-                  href="/checkout?plan=PRO"
+                  href="/tarifs"
                   className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
                 >
                   Passer à Standard / Pro
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Link>
                 <Link
-                  href="/pricing"
+                  href="/tarifs"
                   className="text-xs font-semibold text-[var(--brand-accent-text)] underline hover:text-[var(--ink-primary)]"
                 >
                   Voir les tarifs

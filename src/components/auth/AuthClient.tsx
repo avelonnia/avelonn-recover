@@ -3,12 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, CheckCircle2, KeyRound, Loader2, Mail, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, KeyRound, Loader2, Mail, ShieldCheck, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
 import { clearPublishedBrandTheme } from '@/lib/branding/workspace-theme';
 import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/config/plans';
-import { DemoLeadModal } from '@/components/marketing/DemoLeadForm';
 import { OtpInput } from '@/components/auth/OtpInput';
 import { BrandLockup } from '@/components/ui/BrandLogo';
 
@@ -111,33 +110,31 @@ export function AuthClient({
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<'google' | 'azure' | null>(null);
-  const [demoModalOpen, setDemoModalOpen] = useState(false);
 
   const supabaseReady = isSupabaseClientConfigured(supabaseUrl, supabaseAnonKey);
-  const isCheckoutFlow = intent === 'checkout' && Boolean(plan);
-  const selectedPlanDef =
-    plan === 'PRO' ? PLAN_LIMITS.PRO : plan === 'SOLO' ? PLAN_LIMITS.SOLO : null;
+  const selectedPlanSlug: 'standard' | 'pro' = plan === 'PRO' ? 'pro' : 'standard';
+  const selectedPlanDef = plan === 'PRO' ? PLAN_LIMITS.PRO : PLAN_LIMITS.SOLO;
+  const pendingCookieValue =
+    interval === 'year' ? `${selectedPlanSlug}:year` : selectedPlanSlug;
 
-  const buildAuthSwitchHref = (targetPath: '/login' | '/signup') => {
-    const qs = new URLSearchParams();
-    if (isCheckoutFlow && plan) {
-      qs.set('intent', 'checkout');
-      qs.set('plan', plan.toLowerCase());
-      qs.set('interval', interval);
-    }
-    if (nextPath) qs.set('next', nextPath);
-    const trimmedEmail = email.trim();
-    if (trimmedEmail && trimmedEmail.includes('@')) {
-      qs.set('email', trimmedEmail);
-    }
-    const query = qs.toString();
-    return query ? `${targetPath}?${query}` : targetPath;
+  const persistPendingPlanCookie = () => {
+    if (typeof document === 'undefined' || !isSignup) return;
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `avelonn_pending_plan=${encodeURIComponent(pendingCookieValue)}; Path=/; Max-Age=900; SameSite=Lax${secure}`;
+  };
+
+  const clearPendingPlanCookie = () => {
+    if (typeof document === 'undefined') return;
+    document.cookie = 'avelonn_pending_plan=; Path=/; Max-Age=0; SameSite=Lax';
   };
 
   useEffect(() => {
     void fetch('/api/demo/exit', { method: 'POST' }).catch(() => undefined);
     clearPublishedBrandTheme(true);
-  }, []);
+    if (!isSignup) {
+      clearPendingPlanCookie();
+    }
+  }, [isSignup]);
 
   const finishAuthenticatedSession = async () => {
     if (!supabaseReady) return;
@@ -189,35 +186,32 @@ export function AuthClient({
         }
       }
     } catch {
-      // Fallback straight to destination
+      // Fallback straight to post-login dispatcher
     }
 
-    if (intent === 'checkout' && plan) {
-      try {
-        const res = await fetch('/api/stripe/checkout', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ plan: plan.toLowerCase(), interval }),
-        });
-        const json = await res.json();
-        if (res.ok && json.url) {
-          window.location.href = json.url;
-          return;
-        }
-        setError(
-          json.error === 'STRIPE_NOT_CONFIGURED'
-            ? 'Le paiement n’est pas encore disponible sur cet environnement.'
-            : json.message || 'Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.'
-        );
-        return;
-      } catch {
-        setError('Le paiement n’est pas encore disponible sur cet environnement.');
+    try {
+      const res = await fetch('/api/auth/post-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clearPendingPlan: !isSignup,
+          pendingPlan: isSignup ? pendingCookieValue : null,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { redirectTo?: string };
+      if (res.ok && json.redirectTo) {
+        router.push(json.redirectTo);
+        router.refresh();
         return;
       }
+    } catch {
+      // Fallback to server-guarded route
     }
 
-    const target = nextPath || (isSignup ? '/onboarding' : '/dashboard');
-    router.push(target);
+    const fallbackDest = isSignup
+      ? `/checkout/start?plan=${selectedPlanSlug}${interval === 'year' ? '&interval=year' : ''}`
+      : '/dashboard';
+    router.push(fallbackDest);
     router.refresh();
   };
 
@@ -232,12 +226,14 @@ export function AuthClient({
 
     setOauthLoading(provider);
     try {
+      if (isSignup) {
+        persistPendingPlanCookie();
+      } else {
+        clearPendingPlanCookie();
+      }
+
       const supabase = createClient(supabaseUrl, supabaseAnonKey);
-      const nextTarget =
-        intent === 'checkout' && plan
-          ? `/checkout?plan=${plan}&interval=${interval}&auto=1`
-          : nextPath || (isSignup ? '/onboarding' : '/dashboard');
-      const redirectTo = `${getClientRedirectOrigin()}/auth/callback?next=${encodeURIComponent(nextTarget)}`;
+      const redirectTo = `${getClientRedirectOrigin()}/auth/callback`;
 
       const { error: oauthErr } = await supabase.auth.signInWithOAuth({
         provider,
@@ -317,12 +313,14 @@ export function AuthClient({
 
     setLoading(true);
     try {
+      if (isSignup) {
+        persistPendingPlanCookie();
+      } else {
+        clearPendingPlanCookie();
+      }
+
       const supabase = createClient(supabaseUrl, supabaseAnonKey);
-      const nextTarget =
-        intent === 'checkout' && plan
-          ? `/checkout?plan=${plan}&interval=${interval}&auto=1`
-          : nextPath || (isSignup ? '/onboarding' : '/dashboard');
-      const redirectUrl = `${getClientRedirectOrigin()}/auth/callback?next=${encodeURIComponent(nextTarget)}`;
+      const redirectUrl = `${getClientRedirectOrigin()}/auth/callback`;
 
       if (authMethod === 'otp') {
         const { error: otpErr } = await supabase.auth.signInWithOtp({
@@ -408,13 +406,6 @@ export function AuthClient({
 
       if (otpPurpose === 'new_device') {
         await fetch('/api/security/trusted-device', { method: 'POST' });
-        if (isCheckoutFlow && plan) {
-          await finishAuthenticatedSession();
-          return;
-        }
-        router.push(nextPath || '/dashboard');
-        router.refresh();
-        return;
       }
 
       await finishAuthenticatedSession();
@@ -466,13 +457,7 @@ export function AuthClient({
         setError('Code d’authentification à 6 chiffres incorrect.');
         return;
       }
-      if (isCheckoutFlow && plan) {
-        router.push(`/checkout?plan=${plan}&interval=${interval}&auto=1`);
-        router.refresh();
-        return;
-      }
-      router.push(nextPath || '/dashboard');
-      router.refresh();
+      await finishAuthenticatedSession();
     } finally {
       setLoading(false);
     }
@@ -601,52 +586,35 @@ export function AuthClient({
 
         {step === 'form' && (
           <>
-            {isCheckoutFlow && selectedPlanDef && (
-              <div className="mt-4 flex flex-wrap items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[11px] font-semibold">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#ECF6F1] px-2 py-0.5 text-[#1F5E42]">
-                  <CheckCircle2 className="h-3 w-3" strokeWidth={2} />
-                  1. Formule
-                </span>
-                <span className="text-[var(--ink-muted)]">→</span>
-                <span className="rounded-full bg-[var(--brand-accent)] px-2 py-0.5 text-white">
-                  2. Compte
-                </span>
-                <span className="text-[var(--ink-muted)]">→</span>
-                <span className="text-[var(--ink-muted)]">3. Paiement</span>
-                <span className="text-[var(--ink-muted)]">→</span>
-                <span className="text-[var(--ink-muted)]">4. Espace</span>
+            {isSignup && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--brand-accent)] bg-[var(--brand-accent-soft)] px-3.5 py-2.5 text-xs text-[var(--ink-primary)]">
+                <div className="flex items-center gap-2 font-semibold">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--brand-accent)]" strokeWidth={1.75} />
+                  <span>
+                    Offre {selectedPlanDef.name} —{' '}
+                    {interval === 'year'
+                      ? selectedPlanDef.annualMonthlyHtEur
+                      : selectedPlanDef.monthlyHtEur}
+                    &nbsp;€&nbsp;HT/mois
+                  </span>
+                </div>
+                <Link
+                  href="/tarifs"
+                  className="font-semibold text-[var(--brand-accent-text)] underline hover:text-[var(--ink-primary)]"
+                >
+                  Changer d’offre
+                </Link>
               </div>
             )}
 
             <h1 className="mt-5 text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
-              {isCheckoutFlow && selectedPlanDef
-                ? isSignup
-                  ? 'Créez votre compte'
-                  : 'Connectez-vous pour continuer'
-                : isSignup
-                ? 'Je me lance'
-                : 'Connexion'}
+              {isSignup ? 'Créer votre espace' : 'Connexion'}
             </h1>
             <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-              {isCheckoutFlow && selectedPlanDef
-                ? `Offre ${selectedPlanDef.name} sélectionnée (${
-                    interval === 'year'
-                      ? selectedPlanDef.annualMonthlyHtEur
-                      : selectedPlanDef.monthlyHtEur
-                  }\u00A0€\u00A0HT/mois) — étape suivante\u00A0: paiement sécurisé Stripe.`
-                : isSignup
-                ? `Formule Standard (${PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois) ou Pro (${PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois).`
-                : 'Accédez à votre cockpit par email ou téléphone.'}
+              {isSignup
+                ? `${TRIAL_DURATION_DAYS} jours inclus avant facturation · résiliable à tout moment.`
+                : 'Accédez à votre espace Avelonn Recover.'}
             </p>
-
-            {isSignup && (
-              <div className="mt-4 space-y-1.5 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--brand-accent)] bg-[var(--brand-accent-soft)] p-3.5 text-xs text-[var(--ink-primary)]">
-                <div className="flex items-center gap-2 font-semibold">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0F1E3A]" strokeWidth={1.5} />
-                  {TRIAL_DURATION_DAYS} jours inclus avant facturation · résiliable à tout moment.
-                </div>
-              </div>
-            )}
 
             {/* OAuth Providers */}
             <div className={`mt-5 grid grid-cols-1 gap-2.5 ${microsoftAuthEnabled ? 'sm:grid-cols-2' : ''}`}>
@@ -811,63 +779,29 @@ export function AuthClient({
                   ? 'Recevoir le code SMS'
                   : authMethod === 'otp'
                   ? 'Recevoir un code à 6 chiffres'
-                  : isCheckoutFlow && selectedPlanDef
-                  ? 'Continuer vers le paiement Stripe'
                   : isSignup
-                  ? 'Je me lance'
+                  ? 'Continuer vers le paiement Stripe'
                   : 'Se connecter'}
               </button>
             </form>
 
-            <div className="my-4 flex items-center gap-3">
-              <div className="h-px flex-1 bg-[var(--border-hairline)]" />
-              <span className="text-xs font-medium text-[var(--ink-muted)]">ou</span>
-              <div className="h-px flex-1 bg-[var(--border-hairline)]" />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setDemoModalOpen(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-[6px] border border-[var(--brand-accent)]/40 bg-[var(--brand-accent-soft)] px-5 py-2.5 text-xs font-bold text-[var(--brand-accent-text)] transition-colors hover:bg-[var(--bg-hover)]"
-            >
-              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
-              Tester la démo
-            </button>
-
-            <div className="mt-5 flex items-center justify-between text-xs text-[var(--ink-secondary)]">
+            <div className="mt-5 flex items-center justify-between border-t border-[var(--border-hairline)] pt-4 text-xs text-[var(--ink-secondary)]">
               <span>
-                {isSignup ? 'Déjà inscrit\u00A0?' : 'Nouveau\u00A0?'}{' '}
+                {isSignup ? 'Déjà client\u00A0?' : 'Pas encore de compte\u00A0?'}{' '}
                 <Link
-                  href={
-                    isSignup
-                      ? buildAuthSwitchHref('/login')
-                      : isCheckoutFlow
-                      ? buildAuthSwitchHref('/signup')
-                      : '/pricing'
-                  }
+                  href={isSignup ? '/connexion' : '/tarifs'}
                   className="font-semibold text-[var(--brand-accent-text)] hover:underline"
                 >
-                  {isSignup
-                    ? 'Se connecter'
-                    : isCheckoutFlow
-                    ? 'Créer mon compte'
-                    : 'Je me lance'}
+                  {isSignup ? 'Se connecter' : 'Je me lance'}
                 </Link>
               </span>
-              <Link href="/pricing" className="font-semibold text-[var(--ink-primary)] hover:underline">
+              <Link href="/tarifs" className="font-semibold text-[var(--ink-primary)] hover:underline">
                 Voir les tarifs →
               </Link>
             </div>
           </>
         )}
       </div>
-
-      <DemoLeadModal
-        open={demoModalOpen}
-        onClose={() => setDemoModalOpen(false)}
-        source={`auth_${mode}`}
-        initialEmail={email}
-      />
     </div>
   );
 }

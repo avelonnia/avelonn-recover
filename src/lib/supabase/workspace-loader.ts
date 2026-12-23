@@ -54,7 +54,7 @@ export async function requireWorkspaceContext(): Promise<{
   hasUsedTrialForDemoEmail: boolean;
 }> {
   if (!isSupabaseConfigured()) {
-    redirect('/login');
+    redirect('/connexion');
   }
 
   const supabase = await createClient();
@@ -63,7 +63,18 @@ export async function requireWorkspaceContext(): Promise<{
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect('/login');
+    redirect('/connexion');
+  }
+
+  const { getWorkspaceRoutingState } = await import('@/lib/auth/post-auth-redirect');
+  const routing = await getWorkspaceRoutingState(supabase, user);
+
+  if (!routing.hasActiveSubscription) {
+    redirect('/tarifs?notice=subscription_required');
+  }
+
+  if (!routing.onboardingCompleted) {
+    redirect('/onboarding');
   }
 
   const { data: workspace } = await supabase
@@ -88,6 +99,7 @@ export async function requireWorkspaceContext(): Promise<{
           currency: 'EUR',
           replyToEmail: user.email ?? 'avelonnia.bf@gmail.com',
           timezone: 'Europe/Paris',
+          markOnboardingCompleted: true,
           client: supabase,
         });
         if (wsId) {
@@ -100,6 +112,7 @@ export async function requireWorkspaceContext(): Promise<{
                 plan_tier: 'PRO',
                 stripe_subscription_status: 'active',
                 trial_ends_at: null,
+                onboarding_completed: true,
               })
               .eq('id', wsId);
           }
@@ -117,6 +130,7 @@ export async function requireWorkspaceContext(): Promise<{
                 plan_tier: 'PRO',
                 stripe_subscription_status: 'active',
                 trial_ends_at: null,
+                onboarding_completed: true,
               },
               isDemoMode: false,
               isDemo: false,
@@ -153,18 +167,6 @@ export async function requireWorkspaceContext(): Promise<{
       } catch {
         // Keep in-memory elevation
       }
-    }
-  }
-
-  if (resolvedWorkspace.onboarding_completed === false) {
-    resolvedWorkspace = { ...resolvedWorkspace, onboarding_completed: true };
-    try {
-      await supabase
-        .from('workspaces')
-        .update({ onboarding_completed: true })
-        .eq('id', resolvedWorkspace.id);
-    } catch {
-      // Non-blocking if column is absent in legacy schema
     }
   }
 

@@ -84,7 +84,7 @@ export default function ForgotPasswordPage() {
         )}
 
         <p className="mt-6 text-center text-xs text-[var(--ink-secondary)]">
-          <Link href="/login" className="font-semibold text-[var(--brand-accent-text)] hover:underline">
+          <Link href="/connexion" className="font-semibold text-[var(--brand-accent-text)] hover:underline">
             Retour à la connexion
           </Link>
         </p>
