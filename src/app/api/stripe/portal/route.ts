@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getStripeClient, getStripeCustomerPortalFallbackUrl } from '@/lib/stripe';
 import { getAppUrl } from '@/lib/app-url';
 
-export async function POST() {
+export async function POST(request: Request) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -36,7 +36,7 @@ export async function POST() {
   try {
     const session = await stripe.billingPortal.sessions.create({
       customer: workspace.stripe_customer_id,
-      return_url: `${getAppUrl()}/settings`,
+      return_url: `${getAppUrl(request)}/settings`,
     });
     return NextResponse.json({ ok: true, url: session.url });
   } catch (err) {

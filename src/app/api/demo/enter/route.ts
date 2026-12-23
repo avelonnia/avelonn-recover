@@ -19,12 +19,11 @@ function hashIp(ip: string): string {
   return crypto.createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 32);
 }
 
-async function sendDemoRecapEmail(email: string, companyName: string | null) {
+async function sendDemoRecapEmail(email: string, companyName: string | null, appUrl: string) {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const fromEmail = process.env.RESEND_FROM_EMAIL?.trim();
   if (!apiKey || !fromEmail || apiKey.startsWith('re_...')) return;
 
-  const appUrl = getAppUrl();
   const demoUrl = `${appUrl}/demo`;
   const companyLine = companyName ? ` pour ${companyName}` : '';
 
@@ -105,7 +104,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Send discrete recap email asynchronously without blocking sandbox entry
-  void sendDemoRecapEmail(email, company);
+  void sendDemoRecapEmail(email, company, getAppUrl(request));
 
   const isHttps =
     request.headers.get('x-forwarded-proto') === 'https' ||

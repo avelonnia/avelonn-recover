@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const oauthError = url.searchParams.get('error');
   const nextPath = url.searchParams.get('next');
   const safeNext = nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/dashboard';
-  const appUrl = getAppUrl();
+  const appUrl = getAppUrl(request);
 
   if (oauthError) {
     console.error('[auth/callback] oauth error received');

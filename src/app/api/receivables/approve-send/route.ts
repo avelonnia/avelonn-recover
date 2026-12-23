@@ -131,7 +131,7 @@ export async function POST(request: Request) {
   if (!rl.allowed) return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429 });
 
   const env = getServerEnv();
-  const appUrl = getAppUrl();
+  const appUrl = getAppUrl(request);
   const admin = createSupabaseAdmin();
   const todayISO = todayInTimezoneISO(workspace.reminder_timezone);
 

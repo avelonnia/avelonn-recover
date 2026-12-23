@@ -6,7 +6,7 @@ import { verifyScopedCookieValue } from '@/lib/security/reauth';
 import { getGoogleCalendarOAuthConfig } from '@/lib/calendar/google';
 
 export async function GET(request: NextRequest) {
-  const appUrl = getAppUrl().replace(/\/+$/, '');
+  const appUrl = getAppUrl(request).replace(/\/+$/, '');
   const code = request.nextUrl.searchParams.get('code');
   const rawState = request.nextUrl.searchParams.get('state') || '';
   const [signedState, rawReturnTo] = rawState.split('|');

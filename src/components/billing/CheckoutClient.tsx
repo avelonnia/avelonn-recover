@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Loader2,
   Clock,
+  X,
 } from 'lucide-react';
 import { PLAN_LIMITS } from '@/lib/plans';
 import { BrandMark } from '@/components/ui/BrandLogo';
@@ -290,13 +291,25 @@ export function CheckoutClient({
                   <label className="mb-1.5 block text-xs font-semibold text-[var(--ink-secondary)]">
                     Votre email professionnel
                   </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="vous@entreprise.fr"
-                    className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
-                  />
+                  <div className="relative">
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="vous@entreprise.fr"
+                      className="w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-2.5 pl-3.5 pr-9 text-sm text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
+                    />
+                    {email.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setEmail('')}
+                        aria-label="Effacer l’adresse email"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--ink-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
+                      >
+                        <X className="h-4 w-4" strokeWidth={1.75} />
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
 

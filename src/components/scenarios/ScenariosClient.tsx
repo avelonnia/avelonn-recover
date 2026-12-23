@@ -116,7 +116,7 @@ export function ScenariosClient({
       lateNoticeFr: workspace.legal_late_notice_fr,
       lateNoticeEn: workspace.legal_late_notice_en,
       signatureText: workspace.signature_text,
-      unsubscribeUrl: activeRule.include_unsubscribe_link ? 'https://app.avelonn.com/unsubscribe?t=demo' : null,
+      unsubscribeUrl: activeRule.include_unsubscribe_link ? 'https://avelonn-recover.vercel.app/unsubscribe?t=demo' : null,
     });
   }, [activeRule, editLocale, previewRecId, sampleReceivables, todayISO, workspace]);
 

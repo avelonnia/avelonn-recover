@@ -5,7 +5,7 @@ import { signScopedCookieValue } from '@/lib/security/reauth';
 import { getGoogleCalendarOAuthConfig } from '@/lib/calendar/google';
 
 export async function GET(request: NextRequest) {
-  const appUrl = getAppUrl().replace(/\/+$/, '');
+  const appUrl = getAppUrl(request).replace(/\/+$/, '');
   const returnToRaw = request.nextUrl.searchParams.get('returnTo') || '/agenda';
   const returnTo =
     returnToRaw.startsWith('/') && !returnToRaw.startsWith('//') ? returnToRaw : '/agenda';

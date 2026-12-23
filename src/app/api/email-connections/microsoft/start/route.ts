@@ -4,7 +4,7 @@ import { getAppUrl } from '@/lib/app-url';
 import { signScopedCookieValue } from '@/lib/security/reauth';
 
 export async function GET(request: NextRequest) {
-  const appUrl = getAppUrl().replace(/\/+$/, '');
+  const appUrl = getAppUrl(request).replace(/\/+$/, '');
   const returnToRaw = request.nextUrl.searchParams.get('returnTo') || '/settings';
   const returnTo = returnToRaw.startsWith('/') && !returnToRaw.startsWith('//') ? returnToRaw : '/settings';
 

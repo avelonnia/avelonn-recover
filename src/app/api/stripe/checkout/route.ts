@@ -103,8 +103,6 @@ export async function POST(request: Request) {
     if (paymentLink) {
       const linkUrl = new URL(paymentLink);
       linkUrl.searchParams.set('client_reference_id', workspaceIdForStripe);
-      const email = user.email || workspace?.reply_to_email;
-      if (email) linkUrl.searchParams.set('prefilled_email', email);
       return NextResponse.json({ ok: true, url: linkUrl.toString() });
     }
     return NextResponse.json({ error: 'STRIPE_NOT_CONFIGURED' }, { status: 501 });
@@ -115,9 +113,9 @@ export async function POST(request: Request) {
   const unitAmount =
     interval === 'year' ? planDef.annualTotalHtEur * 100 : planDef.monthlyHtEur * 100;
 
-  const appUrl = getAppUrl();
+  const appUrl = getAppUrl(request);
 
-  const buildSessionParams = (usePriceData: boolean, ignoreCustomerId: boolean) => ({
+  const buildSessionParams = (usePriceData: boolean) => ({
     mode: 'subscription' as const,
     success_url: `${appUrl}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${appUrl}/pricing`,
@@ -125,11 +123,6 @@ export async function POST(request: Request) {
     allow_promotion_codes: false,
     payment_method_collection: 'always' as const,
     client_reference_id: workspaceIdForStripe,
-    customer: !ignoreCustomerId && workspace?.stripe_customer_id ? workspace.stripe_customer_id : undefined,
-    customer_email:
-      !ignoreCustomerId && workspace?.stripe_customer_id
-        ? undefined
-        : user.email || workspace?.reply_to_email || undefined,
     metadata: {
       workspace_id: workspace?.id ?? '',
       user_id: user.id,
@@ -165,7 +158,7 @@ export async function POST(request: Request) {
   });
 
   try {
-    const session = await stripe.checkout.sessions.create(buildSessionParams(false, false));
+    const session = await stripe.checkout.sessions.create(buildSessionParams(false));
     return NextResponse.json({ ok: true, url: session.url });
   } catch (firstErr) {
     console.warn(
@@ -173,7 +166,7 @@ export async function POST(request: Request) {
       firstErr instanceof Error ? firstErr.message : 'unknown'
     );
     try {
-      const fallbackSession = await stripe.checkout.sessions.create(buildSessionParams(true, true));
+      const fallbackSession = await stripe.checkout.sessions.create(buildSessionParams(true));
       return NextResponse.json({ ok: true, url: fallbackSession.url });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'unknown';
@@ -182,8 +175,6 @@ export async function POST(request: Request) {
       if (paymentLink) {
         const linkUrl = new URL(paymentLink);
         linkUrl.searchParams.set('client_reference_id', workspaceIdForStripe);
-        const email = user.email || workspace?.reply_to_email;
-        if (email) linkUrl.searchParams.set('prefilled_email', email);
         return NextResponse.json({ ok: true, url: linkUrl.toString() });
       }
       return NextResponse.json(

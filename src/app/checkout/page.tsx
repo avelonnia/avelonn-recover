@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string; interval?: string; canceled?: string; auto?: string }>;
+  searchParams: Promise<{ plan?: string; interval?: string; canceled?: string; auto?: string; email?: string }>;
 }) {
   const params = await searchParams;
   const rawPlan = (params.plan ?? 'SOLO').toUpperCase();
@@ -18,13 +18,12 @@ export default async function CheckoutPage({
     annualEnabled && params.interval === 'year' ? 'year' : 'month';
   const canceled = params.canceled === '1';
   const autoStart = params.auto === '1';
+  const explicitEmail = params.email?.trim() || null;
 
   const cookieStore = await cookies();
   const isDemo = cookieStore.get('avelonn_demo')?.value === '1';
-  const demoEmail = cookieStore.get('avelonn_demo_email')?.value ?? null;
 
   let isLoggedIn = false;
-  let userEmail: string | null = demoEmail;
 
   if (isSupabaseConfigured()) {
     try {
@@ -34,7 +33,6 @@ export default async function CheckoutPage({
       } = await supabase.auth.getUser();
       if (user) {
         isLoggedIn = true;
-        userEmail = user.email ?? null;
       }
     } catch {
       isLoggedIn = false;
@@ -48,7 +46,7 @@ export default async function CheckoutPage({
       annualEnabled={annualEnabled}
       isLoggedIn={isLoggedIn}
       isDemo={isDemo}
-      userEmail={userEmail}
+      userEmail={explicitEmail}
       canceled={canceled}
       autoStart={autoStart}
     />

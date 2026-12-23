@@ -5,7 +5,7 @@ import { encryptSecret } from '@/lib/security/encryption';
 import { verifyScopedCookieValue } from '@/lib/security/reauth';
 
 export async function GET(request: NextRequest) {
-  const appUrl = getAppUrl().replace(/\/+$/, '');
+  const appUrl = getAppUrl(request).replace(/\/+$/, '');
   const code = request.nextUrl.searchParams.get('code');
   const rawState = request.nextUrl.searchParams.get('state') || '';
   const [signedState, rawReturnTo] = rawState.split('|');
