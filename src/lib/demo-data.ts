@@ -68,7 +68,7 @@ export function buildDemoDataset(email = 'demo@exemple-avelonn.fr', company = 'A
     current_period_end: null,
     require_otp_new_device: false,
     onboarding_checklist_dismissed: false,
-    brand_primary_color: '#0F1E3A',
+    brand_primary_color: '#635BFF',
     brand_secondary_color: '#111018',
     brand_surface_style: 'ARCHITECTURAL',
     created_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),

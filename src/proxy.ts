@@ -6,6 +6,7 @@ const PUBLIC_PREFIXES = [
   '/',
   '/demo',
   '/pricing',
+  '/tarifs',
   '/checkout',
   '/billing/success',
   '/rdv/',
@@ -63,7 +64,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  let response = NextResponse.next({ request: { headers: requestHeaders } });
 
   const supabase = createServerClient(
     supabaseUrl,
@@ -72,11 +73,14 @@ export async function proxy(request: NextRequest) {
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (cookiesToSet) => {
+          cookiesToSet.forEach(({ name, value }) => {
+            request.cookies.set(name, value);
+          });
+          response = NextResponse.next({ request: { headers: requestHeaders } });
           cookiesToSet.forEach(({ name, value, options }) => {
             response.cookies.set(name, value, {
               ...options,
-              httpOnly: true,
-              sameSite: 'lax',
+              sameSite: options?.sameSite ?? 'lax',
               secure: isHttps,
             });
           });

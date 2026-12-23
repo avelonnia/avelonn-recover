@@ -1,8 +1,10 @@
+import crypto from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSupabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase/admin';
 import { TRIAL_DURATION_DAYS } from '@/config/plans';
 import {
   DEFAULT_CADENCE_BY_PLAYBOOK,
+  DEFAULT_REMINDER_TEMPLATES,
   type PlaybookType,
 } from '@/lib/recover/default-templates';
 import type { AutomationMode, CountryCode, Locale } from '@/lib/types';
@@ -270,6 +272,134 @@ export async function ensureWorkspaceBootstrapped(
       }
     } catch {
       // Non-blocking if playbooks upsert encounters legacy constraints
+    }
+
+    // 1. Intégrations par défaut
+    try {
+      const bccAlias = `suivi-${crypto.randomBytes(5).toString('hex')}@in.avelonn.com`;
+      await db
+        .from('integrations')
+        .upsert(
+          [
+            {
+              workspace_id: workspaceId,
+              provider: 'INBOUND_EMAIL',
+              display_name: 'Transfert email / BCC',
+              status: 'ACTIVE',
+              inbound_alias_email: bccAlias,
+            },
+            {
+              workspace_id: workspaceId,
+              provider: 'WEBHOOK',
+              display_name: 'Webhooks Make / Zapier',
+              status: 'INACTIVE',
+              inbound_alias_email: null,
+            },
+            {
+              workspace_id: workspaceId,
+              provider: 'TIIME',
+              display_name: 'Tiime',
+              status: 'PENDING_PARTNERSHIP',
+              inbound_alias_email: null,
+            },
+            {
+              workspace_id: workspaceId,
+              provider: 'PENNYLANE',
+              display_name: 'Pennylane',
+              status: 'PENDING_PARTNERSHIP',
+              inbound_alias_email: null,
+            },
+            {
+              workspace_id: workspaceId,
+              provider: 'QUICKBOOKS',
+              display_name: 'QuickBooks',
+              status: 'PENDING_PARTNERSHIP',
+              inbound_alias_email: null,
+            },
+            {
+              workspace_id: workspaceId,
+              provider: 'STRIPE',
+              display_name: 'Stripe',
+              status: 'INACTIVE',
+              inbound_alias_email: null,
+            },
+          ],
+          { onConflict: 'workspace_id,provider', ignoreDuplicates: true }
+        );
+    } catch {
+      // Non-blocking default integrations seed
+    }
+
+    // 2. Scénarios emails par défaut
+    try {
+      const { data: wsPlaybooks } = await db
+        .from('playbooks')
+        .select('id, playbook_type')
+        .eq('workspace_id', workspaceId);
+      const pbMap = new Map<PlaybookType, string>();
+      for (const pb of wsPlaybooks ?? []) {
+        pbMap.set(pb.playbook_type as PlaybookType, pb.id as string);
+      }
+
+      const rulesToInsert = DEFAULT_REMINDER_TEMPLATES.map((tpl) => ({
+        workspace_id: workspaceId,
+        playbook_id: pbMap.get(tpl.playbookType) ?? null,
+        doc_type: tpl.docType,
+        name: tpl.name,
+        cycle_key: tpl.cycleKey,
+        offset_days: tpl.offsetDays,
+        tone: tpl.tone,
+        format_mode: tpl.formatMode,
+        include_payment_instructions: tpl.includePaymentInstructions,
+        include_late_notice: tpl.includeLateNotice,
+        include_unsubscribe_link: tpl.includeUnsubscribeLink,
+        subject_fr: tpl.subjectFr,
+        body_fr: tpl.bodyFr,
+        subject_en: tpl.subjectEn,
+        body_en: tpl.bodyEn,
+        is_active: true,
+        sort_order: tpl.sortOrder,
+      }));
+
+      await db
+        .from('reminder_rules')
+        .upsert(rulesToInsert, { onConflict: 'workspace_id,cycle_key', ignoreDuplicates: true });
+    } catch {
+      // Non-blocking default reminder rules seed
+    }
+
+    // 3. Connexion email plateforme par défaut
+    try {
+      const { data: existingConn } = await db
+        .from('email_connections')
+        .select('id')
+        .eq('workspace_id', workspaceId)
+        .limit(1);
+
+      if (!existingConn || existingConn.length === 0) {
+        const { error: fullConnErr } = await db.from('email_connections').insert({
+          workspace_id: workspaceId,
+          label: company,
+          provider: 'PLATFORM',
+          channel_type: 'PLATFORM',
+          sender_name: company,
+          reply_to_email: replyEmail,
+          is_default: true,
+          status: 'UNCONFIGURED',
+          is_active: true,
+        });
+        if (fullConnErr) {
+          await db.from('email_connections').insert({
+            workspace_id: workspaceId,
+            channel_type: 'PLATFORM',
+            sender_name: company,
+            reply_to_email: replyEmail,
+            is_active: true,
+          });
+        }
+      }
+    } catch {
+      // Non-blocking default email connection seed
     }
   }
 

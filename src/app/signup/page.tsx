@@ -11,6 +11,7 @@ export default async function SignupPage({
     intent?: string;
     plan?: string;
     interval?: string;
+    next?: string;
     error?: string;
     auth_error?: string;
   }>;
@@ -20,8 +21,16 @@ export default async function SignupPage({
   const intent = params.intent === 'checkout' ? 'checkout' : 'trial';
   const rawPlan = (params.plan ?? '').toUpperCase();
   const plan: 'SOLO' | 'PRO' | undefined =
-    rawPlan === 'PRO' ? 'PRO' : rawPlan === 'SOLO' ? 'SOLO' : undefined;
+    rawPlan === 'PRO'
+      ? 'PRO'
+      : rawPlan === 'SOLO' || rawPlan === 'STANDARD'
+      ? 'SOLO'
+      : undefined;
   const interval: 'month' | 'year' = params.interval === 'year' ? 'year' : 'month';
+  const safeNext =
+    params.next && params.next.startsWith('/') && !params.next.startsWith('//')
+      ? params.next
+      : null;
   const hasOAuthError = params.error === 'oauth_failed' || params.auth_error === 'oauth';
   const initialAuthError = hasOAuthError
     ? 'La connexion externe n’a pas abouti ou a été annulée. Réessayez ou utilisez votre email professionnel.'
@@ -37,6 +46,7 @@ export default async function SignupPage({
       intent={intent}
       plan={plan}
       interval={interval}
+      nextPath={safeNext}
       initialAuthError={initialAuthError}
       supabaseUrl={supabaseUrl}
       supabaseAnonKey={supabaseAnonKey}

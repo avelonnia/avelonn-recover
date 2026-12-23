@@ -5,15 +5,29 @@ import { BillingSuccessEffect } from '@/components/billing/BillingSuccessEffect'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { ensureWorkspaceBootstrapped } from '@/lib/supabase/bootstrap';
 
+import type Stripe from 'stripe';
+import { createSupabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase/admin';
+import { getStripeClient } from '@/lib/stripe';
+import { normalizePlanTier } from '@/lib/plans';
+
 export const dynamic = 'force-dynamic';
 
-export default async function BillingSuccessPage() {
+export default async function BillingSuccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ session_id?: string }>;
+}) {
+  const params = await searchParams;
+  const sessionId = params.session_id?.trim() || '';
+
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (user) {
-        await ensureWorkspaceBootstrapped({
+        const wsId = await ensureWorkspaceBootstrapped({
           userId: user.id,
           userEmail: user.email,
           companyName:
@@ -25,6 +39,72 @@ export default async function BillingSuccessPage() {
           markOnboardingCompleted: true,
           client: supabase,
         });
+
+        const stripe = sessionId.startsWith('cs_') ? getStripeClient() : null;
+        if (wsId && stripe) {
+          try {
+            const session = await stripe.checkout.sessions.retrieve(sessionId, {
+              expand: ['subscription'],
+            });
+            const matchesOwner =
+              session.metadata?.user_id === user.id ||
+              session.metadata?.workspace_id === wsId ||
+              session.client_reference_id === wsId ||
+              session.client_reference_id === user.id ||
+              Boolean(
+                session.customer_details?.email &&
+                  user.email &&
+                  session.customer_details.email.toLowerCase() === user.email.toLowerCase()
+              );
+
+            if (matchesOwner && (session.payment_status === 'paid' || session.status === 'complete')) {
+              const subObj =
+                session.subscription && typeof session.subscription === 'object'
+                  ? (session.subscription as Stripe.Subscription)
+                  : null;
+              const subId =
+                typeof session.subscription === 'string'
+                  ? session.subscription
+                  : subObj?.id ?? null;
+              const customerId =
+                typeof session.customer === 'string'
+                  ? session.customer
+                  : session.customer?.id ?? null;
+              const rawTier =
+                session.metadata?.plan_tier ||
+                session.metadata?.plan_label ||
+                subObj?.metadata?.plan_tier ||
+                subObj?.metadata?.plan_label;
+              const unitAmount = subObj?.items.data[0]?.price?.unit_amount ?? 0;
+              const normalized = rawTier ? normalizePlanTier(rawTier) : null;
+              const planTier: 'SOLO' | 'PRO' =
+                normalized === 'PRO'
+                  ? 'PRO'
+                  : normalized === 'SOLO'
+                  ? 'SOLO'
+                  : unitAmount >= 9000
+                  ? 'PRO'
+                  : 'SOLO';
+
+              const writer = isSupabaseAdminConfigured() ? createSupabaseAdmin() : supabase;
+              await writer
+                .from('workspaces')
+                .update({
+                  plan_tier: planTier,
+                  stripe_customer_id: customerId,
+                  stripe_subscription_id: subId,
+                  stripe_subscription_status: subObj?.status ?? 'active',
+                  onboarding_completed: true,
+                })
+                .eq('id', wsId);
+            }
+          } catch (syncErr) {
+            console.warn(
+              '[billing/success] immediate Stripe session sync skipped:',
+              syncErr instanceof Error ? syncErr.message : 'unknown'
+            );
+          }
+        }
       }
     } catch {
       // Non-blocking bootstrap on billing success

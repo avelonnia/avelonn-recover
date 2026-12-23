@@ -76,7 +76,7 @@ export async function processTrialOnboardingEmails(
       `Votre essai gratuit de ${PLAN_LIMITS.TRIAL.durationDays} jours se termine le ${endDateFR}.`,
       `Activité actuelle sur votre espace ${ws.company_name} : ${activeDocsCount ?? 0} dossier(s) suivi(s).`,
       ``,
-      `Si l’outil vous fait gagner du temps, choisissez Solo (${PLAN_LIMITS.SOLO.monthlyHtEur} € HT/mois) ou Pro (${PLAN_LIMITS.PRO.monthlyHtEur} € HT/mois) sans coupure :`,
+      `Si l’outil vous fait gagner du temps, choisissez Standard (${PLAN_LIMITS.SOLO.monthlyHtEur} € HT/mois) ou Pro (${PLAN_LIMITS.PRO.monthlyHtEur} € HT/mois) sans coupure :`,
       `${appUrl}/checkout?plan=SOLO`,
       ``,
       `Aucune reconduction automatique pendant l’essai.`,

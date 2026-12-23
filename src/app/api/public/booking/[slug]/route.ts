@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { createSupabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase/admin';
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { createGoogleCalendarEvent, fetchGoogleCalendarBusySlots } from '@/lib/calendar/google';
 
@@ -19,6 +19,13 @@ export async function GET(
   const cleanSlug = slug.trim().toLowerCase();
   if (!/^[a-z0-9-]{3,50}$/.test(cleanSlug)) {
     return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+  }
+
+  if (!isSupabaseAdminConfigured()) {
+    return NextResponse.json(
+      { error: 'SERVICE_UNAVAILABLE', message: 'Agenda momentanément indisponible.' },
+      { status: 503 }
+    );
   }
 
   const admin = createSupabaseAdmin();
@@ -184,6 +191,13 @@ export async function POST(
     return NextResponse.json(
       { error: 'VALIDATION_ERROR', message: 'Vérifiez votre nom, email et créneau.' },
       { status: 400 }
+    );
+  }
+
+  if (!isSupabaseAdminConfigured()) {
+    return NextResponse.json(
+      { error: 'SERVICE_UNAVAILABLE', message: 'Agenda momentanément indisponible.' },
+      { status: 503 }
     );
   }
 

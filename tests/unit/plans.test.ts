@@ -80,4 +80,15 @@ describe('plans.ts', () => {
     expect(PLAN_LIMITS.PRO.aiChatEnabled).toBe(true);
     expect(PLAN_LIMITS.PRO.aiChatMonthlyLimit).toBe(300);
   });
+
+  it('normalizes STANDARD/standard/PRO and preserves futuristic violet default across demo and theme vars', async () => {
+    const { buildDemoDataset } = await import('@/lib/demo-data');
+    const { buildWorkspaceThemeVars } = await import('@/lib/branding/workspace-theme');
+
+    expect(normalizePlanTier('standard')).toBe('SOLO');
+    expect(normalizePlanTier('STANDARD')).toBe('SOLO');
+    expect(normalizePlanTier('PRO')).toBe('PRO');
+    expect(buildDemoDataset().workspace.brand_primary_color).toBe('#635BFF');
+    expect(buildWorkspaceThemeVars()['--brand-accent']).toBe('#635BFF');
+  });
 });

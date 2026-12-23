@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string; interval?: string; canceled?: string }>;
+  searchParams: Promise<{ plan?: string; interval?: string; canceled?: string; auto?: string }>;
 }) {
   const params = await searchParams;
   const rawPlan = (params.plan ?? 'SOLO').toUpperCase();
@@ -17,6 +17,7 @@ export default async function CheckoutPage({
   const initialInterval: 'month' | 'year' =
     annualEnabled && params.interval === 'year' ? 'year' : 'month';
   const canceled = params.canceled === '1';
+  const autoStart = params.auto === '1';
 
   const cookieStore = await cookies();
   const isDemo = cookieStore.get('avelonn_demo')?.value === '1';
@@ -49,6 +50,7 @@ export default async function CheckoutPage({
       isDemo={isDemo}
       userEmail={userEmail}
       canceled={canceled}
+      autoStart={autoStart}
     />
   );
 }

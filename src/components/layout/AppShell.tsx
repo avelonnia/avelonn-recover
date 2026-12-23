@@ -36,6 +36,7 @@ import {
 } from '@/config/plans';
 import {
   buildWorkspaceThemeVars,
+  clearPublishedBrandTheme,
   getBrandThemeSnapshot,
   parseBrandThemeSnapshot,
   subscribeBrandTheme,
@@ -60,7 +61,6 @@ export function AppShell({
   userEmail,
   isDemoMode = false,
   isDemo = false,
-  hasUsedTrialForDemoEmail = false,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -91,9 +91,15 @@ export function AppShell({
 
   useEffect(() => {
     const root = document.documentElement;
+    const keys = Object.keys(themeVars);
     Object.entries(themeVars).forEach(([key, value]) => {
       root.style.setProperty(key, value);
     });
+    return () => {
+      keys.forEach((key) => {
+        root.style.removeProperty(key);
+      });
+    };
   }, [themeVars]);
 
   useEffect(() => {
@@ -174,6 +180,7 @@ export function AppShell({
   ];
 
   const handleSignOut = async () => {
+    clearPublishedBrandTheme(demoActive);
     if (demoActive) {
       await fetch('/api/demo/exit', { method: 'POST' });
     } else if (isSupabaseClientConfigured()) {
@@ -449,7 +456,7 @@ export function AppShell({
 
       {/* Mobile Header */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)] px-4 py-3 md:hidden">
-        <Link href="/dashboard" className="flex items-center gap-2">
+        <Link href={demoActive ? '/demo' : '/dashboard'} className="flex items-center gap-2">
           <BrandMark size={28} />
           <span className="text-sm font-bold text-[var(--ink-primary)]">Avelonn Recover</span>
           {demoActive && (
@@ -510,20 +517,18 @@ export function AppShell({
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
-                  href="/checkout?plan=SOLO"
+                  href="/checkout?plan=PRO"
                   className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
                 >
                   Passer à Standard / Pro
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </Link>
-                {!hasUsedTrialForDemoEmail && (
-                  <Link
-                    href={`/signup?email=${encodeURIComponent(userEmail)}`}
-                    className="text-xs font-semibold text-[var(--brand-accent-text)] underline hover:text-[var(--ink-primary)]"
-                  >
-                    Créer mon espace réel (essai {TRIAL_DURATION_DAYS}&nbsp;j)
-                  </Link>
-                )}
+                <Link
+                  href="/pricing"
+                  className="text-xs font-semibold text-[var(--brand-accent-text)] underline hover:text-[var(--ink-primary)]"
+                >
+                  Voir les tarifs
+                </Link>
               </div>
             </div>
           )}

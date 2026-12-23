@@ -19,6 +19,7 @@ interface AuthClientProps {
   intent?: 'trial' | 'checkout';
   plan?: 'SOLO' | 'PRO';
   interval?: 'month' | 'year';
+  nextPath?: string | null;
   supabaseUrl?: string;
   supabaseAnonKey?: string;
 }
@@ -90,6 +91,7 @@ export function AuthClient({
   intent = 'trial',
   plan,
   interval = 'month',
+  nextPath = null,
   supabaseUrl,
   supabaseAnonKey,
 }: AuthClientProps) {
@@ -186,7 +188,7 @@ export function AuthClient({
         setError(
           json.error === 'STRIPE_NOT_CONFIGURED'
             ? 'Le paiement n’est pas encore disponible sur cet environnement.'
-            : 'Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.'
+            : json.message || 'Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.'
         );
         return;
       } catch {
@@ -195,13 +197,9 @@ export function AuthClient({
       }
     }
 
-    const target = isSignup ? '/onboarding' : '/dashboard';
-    if (typeof window !== 'undefined') {
-      window.location.assign(target);
-    } else {
-      router.push(target);
-      router.refresh();
-    }
+    const target = nextPath || (isSignup ? '/onboarding' : '/dashboard');
+    router.push(target);
+    router.refresh();
   };
 
   const handleOAuth = async (provider: 'google' | 'azure') => {
@@ -219,9 +217,7 @@ export function AuthClient({
       const nextTarget =
         intent === 'checkout' && plan
           ? `/checkout?plan=${plan}&interval=${interval}&auto=1`
-          : isSignup
-          ? '/onboarding'
-          : '/dashboard';
+          : nextPath || (isSignup ? '/onboarding' : '/dashboard');
       const redirectTo = `${getClientRedirectOrigin()}/auth/callback?next=${encodeURIComponent(nextTarget)}`;
 
       const { error: oauthErr } = await supabase.auth.signInWithOAuth({
@@ -303,7 +299,10 @@ export function AuthClient({
     setLoading(true);
     try {
       const supabase = createClient(supabaseUrl, supabaseAnonKey);
-      const nextTarget = isSignup ? '/onboarding' : '/dashboard';
+      const nextTarget =
+        intent === 'checkout' && plan
+          ? `/checkout?plan=${plan}&interval=${interval}&auto=1`
+          : nextPath || (isSignup ? '/onboarding' : '/dashboard');
       const redirectUrl = `${getClientRedirectOrigin()}/auth/callback?next=${encodeURIComponent(nextTarget)}`;
 
       if (authMethod === 'otp') {
@@ -333,12 +332,7 @@ export function AuthClient({
           return;
         }
         if (data.session) {
-          if (typeof window !== 'undefined') {
-            window.location.assign('/onboarding');
-          } else {
-            router.push('/onboarding');
-            router.refresh();
-          }
+          await finishAuthenticatedSession();
         } else {
           setOtpPurpose('signup');
           setOtpCode('');

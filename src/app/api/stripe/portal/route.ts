@@ -14,7 +14,7 @@ export async function POST() {
     .from('workspaces')
     .select('stripe_customer_id')
     .eq('owner_id', user.id)
-    .single();
+    .maybeSingle();
 
   const stripe = getStripeClient();
   const portalFallback = getStripeCustomerPortalFallbackUrl();

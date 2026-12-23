@@ -53,6 +53,7 @@ export async function GET(request: Request) {
         replyToEmail: user.email || 'contact@entreprise.fr',
         timezone: 'Europe/Paris',
         client: supabase,
+        markOnboardingCompleted: safeNext !== '/onboarding',
       });
 
       if (wsId) {

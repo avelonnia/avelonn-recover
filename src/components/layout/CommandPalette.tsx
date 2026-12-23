@@ -206,6 +206,13 @@ export function CommandPalette({
   const items: CommandItem[] = useMemo(() => {
     const navigate = (href: string) => {
       onClose();
+      if (isDemoMode) {
+        if (href === '/dashboard' || href === '/demo') return;
+        toast.info(
+          'Cet onglet est disponible dans votre espace réel. Cliquez sur « Passer à Standard / Pro » pour démarrer.'
+        );
+        return;
+      }
       router.push(href);
     };
 

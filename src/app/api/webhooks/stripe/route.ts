@@ -59,41 +59,89 @@ export async function POST(request: Request) {
     return null;
   };
 
-  const upsertSubscription = async (sub: Stripe.Subscription, fallbackWorkspaceId?: string) => {
+  const resolveWorkspaceId = async (candidates: {
+    workspaceId?: string;
+    userId?: string;
+    clientRefId?: string;
+    customerId?: string;
+  }): Promise<string | null> => {
+    if (candidates.workspaceId) {
+      const { data: wsById } = await admin
+        .from('workspaces')
+        .select('id')
+        .eq('id', candidates.workspaceId)
+        .maybeSingle();
+      if (wsById?.id) return wsById.id;
+    }
+
+    if (candidates.clientRefId) {
+      const { data: wsByRefId } = await admin
+        .from('workspaces')
+        .select('id')
+        .eq('id', candidates.clientRefId)
+        .maybeSingle();
+      if (wsByRefId?.id) return wsByRefId.id;
+
+      const { data: wsByRefOwner } = await admin
+        .from('workspaces')
+        .select('id')
+        .eq('owner_id', candidates.clientRefId)
+        .maybeSingle();
+      if (wsByRefOwner?.id) return wsByRefOwner.id;
+    }
+
+    if (candidates.userId) {
+      const { data: wsByOwner } = await admin
+        .from('workspaces')
+        .select('id')
+        .eq('owner_id', candidates.userId)
+        .maybeSingle();
+      if (wsByOwner?.id) return wsByOwner.id;
+    }
+
+    if (candidates.customerId) {
+      const { data: wsByCustomer } = await admin
+        .from('workspaces')
+        .select('id')
+        .eq('stripe_customer_id', candidates.customerId)
+        .maybeSingle();
+      if (wsByCustomer?.id) return wsByCustomer.id;
+    }
+
+    return null;
+  };
+
+  const upsertSubscription = async (
+    sub: Stripe.Subscription,
+    fallback?: { workspaceId?: string; userId?: string; clientRefId?: string }
+  ): Promise<string | null> => {
     const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
     const priceId = sub.items.data[0]?.price?.id ?? null;
+    const unitAmount = sub.items.data[0]?.price?.unit_amount ?? 0;
     const metaTier = sub.metadata?.plan_tier || sub.metadata?.plan_label;
     const inferred = metaTier ? normalizePlanTier(metaTier) : inferPlanFromPriceId(priceId);
+    const fallbackTierByAmount: 'SOLO' | 'PRO' = unitAmount >= 9000 ? 'PRO' : 'SOLO';
     const planTier: 'TRIAL' | 'SOLO' | 'PRO' =
       sub.status === 'canceled'
         ? 'TRIAL'
         : inferred === 'PRO'
         ? 'PRO'
-        : 'SOLO';
+        : inferred === 'SOLO'
+        ? 'SOLO'
+        : fallbackTierByAmount;
 
     const periodEndIso = sub.items.data[0]?.current_period_end
       ? new Date(sub.items.data[0].current_period_end * 1000).toISOString()
       : null;
 
-    let workspaceId = sub.metadata?.workspace_id || fallbackWorkspaceId;
-    if (!workspaceId && sub.metadata?.user_id) {
-      const { data: wsByOwner } = await admin
-        .from('workspaces')
-        .select('id')
-        .eq('owner_id', sub.metadata.user_id)
-        .maybeSingle();
-      workspaceId = wsByOwner?.id;
-    }
-    if (!workspaceId) {
-      const { data: ws } = await admin
-        .from('workspaces')
-        .select('id')
-        .eq('stripe_customer_id', customerId)
-        .maybeSingle();
-      workspaceId = ws?.id;
-    }
+    const workspaceId = await resolveWorkspaceId({
+      workspaceId: sub.metadata?.workspace_id || fallback?.workspaceId,
+      userId: sub.metadata?.user_id || fallback?.userId,
+      clientRefId: fallback?.clientRefId,
+      customerId,
+    });
 
-    if (!workspaceId) return;
+    if (!workspaceId) return null;
 
     await admin
       .from('workspaces')
@@ -120,36 +168,47 @@ export async function POST(request: Request) {
       },
       { onConflict: 'stripe_subscription_id' }
     );
+
+    return workspaceId;
   };
 
   switch (event.type) {
     case 'checkout.session.completed': {
       const session = event.data.object as Stripe.Checkout.Session;
-      const workspaceId = session.metadata?.workspace_id || session.client_reference_id || undefined;
       const customerId = typeof session.customer === 'string' ? session.customer : session.customer?.id;
       const subId = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id;
+      const lookupCandidates = {
+        workspaceId: session.metadata?.workspace_id || undefined,
+        userId: session.metadata?.user_id || undefined,
+        clientRefId: session.client_reference_id || undefined,
+        customerId: customerId || undefined,
+      };
 
+      let resolvedWsId: string | null = null;
       if (subId) {
         const sub = await stripe.subscriptions.retrieve(subId);
-        await upsertSubscription(sub, workspaceId);
-      } else if (workspaceId && customerId) {
-        const tier = session.metadata?.plan_tier === 'PRO' ? 'PRO' : 'SOLO';
-        await admin
-          .from('workspaces')
-          .update({
-            plan_tier: tier,
-            stripe_customer_id: customerId,
-            stripe_subscription_status: 'active',
-          })
-          .eq('id', workspaceId);
+        resolvedWsId = await upsertSubscription(sub, lookupCandidates);
+      } else if (customerId) {
+        resolvedWsId = await resolveWorkspaceId(lookupCandidates);
+        if (resolvedWsId) {
+          const tier = session.metadata?.plan_tier === 'PRO' ? 'PRO' : 'SOLO';
+          await admin
+            .from('workspaces')
+            .update({
+              plan_tier: tier,
+              stripe_customer_id: customerId,
+              stripe_subscription_status: 'active',
+            })
+            .eq('id', resolvedWsId);
+        }
       }
-      if (workspaceId) {
+      if (resolvedWsId) {
         await Promise.all([
-          admin.from('receivables').delete().eq('workspace_id', workspaceId).eq('is_sample', true),
-          admin.from('contacts').delete().eq('workspace_id', workspaceId).eq('is_sample', true),
-          admin.from('quick_documents').delete().eq('workspace_id', workspaceId).eq('is_sample', true),
-          admin.from('meeting_notes').delete().eq('workspace_id', workspaceId).eq('is_sample', true),
-          admin.from('scheduled_calls').delete().eq('workspace_id', workspaceId).eq('is_sample', true),
+          admin.from('receivables').delete().eq('workspace_id', resolvedWsId).eq('is_sample', true),
+          admin.from('contacts').delete().eq('workspace_id', resolvedWsId).eq('is_sample', true),
+          admin.from('quick_documents').delete().eq('workspace_id', resolvedWsId).eq('is_sample', true),
+          admin.from('meeting_notes').delete().eq('workspace_id', resolvedWsId).eq('is_sample', true),
+          admin.from('scheduled_calls').delete().eq('workspace_id', resolvedWsId).eq('is_sample', true),
         ]);
       }
       break;

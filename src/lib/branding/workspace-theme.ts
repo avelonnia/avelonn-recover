@@ -219,8 +219,17 @@ export function publishBrandTheme(
   }
 }
 
+export function resetDocumentBrandThemeVars(): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  Object.keys(buildWorkspaceThemeVars()).forEach((key) => {
+    root.style.removeProperty(key);
+  });
+}
+
 export function clearPublishedBrandTheme(clearDemoStorage = false): void {
   inMemoryThemeOverrideJson = null;
+  resetDocumentBrandThemeVars();
   if (clearDemoStorage && typeof window !== 'undefined') {
     try {
       window.localStorage.removeItem(DEMO_BRAND_STORAGE_KEY);

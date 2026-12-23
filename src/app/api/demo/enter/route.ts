@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { checkRateLimit } from '@/lib/security/rate-limit';
-import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { createSupabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase/admin';
 import { getAppUrl } from '@/lib/app-url';
 
 const enterSchema = z.object({
@@ -26,7 +26,6 @@ async function sendDemoRecapEmail(email: string, companyName: string | null) {
 
   const appUrl = getAppUrl();
   const demoUrl = `${appUrl}/demo`;
-  const signupUrl = `${appUrl}/signup?email=${encodeURIComponent(email)}`;
   const companyLine = companyName ? ` pour ${companyName}` : '';
 
   try {
@@ -47,7 +46,7 @@ async function sendDemoRecapEmail(email: string, companyName: string | null) {
           `Votre espace de démonstration interactive Avelonn Recover${companyLine} est prêt.`,
           ``,
           `Rouvrir la démo : ${demoUrl}`,
-          `Créer votre espace réel (essai 7 jours) : ${signupUrl}`,
+          `Choisir votre formule et créer votre espace : ${appUrl}/pricing`,
           ``,
           `À très vite,`,
           `L’équipe Avelonn Recover`,
@@ -91,7 +90,7 @@ export async function POST(request: NextRequest) {
   const source = parsed.data.source?.trim() || 'web';
 
   // Persist lead when Supabase Admin is configured (non-blocking if local env lacks keys)
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (isSupabaseAdminConfigured()) {
     try {
       const admin = createSupabaseAdmin();
       await admin.from('demo_leads').insert({

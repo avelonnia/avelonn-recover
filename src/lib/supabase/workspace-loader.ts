@@ -2,6 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient, isSupabaseConfigured } from './server';
+import { createSupabaseAdmin, isSupabaseAdminConfigured } from './admin';
 import { buildDemoDataset } from '@/lib/demo-data';
 import type { WorkspaceRow } from '@/lib/types';
 
@@ -20,9 +21,8 @@ export async function getDemoWorkspaceContext(): Promise<{
   const demo = buildDemoDataset(demoEmail, demoCompany);
 
   let hasUsedTrialForDemoEmail = false;
-  if (process.env.SUPABASE_SERVICE_ROLE_KEY && demoEmail !== 'demo@exemple-avelonn.fr') {
+  if (isSupabaseAdminConfigured() && demoEmail !== 'demo@exemple-avelonn.fr') {
     try {
-      const { createSupabaseAdmin } = await import('./admin');
       const admin = createSupabaseAdmin();
       const { data: claim } = await admin
         .from('trial_claims')
@@ -139,9 +139,8 @@ export async function requireWorkspaceContext(): Promise<{
       stripe_subscription_status: 'active',
       trial_ends_at: null,
     };
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (isSupabaseAdminConfigured()) {
       try {
-        const { createSupabaseAdmin } = await import('./admin');
         const admin = createSupabaseAdmin();
         await admin
           .from('workspaces')

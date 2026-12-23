@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -23,6 +23,7 @@ interface CheckoutClientProps {
   isDemo: boolean;
   userEmail: string | null;
   canceled: boolean;
+  autoStart?: boolean;
 }
 
 const PLANS = {
@@ -64,8 +65,10 @@ export function CheckoutClient({
   isDemo,
   userEmail,
   canceled,
+  autoStart = false,
 }: CheckoutClientProps) {
   const router = useRouter();
+  const autoStartedRef = useRef(false);
   const [plan, setPlan] = useState<'SOLO' | 'PRO'>(initialPlan);
   const [interval, setInterval] = useState<'month' | 'year'>(annualEnabled ? initialInterval : 'month');
   const [email, setEmail] = useState(userEmail ?? '');
@@ -116,6 +119,14 @@ export function CheckoutClient({
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (autoStart && isLoggedIn && !isDemo && !canceled && !autoStartedRef.current) {
+      autoStartedRef.current = true;
+      void handlePayWithStripe();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, isLoggedIn, isDemo, canceled]);
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] p-3 sm:p-6 lg:p-10">
@@ -269,9 +280,9 @@ export function CheckoutClient({
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-[var(--border-hairline)] pt-3 text-sm font-bold text-[var(--ink-primary)]">
-                  <span>Total facturé aujourd’hui</span>
+                  <span>Montant de l’abonnement</span>
                   <span className="font-mono text-lg tabular-nums text-[var(--brand-accent-text)]">
-                    {dueTodayEur},00&nbsp;€&nbsp;HT
+                    {dueTodayEur},00&nbsp;€&nbsp;HT&nbsp;/&nbsp;{activeInterval === 'year' ? 'an' : 'mois'}
                   </span>
                 </div>
               </div>
