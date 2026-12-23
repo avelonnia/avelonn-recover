@@ -57,7 +57,7 @@ export function OnboardingWizard({ defaultEmail, defaultCompany = '' }: Onboardi
           playbooks,
         }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(json.message || 'Impossible de finaliser la configuration. Réessayez.');
         return;

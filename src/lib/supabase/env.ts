@@ -47,3 +47,15 @@ export function resolveSupabasePublicKey(overrideKey?: string): string {
   }
   return '';
 }
+
+export function resolveSupabaseServiceRoleKey(): string {
+  const candidates = [
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    process.env.SUPABASE_SECRET_KEY,
+  ];
+  for (const raw of candidates) {
+    const clean = normalizeEnv(raw);
+    if (isValidKey(clean)) return clean;
+  }
+  return '';
+}

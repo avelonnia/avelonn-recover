@@ -60,20 +60,38 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (!workspace) {
-    const admin = createSupabaseAdmin();
-    const fallbackCompany = (user.email?.split('@')[0] || 'Mon Entreprise').slice(0, 80);
-    const { data: createdWs } = await admin
+    const { data: createdWs } = await supabase
       .from('workspaces')
       .insert({
         owner_id: user.id,
-        company_name: fallbackCompany,
+        company_name: (user.email?.split('@')[0] || 'Mon Entreprise').slice(0, 80),
         reply_to_email: user.email || '',
         plan_tier: 'TRIAL',
         is_demo: false,
       })
       .select('id, stripe_customer_id, reply_to_email, plan_tier, trial_used_at')
-      .single();
+      .maybeSingle();
     workspace = createdWs;
+  }
+
+  if (!workspace) {
+    try {
+      const admin = createSupabaseAdmin();
+      const { data: createdAdminWs } = await admin
+        .from('workspaces')
+        .insert({
+          owner_id: user.id,
+          company_name: (user.email?.split('@')[0] || 'Mon Entreprise').slice(0, 80),
+          reply_to_email: user.email || '',
+          plan_tier: 'TRIAL',
+          is_demo: false,
+        })
+        .select('id, stripe_customer_id, reply_to_email, plan_tier, trial_used_at')
+        .maybeSingle();
+      workspace = createdAdminWs;
+    } catch {
+      workspace = null;
+    }
   }
 
   if (!workspace) {

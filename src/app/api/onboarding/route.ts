@@ -58,6 +58,7 @@ export async function POST(request: Request) {
     currency: input.currency,
     replyToEmail: input.replyToEmail,
     timezone: input.timezone,
+    client: supabase,
   });
 
   if (!wsId) {

@@ -1,4 +1,5 @@
-import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { createSupabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase/admin';
 import { TRIAL_DURATION_DAYS } from '@/config/plans';
 import {
   DEFAULT_CADENCE_BY_PLAYBOOK,
@@ -15,6 +16,7 @@ export interface BootstrapWorkspaceInput {
   currency?: 'EUR' | 'USD' | 'GBP' | 'CHF';
   replyToEmail: string;
   timezone?: string;
+  client?: SupabaseClient;
 }
 
 const DEFAULT_PLAYBOOKS: Array<{
@@ -82,9 +84,15 @@ const DEFAULT_PLAYBOOKS: Array<{
 export async function ensureWorkspaceBootstrapped(
   input: BootstrapWorkspaceInput
 ): Promise<string | null> {
-  const admin = createSupabaseAdmin();
+  const db = isSupabaseAdminConfigured()
+    ? createSupabaseAdmin()
+    : input.client ?? null;
+  if (!db) {
+    console.error('[bootstrap] no Supabase client available');
+    return null;
+  }
 
-  const { data: existing } = await admin
+  const { data: existing } = await db
     .from('workspaces')
     .select('id')
     .eq('owner_id', input.userId)
@@ -99,7 +107,7 @@ export async function ensureWorkspaceBootstrapped(
 
     let trialAlreadyUsed = false;
     if (normalizedEmail) {
-      const { data: claim } = await admin
+      const { data: claim } = await db
         .from('trial_claims')
         .select('email_normalized')
         .eq('email_normalized', normalizedEmail)
@@ -107,7 +115,7 @@ export async function ensureWorkspaceBootstrapped(
       trialAlreadyUsed = Boolean(claim);
     }
 
-    const { data: created, error: createErr } = await admin
+    const { data: created, error: createErr } = await db
       .from('workspaces')
       .insert({
         owner_id: input.userId,
@@ -136,7 +144,7 @@ export async function ensureWorkspaceBootstrapped(
     workspaceId = created.id;
 
     if (normalizedEmail && !trialAlreadyUsed) {
-      await admin
+      await db
         .from('trial_claims')
         .upsert(
           {
@@ -149,7 +157,7 @@ export async function ensureWorkspaceBootstrapped(
         );
     }
   } else {
-    await admin
+    await db
       .from('workspaces')
       .update({
         company_name: input.companyName.trim() || undefined,
@@ -169,7 +177,7 @@ export async function ensureWorkspaceBootstrapped(
     cadence_days: DEFAULT_CADENCE_BY_PLAYBOOK[pb.playbook_type],
   }));
 
-  await admin
+  await db
     .from('playbooks')
     .upsert(pbRows, { onConflict: 'workspace_id,playbook_type', ignoreDuplicates: true });
 

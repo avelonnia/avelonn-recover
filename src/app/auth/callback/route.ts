@@ -52,6 +52,7 @@ export async function GET(request: Request) {
         currency: 'EUR',
         replyToEmail: user.email || 'contact@entreprise.fr',
         timezone: 'Europe/Paris',
+        client: supabase,
       });
 
       if (wsId) {

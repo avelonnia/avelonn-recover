@@ -98,9 +98,9 @@ export function CheckoutClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ plan: plan.toLowerCase(), interval: activeInterval }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (res.ok && json.url) {
-        window.location.href = json.url;
+        window.location.assign(json.url);
         return;
       }
       if (json.error === 'STRIPE_NOT_CONFIGURED') {
@@ -110,6 +110,8 @@ export function CheckoutClient({
       setCheckoutError(
         json.message || 'Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.'
       );
+    } catch {
+      setCheckoutError('Impossible de joindre le service de paiement. Réessayez dans un instant.');
     } finally {
       setLoading(false);
     }
