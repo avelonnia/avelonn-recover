@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
-import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/lib/plans';
+import { ArrowLeft, CheckCircle2, Minus, ShieldCheck } from 'lucide-react';
+import { PLAN_LIMITS } from '@/lib/plans';
 import { BrandMark } from '@/components/ui/BrandLogo';
 
 interface PricingClientProps {
@@ -11,95 +11,170 @@ interface PricingClientProps {
   hasUsedTrial?: boolean;
 }
 
-export function PricingClient({ annualEnabled, hasUsedTrial = false }: PricingClientProps) {
+export function PricingClient({ annualEnabled }: PricingClientProps) {
   const [interval, setInterval] = useState<'month' | 'year'>('month');
   const activeInterval = annualEnabled ? interval : 'month';
 
-  const soloPrice =
+  const standardPrice =
     activeInterval === 'year' ? PLAN_LIMITS.SOLO.annualMonthlyHtEur : PLAN_LIMITS.SOLO.monthlyHtEur;
   const proPrice =
     activeInterval === 'year' ? PLAN_LIMITS.PRO.annualMonthlyHtEur : PLAN_LIMITS.PRO.monthlyHtEur;
 
   const plans = [
     {
-      name: PLAN_LIMITS.TRIAL.name,
-      price: '0\u00A0€',
-      period: `${TRIAL_DURATION_DAYS}\u00A0jours`,
-      href: '/signup',
-      cta: 'Commencer l’essai gratuit',
-      subNote: `1 seul essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise`,
-      hideCta: hasUsedTrial,
-      highlight: false,
-      perks: [
-        `${PLAN_LIMITS.TRIAL.maxExtractions} extractions IA Vision`,
-        `${PLAN_LIMITS.TRIAL.maxSentEmails} emails réels envoyés`,
-        `${PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers suivis en simultané`,
-        `${PLAN_LIMITS.TRIAL.playbooksMax} Playbooks en découverte`,
-      ],
-    },
-    {
+      key: 'SOLO' as const,
       name: PLAN_LIMITS.SOLO.name,
-      price: `${soloPrice}\u00A0€`,
+      tagline:
+        'Pour les indépendants et TPE qui veulent encaisser plus vite et automatiser l’essentiel.',
+      price: `${standardPrice}\u00A0€`,
       period: 'HT\u00A0/\u00A0mois',
+      annualNote:
+        activeInterval === 'year'
+          ? `Facturé ${PLAN_LIMITS.SOLO.annualTotalHtEur}\u00A0€ HT/an`
+          : null,
       href: `/checkout?plan=SOLO&interval=${activeInterval}`,
-      cta: 'Choisir Solo',
-      subNote: 'Facturé dès aujourd’hui — sans engagement',
-      hideCta: false,
-      highlight: true,
+      cta: 'Choisir Standard',
+      subNote: '7 jours inclus avant facturation · résiliable à tout moment.',
+      recommended: false,
       perks: [
-        `${PLAN_LIMITS.SOLO.maxExtractions} extractions IA Vision / mois + CSV illimité`,
-        `Jusqu’à ${PLAN_LIMITS.SOLO.dailySendCapTotal} envois / jour`,
-        'Adresse email BCC dédiée + canal SMTP / domaine',
-        'Bilingue FR / EN + IBAN / QR SEPA',
+        `${PLAN_LIMITS.SOLO.maxActiveDocsMonthly} devis, factures et dossiers suivis / mois`,
+        `${PLAN_LIMITS.SOLO.maxContacts} clients / contacts`,
+        'Relances automatisées : séquences email standards',
+        `IA Vision : ${PLAN_LIMITS.SOLO.visionExtractionsPerMonth} analyses PDF / mois`,
+        `Assistant IA : ${PLAN_LIMITS.SOLO.aiChatMonthlyLimit} requêtes / mois`,
+        'Page de rendez-vous /rdv/[slug] : 1 type de RDV',
+        '1 boîte mail (SMTP) · Exports CSV simples',
+        '1 utilisateur · Support email standard',
       ],
     },
     {
+      key: 'PRO' as const,
       name: PLAN_LIMITS.PRO.name,
+      tagline: 'Le cockpit commercial et recouvrement complet propulsé par l’IA.',
       price: `${proPrice}\u00A0€`,
       period: 'HT\u00A0/\u00A0mois',
+      annualNote:
+        activeInterval === 'year'
+          ? `Facturé ${PLAN_LIMITS.PRO.annualTotalHtEur}\u00A0€ HT/an`
+          : null,
       href: `/checkout?plan=PRO&interval=${activeInterval}`,
       cta: 'Choisir Pro',
-      subNote: 'Facturé dès aujourd’hui — sans engagement',
-      hideCta: false,
-      highlight: false,
+      subNote: '7 jours inclus avant facturation · résiliable à tout moment.',
+      recommended: true,
       perks: [
-        `${PLAN_LIMITS.PRO.maxExtractions} extractions IA Vision / mois`,
-        `Cap d’envoi étendu (${PLAN_LIMITS.PRO.dailySendCapTotal} / jour)`,
-        'Webhook Make / Zapier inclus',
-        'Support prioritaire',
+        'Devis, factures et dossiers suivis : illimités (usage raisonnable)',
+        'Clients / contacts : illimités',
+        'Relances automatisées : scénarios illimités et personnalisés par client',
+        `IA Vision : ${PLAN_LIMITS.PRO.visionExtractionsPerMonth} analyses PDF / mois`,
+        `Assistant IA : usage élevé (${PLAN_LIMITS.PRO.aiChatMonthlyLimit} requêtes / mois)`,
+        `Notes post-réunion IA incluses (${PLAN_LIMITS.PRO.maxMeetingNotesMonthly} / mois)`,
+        'Page de RDV /rdv/[slug] : types multiples et règles avancées',
+        `Jusqu’à ${PLAN_LIMITS.PRO.maxInboxes} boîtes mail · Webhooks Make / Zapier & exports complets`,
+        'Tableaux de bord & suivi de trésorerie avancés',
+        'Support prioritaire · Multi-utilisateurs (jusqu’à 3 — Bientôt)',
       ],
     },
   ];
 
+  const comparisonRows: Array<{
+    feature: string;
+    standard: string;
+    pro: string;
+  }> = [
+    {
+      feature: 'Devis, factures & dossiers suivis',
+      standard: '50 / mois',
+      pro: 'Illimités (usage raisonnable)',
+    },
+    {
+      feature: 'Clients / contacts',
+      standard: '150',
+      pro: 'Illimités',
+    },
+    {
+      feature: 'Relances automatisées',
+      standard: 'Séquences email standards',
+      pro: 'Scénarios illimités & personnalisés',
+    },
+    {
+      feature: 'IA Vision (extraction PDF)',
+      standard: '15 / mois',
+      pro: '150 / mois',
+    },
+    {
+      feature: 'Assistant IA (rédaction & stratégie)',
+      standard: '20 requêtes / mois',
+      pro: '300 requêtes / mois',
+    },
+    {
+      feature: 'Notes post-réunion IA',
+      standard: 'Non inclus',
+      pro: 'Inclus (50 / mois)',
+    },
+    {
+      feature: 'Page de rendez-vous /rdv/[slug]',
+      standard: '1 type de RDV',
+      pro: 'Multiples & règles avancées',
+    },
+    {
+      feature: 'Connexions boîte mail',
+      standard: '1 boîte mail (SMTP)',
+      pro: 'Jusqu’à 3 boîtes mail',
+    },
+    {
+      feature: 'Exports & Webhooks (Make / Zapier)',
+      standard: 'Export CSV simple',
+      pro: 'Webhooks & exports complets',
+    },
+    {
+      feature: 'Utilisateurs',
+      standard: '1 utilisateur',
+      pro: 'Jusqu’à 3 (Bientôt)',
+    },
+    {
+      feature: 'Support',
+      standard: 'Email standard',
+      pro: 'Prioritaire',
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] p-4 sm:p-8">
-      <div className="mx-auto max-w-5xl rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10">
-        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
+    <div className="min-h-screen bg-[#F8F9FB] p-4 sm:p-8">
+      <div className="mx-auto max-w-5xl rounded-[8px] border border-[#E5E7EB] bg-white p-6 sm:p-10">
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#4B5563] hover:text-[#0B0F17]"
+          >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} /> Retour
           </Link>
-          <div className="flex items-center gap-2 font-bold text-[var(--ink-primary)]">
+          <div className="flex items-center gap-2 font-bold text-[#0B0F17]">
             <BrandMark size={28} />
             Avelonn Recover
           </div>
+          <Link
+            href="/login"
+            className="text-xs font-semibold text-[#0F1E3A] hover:underline"
+          >
+            Se connecter
+          </Link>
         </div>
 
         <div className="mt-8 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--brand-accent-text)]">
-            Essai gratuit {TRIAL_DURATION_DAYS}&nbsp;jours · puis sans engagement
-          </span>
-          <h1 className="mt-3 text-3xl font-bold text-[var(--ink-primary)]">Tarifs simples et rentables</h1>
-          <p className="mt-2 text-sm text-[var(--ink-secondary)]">
-            1 seul essai de {TRIAL_DURATION_DAYS}&nbsp;jours par entreprise, puis choisissez Solo ou Pro uniquement si Avelonn Recover vous fait récupérer du cash.
+          <h1 className="text-3xl font-bold tracking-tight text-[#0B0F17]">
+            Encaissez plus vite, gardez la maîtrise
+          </h1>
+          <p className="mx-auto mt-2 max-w-2xl text-sm text-[#4B5563]">
+            Des formules claires orientées trésorerie récupérée, temps gagné et puissance IA. Zéro commission sur vos factures.
           </p>
 
           {annualEnabled && (
-            <div className="mt-5 inline-flex items-center gap-1 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1">
+            <div className="mt-5 inline-flex items-center gap-1 rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-1">
               <button
                 type="button"
                 onClick={() => setInterval('month')}
                 className={`rounded-[5px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                  activeInterval === 'month' ? 'bg-[#111018] text-white' : 'text-[var(--ink-secondary)]'
+                  activeInterval === 'month' ? 'bg-[#0B0F17] text-white' : 'text-[#4B5563]'
                 }`}
               >
                 Mensuel
@@ -108,11 +183,11 @@ export function PricingClient({ annualEnabled, hasUsedTrial = false }: PricingCl
                 type="button"
                 onClick={() => setInterval('year')}
                 className={`inline-flex items-center gap-1.5 rounded-[5px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                  activeInterval === 'year' ? 'bg-[#111018] text-white' : 'text-[var(--ink-secondary)]'
+                  activeInterval === 'year' ? 'bg-[#0B0F17] text-white' : 'text-[#4B5563]'
                 }`}
               >
                 Annuel
-                <span className="rounded-[5px] bg-[#ECF6F1] px-2 py-0.5 text-xs font-bold text-[#1F5E42]">
+                <span className="rounded-[4px] bg-[#ECF6F1] px-2 py-0.5 text-xs font-bold text-[#1F5E42]">
                   2&nbsp;mois offerts
                 </span>
               </button>
@@ -120,56 +195,108 @@ export function PricingClient({ annualEnabled, hasUsedTrial = false }: PricingCl
           )}
         </div>
 
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
           {plans.map((p) => (
             <div
-              key={p.name}
-              className={`flex flex-col justify-between rounded-[6px] border bg-[var(--bg-surface)] p-6 ${
-                p.highlight ? 'border-[var(--brand-accent)] border-l-2' : 'border-[var(--border-hairline)]'
+              key={p.key}
+              className={`flex flex-col justify-between rounded-[8px] border bg-white p-6 sm:p-7 ${
+                p.recommended
+                  ? 'border-[#0F1E3A] ring-1 ring-[#0F1E3A]'
+                  : 'border-[#E5E7EB]'
               }`}
             >
               <div>
-                <h2 className="text-lg font-bold text-[var(--ink-primary)]">{p.name}</h2>
-                <div className="mt-3 flex flex-wrap items-baseline gap-1.5">
-                  <span className="font-mono text-3xl font-bold tabular-nums text-[var(--ink-primary)]">{p.price}</span>
-                  <span className="whitespace-nowrap text-xs text-[var(--ink-secondary)]">{p.period}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-xl font-bold text-[#0B0F17]">{p.name}</h2>
+                  {p.recommended && (
+                    <span className="rounded-[4px] bg-[#0F1E3A] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
+                      Recommandé
+                    </span>
+                  )}
                 </div>
-                <ul className="mt-5 space-y-2.5">
+                <p className="mt-2 text-xs leading-relaxed text-[#4B5563]">{p.tagline}</p>
+
+                <div className="mt-4 flex flex-wrap items-baseline gap-1.5">
+                  <span className="font-mono text-4xl font-bold tabular-nums text-[#0B0F17]">
+                    {p.price}
+                  </span>
+                  <span className="whitespace-nowrap text-xs font-medium text-[#4B5563]">
+                    {p.period}
+                  </span>
+                </div>
+                {p.annualNote && (
+                  <p className="mt-1 text-xs text-[#6B7280]">{p.annualNote}</p>
+                )}
+
+                <ul className="mt-6 space-y-2.5 border-t border-[#E5E7EB] pt-5">
                   {p.perks.map((perk) => (
-                    <li key={perk} className="flex items-start gap-2 text-xs text-[var(--ink-primary)]">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1F5E42]" strokeWidth={1.5} />
+                    <li key={perk} className="flex items-start gap-2 text-xs text-[#111827]">
+                      <CheckCircle2
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0F1E3A]"
+                        strokeWidth={1.75}
+                      />
                       <span>{perk}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="mt-6 space-y-1.5">
-                {!p.hideCta ? (
-                  <Link
-                    href={p.href}
-                    className={`flex items-center justify-center rounded-[6px] px-4 py-2.5 text-xs font-semibold transition-colors ${
-                      p.highlight
-                        ? 'bg-[var(--brand-accent)] text-white hover:bg-[var(--brand-accent-hover)]'
-                        : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]'
-                    }`}
-                  >
-                    {p.cta}
-                  </Link>
-                ) : (
-                  <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2 text-center text-xs font-semibold text-[var(--ink-secondary)]">
-                    Essai déjà utilisé
-                  </div>
-                )}
-                <p className="text-center text-xs text-[var(--ink-secondary)]">{p.subNote}</p>
+
+              <div className="mt-7 space-y-2">
+                <Link
+                  href={p.href}
+                  className={`flex items-center justify-center rounded-[6px] px-4 py-3 text-xs font-semibold transition-colors ${
+                    p.recommended
+                      ? 'bg-[#0B0F17] text-white hover:bg-[#0F1E3A]'
+                      : 'border border-[#0B0F17] bg-white text-[#0B0F17] hover:bg-[#F3F4F6]'
+                  }`}
+                >
+                  {p.cta}
+                </Link>
+                <p className="text-center text-[11px] text-[#6B7280]">{p.subNote}</p>
               </div>
             </div>
           ))}
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs text-[var(--ink-secondary)]">
+        {/* Comparatif Standard vs Pro */}
+        <div className="mt-10 overflow-hidden rounded-[8px] border border-[#E5E7EB]">
+          <div className="bg-[#0B0F17] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white">
+            Comparatif Standard vs Pro
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#E5E7EB] bg-[#F8F9FB] text-[#4B5563]">
+                <tr>
+                  <th className="px-5 py-3 font-semibold">Fonctionnalité</th>
+                  <th className="px-5 py-3 font-semibold">Standard</th>
+                  <th className="px-5 py-3 font-semibold text-[#0F1E3A]">Pro</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E5E7EB] bg-white">
+                {comparisonRows.map((row) => (
+                  <tr key={row.feature} className="hover:bg-[#F9FAFB]">
+                    <td className="px-5 py-3 font-medium text-[#111827]">{row.feature}</td>
+                    <td className="px-5 py-3 text-[#4B5563]">
+                      {row.standard === 'Non inclus' ? (
+                        <span className="inline-flex items-center gap-1 text-[#9CA3AF]">
+                          <Minus className="h-3.5 w-3.5" /> Non inclus
+                        </span>
+                      ) : (
+                        row.standard
+                      )}
+                    </td>
+                    <td className="px-5 py-3 font-semibold text-[#0B0F17]">{row.pro}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs text-[#6B7280]">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-[#1F5E42]" strokeWidth={1.5} />
-            Paiement SaaS sécurisé Stripe (Solo / Pro) · Zéro commission sur vos factures
+            <ShieldCheck className="h-4 w-4 text-[#0F1E3A]" strokeWidth={1.5} />
+            Paiement SaaS sécurisé Stripe (Standard / Pro) · Zéro commission sur vos factures
           </span>
           <span>·</span>
           <span>Paiement annuel par virement SEPA disponible sur demande.</span>

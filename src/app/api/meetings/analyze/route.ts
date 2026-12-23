@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { isTrialExpired, PLAN_LIMITS } from '@/config/plans';
+import { getEffectivePlanLimits, isTrialExpired, type PlanTier } from '@/config/plans';
 import { addDaysISO, todayInTimezoneISO } from '@/lib/billing/dates';
 import type { ContactRelationTone, MeetingType, WorkspaceRow } from '@/lib/types';
 
@@ -227,27 +227,39 @@ export async function POST(request: Request) {
   }
 
   const ws = workspace as WorkspaceRow;
-  if (isTrialExpired(ws)) {
+  if (isTrialExpired(ws, Date.now(), user.email)) {
     return NextResponse.json(
-      { message: 'Votre essai gratuit est terminé. Choisissez Solo ou Pro pour continuer l’analyse IA.' },
+      { message: 'Votre essai est terminé. Choisissez Standard ou Pro pour continuer.' },
       { status: 403 }
     );
   }
 
-  const limits = PLAN_LIMITS[ws.plan_tier] ?? PLAN_LIMITS.TRIAL;
-  if (ws.plan_tier === 'TRIAL') {
-    const { count } = await supabase
-      .from('meeting_notes')
-      .select('id', { count: 'exact', head: true })
-      .eq('workspace_id', ws.id);
-    if ((count ?? 0) >= limits.maxExtractions) {
-      return NextResponse.json(
-        {
-          message: `Plafond de ${limits.maxExtractions} analyses IA de l’essai atteint. Passez à Solo ou Pro pour continuer.`,
-        },
-        { status: 403 }
-      );
-    }
+  const limits = getEffectivePlanLimits((ws.plan_tier as PlanTier) ?? 'TRIAL', user.email);
+  if (!limits.meetingNotesAiEnabled) {
+    return NextResponse.json(
+      {
+        error: 'PRO_REQUIRED',
+        message: 'Les notes post-réunion IA sont incluses dans la formule Pro (50 / mois).',
+      },
+      { status: 403 }
+    );
+  }
+
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  const { count } = await supabase
+    .from('meeting_notes')
+    .select('id', { count: 'exact', head: true })
+    .eq('workspace_id', ws.id)
+    .gte('created_at', monthStart);
+
+  if ((count ?? 0) >= limits.maxMeetingNotesMonthly) {
+    return NextResponse.json(
+      {
+        error: 'MEETING_NOTES_QUOTA_REACHED',
+        message: `Plafond de ${limits.maxMeetingNotesMonthly} notes post-réunion IA par mois atteint pour votre formule.`,
+      },
+      { status: 402 }
+    );
   }
 
   const todayISO = todayInTimezoneISO(ws.reminder_timezone);

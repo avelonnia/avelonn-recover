@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
   <defs>
     <radialGradient id="g" cx="25%" cy="20%" r="85%">
-      <stop offset="0%" stop-color="#1E1B4B"/>
-      <stop offset="100%" stop-color="#0B0C18"/>
+      <stop offset="0%" stop-color="#0F1E3A"/>
+      <stop offset="100%" stop-color="#0B0F17"/>
     </radialGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)" stroke="#2E3158" stroke-width="1.5"/>
+  <rect width="64" height="64" rx="16" fill="url(#g)" stroke="#1E293B" stroke-width="1.5"/>
   <path d="M12 47L26.5 17H32.5L40 33" stroke="#FFFFFF" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter"/>
   <path d="M19 36H38A7.5 7.5 0 0 0 38 21H31" stroke="#FFFFFF" stroke-width="5" stroke-linecap="square"/>
-  <path d="M36 36L46 47" stroke="#635BFF" stroke-width="5" stroke-linecap="square"/>
+  <path d="M36 36L46 47" stroke="#94A3B8" stroke-width="5" stroke-linecap="square"/>
 </svg>

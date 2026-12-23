@@ -75,7 +75,7 @@ export function TrialBanner({
           </div>
           <p className="mt-0.5 tabular-nums text-xs text-[var(--ink-secondary)]">
             {expired
-              ? 'Vos dossiers restent accessibles en lecture seule et exportables (RGPD). Activez Solo ou Pro pour reprendre vos envois.'
+              ? 'Vos dossiers restent accessibles en lecture seule et exportables (RGPD). Activez Standard ou Pro pour reprendre vos envois.'
               : `1 seul essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise : ${PLAN_LIMITS.TRIAL.maxExtractions} extractions IA, ${PLAN_LIMITS.TRIAL.maxSentEmails} emails, ${PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers suivis.`}
           </p>
         </div>
@@ -86,7 +86,7 @@ export function TrialBanner({
           href="/checkout?plan=SOLO"
           className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
         >
-          Choisir Solo / Pro
+          Choisir Standard / Pro
           <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
         </Link>
         {!expired && (

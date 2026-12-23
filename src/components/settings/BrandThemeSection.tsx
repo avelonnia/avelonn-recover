@@ -200,7 +200,7 @@ export function BrandThemeSection({
                     }
                   }}
                   onBlur={() => setPrimaryDraft(primaryInputText)}
-                  placeholder="#6E52F5"
+                  placeholder="#0F1E3A"
                   className="w-full rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-xs font-semibold uppercase text-[var(--ink-primary)] outline-none focus:border-[var(--brand-accent)]"
                 />
               </div>
@@ -288,7 +288,7 @@ export function BrandThemeSection({
           )}
           {isDemo && (
             <p className="text-xs text-[var(--ink-muted)]">
-              Aperçu immédiat dans tout l’espace de démonstration. Passez à Solo / Pro pour sauvegarder votre charte sur vos vrais PDF.
+              Aperçu immédiat dans tout l’espace de démonstration. Passez à Standard / Pro pour sauvegarder votre charte sur vos vrais PDF.
             </p>
           )}
         </div>

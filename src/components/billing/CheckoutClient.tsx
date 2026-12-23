@@ -31,12 +31,12 @@ const PLANS = {
     monthlyEur: PLAN_LIMITS.SOLO.monthlyHtEur,
     annualMonthlyEur: PLAN_LIMITS.SOLO.annualMonthlyHtEur,
     annualTotalEur: PLAN_LIMITS.SOLO.annualTotalHtEur,
-    tagline: 'Pour freelances, consultants et studios',
+    tagline: 'Pour les indépendants et TPE qui veulent encaisser plus vite',
     features: [
-      `${PLAN_LIMITS.SOLO.maxExtractions} extractions PDF IA Vision / mois + CSV illimité`,
-      `Jusqu’à ${PLAN_LIMITS.SOLO.dailySendCapTotal} envois / jour`,
-      'Adresse email BCC dédiée + canal SMTP / domaine',
-      'Modes Co-pilote & Automatique',
+      `${PLAN_LIMITS.SOLO.maxActiveDocsMonthly} devis, factures et dossiers suivis / mois`,
+      `${PLAN_LIMITS.SOLO.maxContacts} clients / contacts`,
+      `${PLAN_LIMITS.SOLO.maxExtractions} analyses IA Vision / mois · ${PLAN_LIMITS.SOLO.aiChatMonthlyLimit} requêtes Assistant IA / mois`,
+      '1 boîte mail SMTP · 1 type de RDV /rdv/[slug]',
       'Emails bilingues FR / EN + IBAN & QR SEPA',
     ],
   },
@@ -45,13 +45,13 @@ const PLANS = {
     monthlyEur: PLAN_LIMITS.PRO.monthlyHtEur,
     annualMonthlyEur: PLAN_LIMITS.PRO.annualMonthlyHtEur,
     annualTotalEur: PLAN_LIMITS.PRO.annualTotalHtEur,
-    tagline: 'Pour agences, cabinets et PME en croissance',
+    tagline: 'Le cockpit commercial et recouvrement complet propulsé par l’IA',
     features: [
-      `${PLAN_LIMITS.PRO.maxExtractions} extractions PDF IA Vision / mois`,
-      `Cap d’envoi étendu jusqu’à ${PLAN_LIMITS.PRO.dailySendCapTotal} / jour`,
-      'Webhook entrant Make / Zapier inclus',
-      'Escalade auto & suivi multi-devises EUR/USD/GBP/CHF',
-      'Support prioritaire sous 4\u00A0h ouvrées',
+      'Devis, factures & contacts illimités (usage raisonnable)',
+      `${PLAN_LIMITS.PRO.maxExtractions} analyses IA Vision / mois · ${PLAN_LIMITS.PRO.aiChatMonthlyLimit} requêtes Assistant IA`,
+      `Notes post-réunion IA incluses (${PLAN_LIMITS.PRO.maxMeetingNotesMonthly} / mois)`,
+      `Jusqu’à ${PLAN_LIMITS.PRO.maxInboxes} boîtes mail · Webhooks Make / Zapier`,
+      'Support prioritaire & suivi de trésorerie avancé',
     ],
   },
 } as const;
@@ -143,7 +143,7 @@ export function CheckoutClient({
                 Choisissez votre abonnement Avelonn Recover
               </h1>
               <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
-                Une seule facture de 500&nbsp;€ récupérée finance plus d’un an d’abonnement Solo.
+                Une seule facture de 500&nbsp;€ récupérée finance plus d’un an d’abonnement Standard.
               </p>
             </div>
 

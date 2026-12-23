@@ -18,6 +18,8 @@ export interface PlanDefinition {
   visionExtractionsPerMonth: number;
   maxSentEmails: number | null;
   maxActiveDocs: number | null;
+  maxActiveDocsMonthly: number | null;
+  maxContacts: number | null;
   dailySendCapTotal: number;
   maxInboxes: number;
   maxUsers: number;
@@ -27,6 +29,9 @@ export interface PlanDefinition {
   prioritySupport: boolean;
   aiChatEnabled: boolean;
   aiChatMonthlyLimit: number;
+  meetingNotesAiEnabled: boolean;
+  maxMeetingNotesMonthly: number;
+  maxBookingTypes: number;
   customDomainIncluded: boolean;
   multiEntityReady: boolean;
   onboardingEmailDays?: readonly [number, number, number];
@@ -35,7 +40,7 @@ export interface PlanDefinition {
 export const PLAN_LIMITS: Record<PlanTier, PlanDefinition> = {
   TRIAL: {
     tier: 'TRIAL',
-    name: 'Essai gratuit',
+    name: 'Essai',
     durationMode: 'calendar_days',
     durationDays: 7,
     monthlyHtEur: 0,
@@ -45,6 +50,8 @@ export const PLAN_LIMITS: Record<PlanTier, PlanDefinition> = {
     visionExtractionsPerMonth: 8,
     maxSentEmails: 25,
     maxActiveDocs: 10,
+    maxActiveDocsMonthly: 10,
+    maxContacts: 25,
     dailySendCapTotal: 10,
     maxInboxes: 1,
     maxUsers: 1,
@@ -54,20 +61,25 @@ export const PLAN_LIMITS: Record<PlanTier, PlanDefinition> = {
     prioritySupport: false,
     aiChatEnabled: false,
     aiChatMonthlyLimit: 0,
+    meetingNotesAiEnabled: false,
+    maxMeetingNotesMonthly: 0,
+    maxBookingTypes: 1,
     customDomainIncluded: false,
     multiEntityReady: false,
     onboardingEmailDays: [1, 5, 7],
   },
   SOLO: {
     tier: 'SOLO',
-    name: 'Solo',
+    name: 'Standard',
     monthlyHtEur: 39,
     annualMonthlyHtEur: 32.5,
     annualTotalHtEur: 390,
-    maxExtractions: 50,
-    visionExtractionsPerMonth: 50,
+    maxExtractions: 15,
+    visionExtractionsPerMonth: 15,
     maxSentEmails: null,
     maxActiveDocs: null,
+    maxActiveDocsMonthly: 50,
+    maxContacts: 150,
     dailySendCapTotal: 100,
     maxInboxes: 1,
     maxUsers: 1,
@@ -76,7 +88,10 @@ export const PLAN_LIMITS: Record<PlanTier, PlanDefinition> = {
     webhookEnabled: false,
     prioritySupport: false,
     aiChatEnabled: true,
-    aiChatMonthlyLimit: 100,
+    aiChatMonthlyLimit: 20,
+    meetingNotesAiEnabled: false,
+    maxMeetingNotesMonthly: 0,
+    maxBookingTypes: 1,
     customDomainIncluded: false,
     multiEntityReady: false,
   },
@@ -86,25 +101,42 @@ export const PLAN_LIMITS: Record<PlanTier, PlanDefinition> = {
     monthlyHtEur: 93,
     annualMonthlyHtEur: 77.5,
     annualTotalHtEur: 930,
-    maxExtractions: 300,
-    visionExtractionsPerMonth: 300,
+    maxExtractions: 150,
+    visionExtractionsPerMonth: 150,
     maxSentEmails: null,
     maxActiveDocs: null,
+    maxActiveDocsMonthly: null,
+    maxContacts: null,
     dailySendCapTotal: 500,
-    maxInboxes: 5,
-    maxUsers: 5,
+    maxInboxes: 3,
+    maxUsers: 3,
     playbooksMax: 5,
     autoModeEnabled: true,
     webhookEnabled: true,
     prioritySupport: true,
     aiChatEnabled: true,
-    aiChatMonthlyLimit: 500,
+    aiChatMonthlyLimit: 300,
+    meetingNotesAiEnabled: true,
+    maxMeetingNotesMonthly: 50,
+    maxBookingTypes: 10,
     customDomainIncluded: true,
     multiEntityReady: true,
   },
 };
 
 export const TRIAL_DURATION_DAYS = PLAN_LIMITS.TRIAL.durationDays ?? 7;
+
+export function normalizePlanTier(raw?: string | null): PlanTier {
+  const upper = (raw ?? '').trim().toUpperCase();
+  if (upper === 'PRO') return 'PRO';
+  if (upper === 'SOLO' || upper === 'STANDARD') return 'SOLO';
+  return 'TRIAL';
+}
+
+export function getPlanDisplayName(tier?: PlanTier | string | null): string {
+  const normalized = normalizePlanTier(tier);
+  return PLAN_LIMITS[normalized].name;
+}
 
 export function getPlanLimits(tier: PlanTier): PlanDefinition {
   return PLAN_LIMITS[tier] ?? PLAN_LIMITS.TRIAL;

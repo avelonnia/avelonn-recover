@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { isValidISODate, todayInTimezoneISO } from '@/lib/billing/dates';
 import { DOC_TYPE_TO_PLAYBOOK } from '@/lib/i18n';
-import { getPlanLimits, type PlanTier } from '@/lib/plans';
+import { getEffectivePlanLimits, type PlanTier } from '@/lib/plans';
 
 const itemSchema = z.object({
   docType: z.enum(['INVOICE', 'QUOTE', 'LEAD', 'CALL_FOLLOWUP', 'REACTIVATION']),
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     .single();
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
-  const limits = getPlanLimits((workspace.plan_tier as PlanTier) ?? 'TRIAL');
+  const limits = getEffectivePlanLimits((workspace.plan_tier as PlanTier) ?? 'TRIAL', user.email);
   if (limits.maxActiveDocs !== null) {
     const { count } = await supabase
       .from('receivables')
@@ -67,7 +67,42 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error: 'ACTIVE_DOCS_LIMIT_REACHED',
-          message: `L’essai gratuit permet de suivre jusqu’à ${limits.maxActiveDocs} dossiers en simultané. Passez à Solo ou Pro pour importer davantage de dossiers.`,
+          message: `L’essai permet de suivre jusqu’à ${limits.maxActiveDocs} dossiers en simultané. Passez à Standard ou Pro pour importer davantage de dossiers.`,
+        },
+        { status: 402 }
+      );
+    }
+  }
+
+  if (limits.maxActiveDocsMonthly !== null) {
+    const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+    const { count: monthCount } = await supabase
+      .from('receivables')
+      .select('id', { count: 'exact', head: true })
+      .eq('workspace_id', workspace.id)
+      .gte('created_at', monthStart);
+
+    if ((monthCount ?? 0) + parsed.data.items.length > limits.maxActiveDocsMonthly) {
+      return NextResponse.json(
+        {
+          error: 'MONTHLY_DOCS_LIMIT_REACHED',
+          message: `Plafond de ${limits.maxActiveDocsMonthly} dossiers suivis ce mois atteint pour la formule Standard. Passez à Pro pour un suivi illimité.`,
+        },
+        { status: 402 }
+      );
+    }
+  }
+
+  if (limits.maxContacts !== null) {
+    const { count: contactCount } = await supabase
+      .from('contacts')
+      .select('id', { count: 'exact', head: true })
+      .eq('workspace_id', workspace.id);
+    if ((contactCount ?? 0) >= limits.maxContacts) {
+      return NextResponse.json(
+        {
+          error: 'CONTACTS_LIMIT_REACHED',
+          message: `Plafond de ${limits.maxContacts} clients atteint pour votre formule. Passez à Pro pour des contacts illimités.`,
         },
         { status: 402 }
       );

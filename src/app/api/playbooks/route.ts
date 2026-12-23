@@ -47,7 +47,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json(
         {
           error: 'AUTO_PLAN_REQUIRED',
-          message: 'Le mode Automatique nécessite un abonnement Solo ou Pro.',
+          message: 'Le mode Automatique nécessite un abonnement Standard ou Pro.',
         },
         { status: 403 }
       );

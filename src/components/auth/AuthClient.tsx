@@ -228,10 +228,12 @@ export function AuthClient({
       });
 
       if (oauthErr) {
+        console.error('[auth/oauth] signInWithOAuth error:', oauthErr);
         setError('La connexion externe est momentanément indisponible. Utilisez votre email professionnel.');
         setOauthLoading(null);
       }
-    } catch {
+    } catch (err) {
+      console.error('[auth/oauth] unexpected error:', err);
       setError('La connexion externe est momentanément indisponible. Réessayez dans quelques instants.');
       setOauthLoading(null);
     }
@@ -445,21 +447,19 @@ export function AuthClient({
     }
   };
 
+  const microsoftAuthEnabled = process.env.NEXT_PUBLIC_ENABLE_MICROSOFT_OAUTH === 'true';
+
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg-canvas)] p-4">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-1/2 h-[380px] w-[680px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(99,91,255,0.1)_0%,transparent_65%)] blur-2xl"
+        className="pointer-events-none absolute top-0 left-1/2 h-[380px] w-[680px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(15,30,58,0.06)_0%,transparent_65%)] blur-2xl"
       />
       <div className="relative w-full max-w-md rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8">
         <div className="flex items-center justify-between">
           <Link href="/" className="inline-flex items-center">
             <BrandLockup className="h-9 w-auto" />
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[#1F7A54]/30 bg-[#ECF6F1] px-2.5 py-1 text-xs font-bold text-[#1F5E42]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#1F7A54]" />
-            Essai {TRIAL_DURATION_DAYS}&nbsp;j
-          </span>
         </div>
 
         {step === 'otp_verify' && (
@@ -571,29 +571,25 @@ export function AuthClient({
         {step === 'form' && (
           <>
             <h1 className="mt-5 text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
-              {isSignup ? 'Démarrer l’essai gratuit' : 'Connexion'}
+              {isSignup ? 'Je me lance' : 'Connexion'}
             </h1>
             <p className="mt-1 text-sm text-[var(--ink-secondary)]">
               {isSignup
-                ? `Essai ${TRIAL_DURATION_DAYS}\u00A0jours, puis Solo (${PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois) ou Pro (${PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois).`
+                ? `Formule Standard (${PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois) ou Pro (${PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois).`
                 : 'Accédez à votre cockpit par email ou téléphone.'}
             </p>
 
             {isSignup && (
               <div className="mt-4 space-y-1.5 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--brand-accent)] bg-[var(--brand-accent-soft)] p-3.5 text-xs text-[var(--ink-primary)]">
                 <div className="flex items-center gap-2 font-semibold">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1F5E42]" strokeWidth={1.5} />
-                  {PLAN_LIMITS.TRIAL.maxExtractions} extractions IA · {PLAN_LIMITS.TRIAL.maxSentEmails} emails · {PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers
-                </div>
-                <div className="flex items-center gap-2 font-semibold">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1F5E42]" strokeWidth={1.5} />
-                  Sans carte bancaire · Sans engagement
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0F1E3A]" strokeWidth={1.5} />
+                  {TRIAL_DURATION_DAYS} jours inclus avant facturation · résiliable à tout moment.
                 </div>
               </div>
             )}
 
             {/* OAuth Providers */}
-            <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className={`mt-5 grid grid-cols-1 gap-2.5 ${microsoftAuthEnabled ? 'sm:grid-cols-2' : ''}`}>
               <button
                 type="button"
                 disabled={oauthLoading !== null}
@@ -605,22 +601,24 @@ export function AuthClient({
                 ) : (
                   <GoogleLogo />
                 )}
-                Google
+                Continuer avec Google
               </button>
 
-              <button
-                type="button"
-                disabled={oauthLoading !== null}
-                onClick={() => void handleOAuth('azure')}
-                className="flex items-center justify-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] disabled:opacity-60"
-              >
-                {oauthLoading === 'azure' ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <MicrosoftLogo />
-                )}
-                Microsoft
-              </button>
+              {microsoftAuthEnabled && (
+                <button
+                  type="button"
+                  disabled={oauthLoading !== null}
+                  onClick={() => void handleOAuth('azure')}
+                  className="flex items-center justify-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] disabled:opacity-60"
+                >
+                  {oauthLoading === 'azure' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <MicrosoftLogo />
+                  )}
+                  Microsoft
+                </button>
+              )}
             </div>
 
             <div className="my-4 flex items-center gap-3">
@@ -754,7 +752,7 @@ export function AuthClient({
                   : authMethod === 'otp'
                   ? 'Recevoir un code à 6 chiffres'
                   : isSignup
-                  ? 'Démarrer l’essai gratuit'
+                  ? 'Je me lance'
                   : 'Se connecter'}
               </button>
             </form>
@@ -778,10 +776,10 @@ export function AuthClient({
               <span>
                 {isSignup ? 'Déjà inscrit\u00A0?' : 'Nouveau\u00A0?'}{' '}
                 <Link
-                  href={isSignup ? '/login' : '/signup'}
+                  href={isSignup ? '/login' : '/pricing'}
                   className="font-semibold text-[var(--brand-accent-text)] hover:underline"
                 >
-                  {isSignup ? 'Se connecter' : 'Démarrer l’essai gratuit'}
+                  {isSignup ? 'Se connecter' : 'Je me lance'}
                 </Link>
               </span>
               <Link href="/pricing" className="font-semibold text-[var(--ink-primary)] hover:underline">

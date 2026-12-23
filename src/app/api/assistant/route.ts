@@ -217,7 +217,7 @@ export async function POST(request: Request) {
 
   if (!limits.aiChatEnabled) {
     return NextResponse.json(
-      { message: 'L’Assistant IA est réservé aux abonnements Solo et Pro.' },
+      { message: 'L’Assistant IA est réservé aux abonnements Standard et Pro.' },
       { status: 403 }
     );
   }

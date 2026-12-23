@@ -1,14 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { getStripeClient } from '@/lib/stripe';
+import { getStripeClient, getStripeCustomerPortalFallbackUrl } from '@/lib/stripe';
 import { getAppUrl } from '@/lib/app-url';
 
 export async function POST() {
-  const stripe = getStripeClient();
-  if (!stripe) {
-    return NextResponse.json({ error: 'STRIPE_NOT_CONFIGURED' }, { status: 501 });
-  }
-
   const supabase = await createClient();
   const {
     data: { user },
@@ -21,7 +16,20 @@ export async function POST() {
     .eq('owner_id', user.id)
     .single();
 
+  const stripe = getStripeClient();
+  const portalFallback = getStripeCustomerPortalFallbackUrl();
+
+  if (!stripe) {
+    if (portalFallback) {
+      return NextResponse.json({ ok: true, url: portalFallback });
+    }
+    return NextResponse.json({ error: 'STRIPE_NOT_CONFIGURED' }, { status: 501 });
+  }
+
   if (!workspace?.stripe_customer_id) {
+    if (portalFallback) {
+      return NextResponse.json({ ok: true, url: portalFallback });
+    }
     return NextResponse.json({ error: 'NO_STRIPE_CUSTOMER' }, { status: 400 });
   }
 
@@ -33,6 +41,9 @@ export async function POST() {
     return NextResponse.json({ ok: true, url: session.url });
   } catch (err) {
     console.error('[stripe/portal] failed', err instanceof Error ? err.message : 'unknown');
+    if (portalFallback) {
+      return NextResponse.json({ ok: true, url: portalFallback });
+    }
     return NextResponse.json({ error: 'STRIPE_PORTAL_ERROR' }, { status: 502 });
   }
 }

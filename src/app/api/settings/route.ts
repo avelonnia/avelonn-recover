@@ -57,7 +57,7 @@ const settingsSchema = z.object({
   document_branding: z
     .object({
       template: z.enum(['moderne', 'corporate', 'signature']).default('moderne'),
-      accent_color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default('#635BFF'),
+      accent_color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default('#0F1E3A'),
       corner_style: z.enum(['sharp', 'rounded']).default('rounded'),
       box_style: z.enum(['bordered', 'tinted']).default('bordered'),
       logo_path: z.string().nullable().optional(),

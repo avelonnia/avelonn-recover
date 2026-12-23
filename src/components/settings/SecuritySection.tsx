@@ -64,7 +64,7 @@ export function SecuritySection({
 
   const handleStartEnroll = async () => {
     if (isDemoMode) {
-      toast.info('Action simulée en mode Démo — passez à Solo / Pro pour l’activer sur vos vrais clients.');
+      toast.info('Action simulée en mode Démo — passez à Standard / Pro pour l’activer sur vos vrais clients.');
       return;
     }
     if (!isSupabaseClientConfigured()) return;
@@ -139,7 +139,7 @@ export function SecuritySection({
 
   const handleRevokeOtherSessions = async () => {
     if (isDemoMode) {
-      toast.info('Action simulée en mode Démo — passez à Solo / Pro pour l’activer sur vos vrais clients.');
+      toast.info('Action simulée en mode Démo — passez à Standard / Pro pour l’activer sur vos vrais clients.');
       return;
     }
     if (!isSupabaseClientConfigured()) return;

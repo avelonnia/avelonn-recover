@@ -21,7 +21,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { formatMoney, formatPercent } from '@/lib/billing/money';
-import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/lib/plans';
+import { PLAN_LIMITS } from '@/lib/plans';
 import { buttonTapProps } from '@/lib/motion/presets';
 import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
 import { DemoLeadModal } from '@/components/marketing/DemoLeadForm';
@@ -40,7 +40,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
   const [locale, setLocale] = useState<'fr' | 'en'>('fr');
   const [interval, setInterval] = useState<'month' | 'year'>('month');
   const [demoModalOpen, setDemoModalOpen] = useState(false);
-  const [previewAccent, setPreviewAccent] = useState('#635BFF');
+  const [previewAccent, setPreviewAccent] = useState('#0F1E3A');
   const [overdueCount, setOverdueCount] = useState(4);
   const [avgInvoiceEur, setAvgInvoiceEur] = useState(1850);
   const [dormantQuotes, setDormantQuotes] = useState(6);
@@ -64,11 +64,11 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
       navCalculator: 'Calculateur',
       navPricing: 'Tarifs',
       login: 'Connexion',
-      ctaStart: 'Démarrer l’essai gratuit',
+      ctaStart: 'Je me lance',
       badge: 'Co-pilote de recouvrement & relances B2B',
       heroTitle: 'Ne laissez plus dormir votre chiffre d’affaires.',
       heroSub: 'Vos devis et factures relancés au bon moment, validés en un clic.',
-      heroPrimary: 'Démarrer l’essai gratuit',
+      heroPrimary: 'Je me lance',
       heroDemo: 'Tester la démo',
       calcTitle: 'Combien dort dans vos factures échues et devis sans réponse\u00A0?',
       calcSub: 'Estimez la trésorerie immobilisée et le gain réaliste récupérable ce trimestre.',
@@ -87,51 +87,36 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
       pricingTitle: 'Des tarifs simples, rentabilisés dès la première facture récupérée',
       plans: [
         {
-          name: 'Essai gratuit',
-          price: '0\u00A0€',
-          period: `${TRIAL_DURATION_DAYS}\u00A0jours`,
-          desc: `1 seul essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise pour tester IA Vision et le Co-pilote.`,
-          features: [
-            `${PLAN_LIMITS.TRIAL.maxExtractions} extractions IA Vision incluses`,
-            `${PLAN_LIMITS.TRIAL.maxSentEmails} emails réels · ${PLAN_LIMITS.TRIAL.maxActiveDocs} dossiers suivis`,
-            `${PLAN_LIMITS.TRIAL.playbooksMax} Playbooks prêts à l’emploi`,
-          ],
-          cta: 'Démarrer l’essai gratuit',
-          subNote: `1 seul essai de ${TRIAL_DURATION_DAYS}\u00A0jours par entreprise`,
-          tier: 'TRIAL' as const,
-          highlight: false,
-        },
-        {
-          name: 'Solo',
+          name: 'Standard',
           price: `${soloPrice}\u00A0€`,
           period: 'HT\u00A0/\u00A0mois',
-          desc: 'Idéal pour freelances, consultants et studios qui veulent zéro impayé.',
+          desc: 'Pour les indépendants et TPE qui veulent encaisser plus vite et automatiser l’essentiel.',
           features: [
-            `${PLAN_LIMITS.SOLO.maxExtractions} extractions IA Vision / mois + CSV illimité`,
-            `Jusqu’à ${PLAN_LIMITS.SOLO.dailySendCapTotal} envois / jour (Co-pilote & Auto)`,
-            'Transfert email BCC dédié + canal SMTP / domaine',
+            `${PLAN_LIMITS.SOLO.maxActiveDocsMonthly} devis, factures et dossiers suivis / mois · ${PLAN_LIMITS.SOLO.maxContacts} contacts`,
+            `${PLAN_LIMITS.SOLO.maxExtractions} analyses IA Vision / mois · ${PLAN_LIMITS.SOLO.aiChatMonthlyLimit} requêtes Assistant IA`,
+            '1 boîte mail SMTP · 1 type de RDV /rdv/[slug] · Export CSV',
             'Bilingue FR / EN + IBAN / QR SEPA',
           ],
-          cta: 'Choisir Solo',
-          subNote: 'Facturé dès aujourd’hui — sans engagement',
+          cta: 'Choisir Standard',
+          subNote: '7 jours inclus avant facturation · résiliable à tout moment.',
           tier: 'SOLO' as const,
-          highlight: true,
+          highlight: false,
         },
         {
           name: 'Pro',
           price: `${proPrice}\u00A0€`,
           period: 'HT\u00A0/\u00A0mois',
-          desc: 'Pour agences et PME avec gros volumes de devis, leads et réactivation.',
+          desc: 'Le cockpit commercial et recouvrement complet propulsé par l’IA.',
           features: [
-            `${PLAN_LIMITS.PRO.maxExtractions} extractions IA Vision / mois`,
-            `Cap d’envoi étendu (${PLAN_LIMITS.PRO.dailySendCapTotal} / jour)`,
-            'Webhook Make / Zapier inclus',
-            'Support prioritaire',
+            'Devis, factures & contacts illimités (usage raisonnable)',
+            `${PLAN_LIMITS.PRO.maxExtractions} analyses IA Vision / mois · ${PLAN_LIMITS.PRO.aiChatMonthlyLimit} requêtes Assistant IA`,
+            `Notes post-réunion IA (${PLAN_LIMITS.PRO.maxMeetingNotesMonthly} / mois) · RDV multiples`,
+            `Jusqu’à ${PLAN_LIMITS.PRO.maxInboxes} boîtes mail · Webhooks Make / Zapier · Support prioritaire`,
           ],
           cta: 'Choisir Pro',
-          subNote: 'Facturé dès aujourd’hui — sans engagement',
+          subNote: '7 jours inclus avant facturation · résiliable à tout moment.',
           tier: 'PRO' as const,
-          highlight: false,
+          highlight: true,
         },
       ],
       sepaNote: 'Paiement annuel par virement SEPA disponible sur demande.',
@@ -144,11 +129,11 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
       navCalculator: 'Calculator',
       navPricing: 'Pricing',
       login: 'Log in',
-      ctaStart: 'Start free trial',
+      ctaStart: 'Get started',
       badge: 'B2B collections & follow-up Co-pilot',
       heroTitle: 'Stop letting your revenue sit idle.',
       heroSub: 'Your quotes and invoices chased at the right moment, approved in one click.',
-      heroPrimary: 'Start free trial',
+      heroPrimary: 'Get started',
       heroDemo: 'Try interactive demo',
       calcTitle: 'How much cash is sleeping in overdue invoices & silent quotes?',
       calcSub: 'Estimate blocked cashflow and realistic monthly recovery.',
@@ -167,51 +152,36 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
       pricingTitle: 'Simple pricing, paid back on your first recovered invoice',
       plans: [
         {
-          name: 'Free Trial',
-          price: '€0',
-          period: `${TRIAL_DURATION_DAYS} days`,
-          desc: `1 trial of ${TRIAL_DURATION_DAYS} days per company to test AI Vision and Co-pilot.`,
-          features: [
-            `${PLAN_LIMITS.TRIAL.maxExtractions} AI Vision extractions included`,
-            `${PLAN_LIMITS.TRIAL.maxSentEmails} live emails · ${PLAN_LIMITS.TRIAL.maxActiveDocs} active dossiers`,
-            `${PLAN_LIMITS.TRIAL.playbooksMax} built-in Playbooks`,
-          ],
-          cta: 'Start free trial',
-          subNote: `1 trial of ${TRIAL_DURATION_DAYS} days per company`,
-          tier: 'TRIAL' as const,
-          highlight: false,
-        },
-        {
-          name: 'Solo',
+          name: 'Standard',
           price: `€${soloPrice}`,
           period: 'excl. VAT / mo',
-          desc: 'Built for freelancers, consultants and studios chasing zero overdue.',
+          desc: 'For freelancers and small businesses automating follow-ups and cash collection.',
           features: [
-            `${PLAN_LIMITS.SOLO.maxExtractions} AI Vision extractions / mo + unlimited CSV`,
-            `Up to ${PLAN_LIMITS.SOLO.dailySendCapTotal} sends / day (Co-pilot & Auto)`,
-            'Dedicated BCC alias + custom SMTP / domain',
+            `${PLAN_LIMITS.SOLO.maxActiveDocsMonthly} quotes, invoices & dossiers / mo · ${PLAN_LIMITS.SOLO.maxContacts} contacts`,
+            `${PLAN_LIMITS.SOLO.maxExtractions} AI Vision extractions / mo · ${PLAN_LIMITS.SOLO.aiChatMonthlyLimit} AI Assistant requests`,
+            '1 SMTP inbox · 1 booking type /rdv/[slug] · CSV export',
             'Bilingual FR / EN + IBAN / SEPA QR',
           ],
-          cta: 'Choose Solo',
-          subNote: 'Billed today — cancel anytime',
+          cta: 'Choose Standard',
+          subNote: '7 days included before billing · cancel anytime.',
           tier: 'SOLO' as const,
-          highlight: true,
+          highlight: false,
         },
         {
           name: 'Pro',
           price: `€${proPrice}`,
           period: 'excl. VAT / mo',
-          desc: 'For agencies and SMBs running high-volume quotes, leads & reactivation.',
+          desc: 'The complete AI-powered revenue and collections cockpit.',
           features: [
-            `${PLAN_LIMITS.PRO.maxExtractions} AI Vision extractions / mo`,
-            `Extended daily cap (${PLAN_LIMITS.PRO.dailySendCapTotal} / day)`,
-            'Inbound Webhook (Make / Zapier) included',
-            'Priority support',
+            'Unlimited quotes, invoices & contacts (fair use)',
+            `${PLAN_LIMITS.PRO.maxExtractions} AI Vision extractions / mo · ${PLAN_LIMITS.PRO.aiChatMonthlyLimit} AI Assistant requests`,
+            `AI meeting notes (${PLAN_LIMITS.PRO.maxMeetingNotesMonthly} / mo) · multiple booking types`,
+            `Up to ${PLAN_LIMITS.PRO.maxInboxes} inboxes · Make / Zapier Webhooks · Priority support`,
           ],
           cta: 'Choose Pro',
-          subNote: 'Billed today — cancel anytime',
+          subNote: '7 days included before billing · cancel anytime.',
           tier: 'PRO' as const,
-          highlight: false,
+          highlight: true,
         },
       ],
       sepaNote: 'Annual billing via SEPA wire transfer available on request.',
@@ -220,7 +190,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
     },
   }[locale];
 
-  const swatchColors = ['#635BFF', '#1E4D7B', '#167953', '#C24136', '#B45309'];
+  const swatchColors = ['#0B0F17', '#0F1E3A', '#1E4D7B', '#1F5E42', '#374151'];
   const marqueeLogos = ['Tiime', 'Pennylane', 'Freebe', 'Indy', 'QuickBooks', 'Stripe'];
   const heroStagger = {
     hidden: {},
@@ -253,14 +223,14 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
           className="pointer-events-none absolute -top-24 left-1/2 h-[440px] w-[780px] -translate-x-1/2 rounded-full blur-[110px]"
           style={{
             background:
-              'radial-gradient(circle, rgba(99,91,255,0.58) 0%, rgba(30,27,75,0.65) 45%, rgba(17,16,24,0) 76%)',
+              'radial-gradient(circle, rgba(15,30,58,0.65) 0%, rgba(11,15,23,0.75) 45%, rgba(11,15,23,0) 76%)',
           }}
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute bottom-10 left-1/2 h-[260px] w-[620px] -translate-x-1/2 rounded-full opacity-25 blur-[95px]"
           style={{
-            background: 'radial-gradient(circle, rgba(99,91,255,0.65) 0%, rgba(17,16,24,0) 72%)',
+            background: 'radial-gradient(circle, rgba(15,30,58,0.65) 0%, rgba(11,15,23,0) 72%)',
           }}
         />
 
@@ -301,8 +271,8 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
               {t.login}
             </Link>
             <Link
-              href="/signup?intent=trial"
-              className="rounded-lg border border-white/25 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15 sm:text-sm"
+              href="/pricing"
+              className="rounded-lg border border-white/25 bg-white px-4 py-2 text-xs font-semibold text-[#0B0F17] transition-colors hover:bg-white/90 sm:text-sm"
             >
               {t.ctaStart}
             </Link>
@@ -318,9 +288,9 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         >
           <motion.span
             variants={heroItem}
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1 text-xs font-medium text-[#C8BEFF]"
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1 text-xs font-medium text-white/90"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#9B87FF]" strokeWidth={1.6} />
+            <Sparkles className="h-3.5 w-3.5 text-white/75" strokeWidth={1.6} />
             {t.badge}
           </motion.span>
           <motion.h1
@@ -338,12 +308,12 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
           <motion.div variants={heroItem} className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <motion.div {...buttonTapProps}>
               <Link
-                href="/signup?intent=trial"
-                className="group relative inline-flex items-center gap-2 overflow-hidden rounded-lg bg-gradient-to-b from-[#7870FF] to-[#635BFF] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(99,91,255,0.42)] transition-all hover:brightness-110"
+                href="/pricing"
+                className="group relative inline-flex items-center gap-2 overflow-hidden rounded-lg bg-white px-6 py-3 text-sm font-semibold text-[#0B0F17] shadow-[0_10px_30px_rgba(0,0,0,0.28)] transition-all hover:bg-white/90"
               >
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-[420%]"
+                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-[#0F1E3A]/10 to-transparent transition-transform duration-700 group-hover:translate-x-[420%]"
                 />
                 <span className="relative">{t.heroPrimary}</span>
                 <ArrowRight className="relative h-4 w-4" strokeWidth={1.8} />
@@ -354,7 +324,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
               onClick={() => setDemoModalOpen(true)}
               className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/8 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
             >
-              <Sparkles className="h-4 w-4 text-[#B7A6FF]" strokeWidth={1.6} />
+              <Sparkles className="h-4 w-4 text-white/80" strokeWidth={1.6} />
               {t.heroDemo}
             </button>
           </motion.div>
@@ -404,7 +374,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                       style={{
                         background:
                           idx === 1
-                            ? 'linear-gradient(180deg, #7870FF 0%, #635BFF 100%)'
+                            ? 'linear-gradient(180deg, #0F1E3A 0%, #0F1E3A 100%)'
                             : '#EAE8F4',
                       }}
                     />
@@ -976,13 +946,13 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             )}
           </div>
 
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
+          <div className="mx-auto mt-8 grid max-w-4xl gap-6 md:grid-cols-2">
             {t.plans.map((plan) => (
               <div
                 key={plan.name}
-                className={`flex flex-col justify-between rounded-2xl border bg-[var(--bg-surface)] p-6 ${
+                className={`flex flex-col justify-between rounded-2xl border bg-[var(--bg-surface)] p-6 sm:p-7 ${
                   plan.highlight
-                    ? 'border-[var(--brand-accent)] ring-1 ring-[var(--brand-accent)]/30 shadow-[0_14px_40px_rgba(110,82,245,0.1)]'
+                    ? 'border-[#0F1E3A] ring-1 ring-[#0F1E3A]'
                     : 'border-[var(--border-hairline)]'
                 }`}
               >
@@ -990,8 +960,8 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-[var(--ink-primary)]">{plan.name}</h3>
                     {plan.highlight && (
-                      <span className="rounded-full bg-[var(--brand-accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-accent-text)]">
-                        {locale === 'fr' ? 'Populaire' : 'Popular'}
+                      <span className="rounded-md bg-[#0F1E3A] px-2.5 py-0.5 text-xs font-semibold text-white">
+                        {locale === 'fr' ? 'Recommandé' : 'Recommended'}
                       </span>
                     )}
                   </div>
@@ -1007,7 +977,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                   <ul className="mt-5 space-y-2.5">
                     {plan.features.map((feat) => (
                       <li key={feat} className="flex items-start gap-2 text-xs font-medium text-[var(--ink-primary)]">
-                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--brand-accent-text)]" strokeWidth={1.7} />
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0F1E3A]" strokeWidth={1.7} />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -1015,11 +985,11 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 </div>
                 <div className="mt-6 space-y-1.5">
                   <Link
-                    href={plan.tier === 'TRIAL' ? '/signup' : `/checkout?plan=${plan.tier}&interval=${activeInterval}`}
+                    href={`/checkout?plan=${plan.tier}&interval=${activeInterval}`}
                     className={`flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-all ${
                       plan.highlight
-                        ? 'bg-gradient-to-b from-[#7E63FF] to-[#6142F4] text-white shadow-xs hover:brightness-110'
-                        : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]'
+                        ? 'bg-[#0B0F17] text-white hover:bg-[#0F1E3A]'
+                        : 'border border-[#0B0F17] bg-white text-[#0B0F17] hover:bg-[#F3F4F6]'
                     }`}
                   >
                     {plan.cta}
@@ -1031,14 +1001,14 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             ))}
           </div>
 
-          <p className="mt-5 text-center text-xs text-[var(--ink-secondary)]">{t.sepaNote}</p>
+          <p className="mt-5 text-center text-xs text-[var(--ink-muted)]">{t.sepaNote}</p>
         </section>
 
         {/* Bottom Overlapping CTA Card (bridging Light body into Dark Obsidian Footer) */}
         <div className="relative z-20 mx-auto mt-20 -mb-44 max-w-5xl px-4 sm:px-8">
           <div className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[0_24px_70px_rgba(0,0,0,0.5)]">
             <div className="grid items-center md:grid-cols-[0.85fr_1.15fr]">
-              {/* Abstract luminous violet wave graphic matching Screenshot 4 */}
+              {/* Abstract sober navy wave graphic */}
               <div className="relative flex h-44 items-center justify-center overflow-hidden bg-[var(--bg-canvas)] md:h-full">
                 <svg
                   viewBox="0 0 360 240"
@@ -1048,8 +1018,8 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 >
                   <defs>
                     <linearGradient id="avelonnWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#6E52F5" stopOpacity="0.48" />
-                      <stop offset="55%" stopColor="#9B87FF" stopOpacity="0.22" />
+                      <stop offset="0%" stopColor="#0F1E3A" stopOpacity="0.35" />
+                      <stop offset="55%" stopColor="#1E3A8A" stopOpacity="0.16" />
                       <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
                     </linearGradient>
                   </defs>
@@ -1064,7 +1034,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                         105 + idx * 6
                       }`}
                       fill="none"
-                      stroke="#6E52F5"
+                      stroke="#0F1E3A"
                       strokeOpacity={0.18 + idx * 0.04}
                       strokeWidth="1.2"
                     />
@@ -1085,8 +1055,8 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 </p>
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <Link
-                    href="/signup?intent=trial"
-                    className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#7E63FF] to-[#6142F4] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:brightness-110"
+                    href="/pricing"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#0B0F17] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#0F1E3A]"
                   >
                     {t.ctaStart}
                     <ArrowRight className="h-4 w-4" />
@@ -1115,10 +1085,10 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
               </div>
               <p className="max-w-sm text-xs leading-relaxed text-[var(--ink-muted)]">{t.footerTagline}</p>
               <div className="flex items-center gap-2.5 pt-1">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)]/20 text-[#B8A9FF]">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white/80">
                   <MailCheck className="h-4 w-4" />
                 </span>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)]/20 text-[#B8A9FF]">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white/80">
                   <ShieldCheck className="h-4 w-4" />
                 </span>
                 <span className="text-xs text-[var(--ink-muted)]">
@@ -1143,7 +1113,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                   </li>
                   <li>
                     <Link href="/pricing" className="hover:text-white">
-                      Tarifs Solo &amp; Pro
+                      Tarifs Standard &amp; Pro
                     </Link>
                   </li>
                 </ul>
@@ -1153,8 +1123,8 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 <div className="font-semibold text-white">Accès</div>
                 <ul className="space-y-2 text-[var(--ink-muted)]">
                   <li>
-                    <Link href="/signup?intent=trial" className="hover:text-white">
-                      Démarrer l’essai gratuit
+                    <Link href="/pricing" className="hover:text-white">
+                      Je me lance
                     </Link>
                   </li>
                   <li>

@@ -353,7 +353,7 @@ export function QuickDocsClient({
             : mode === 'ISSUE_AND_FOLLOW'
             ? `${demoNum} validé et injecté dans Recover`
             : `${demoNum} validé et numéroté`
-        } — Action simulée en mode Démo : passez à Solo / Pro pour l’activer sur vos vrais clients.`
+        } — Action simulée en mode Démo : passez à Standard / Pro pour l’activer sur vos vrais clients.`
       );
       resetEditor();
       return;
@@ -490,7 +490,7 @@ export function QuickDocsClient({
 
     if (demoActive) {
       setDocs((prev) => demoUpdater(prev));
-      setSuccessMsg(`${okText} — Action simulée en mode Démo : passez à Solo / Pro pour l’activer sur vos vrais clients.`);
+      setSuccessMsg(`${okText} — Action simulée en mode Démo : passez à Standard / Pro pour l’activer sur vos vrais clients.`);
       setPartialPaymentDocId(null);
       return;
     }
@@ -524,7 +524,7 @@ export function QuickDocsClient({
 
     if (demoActive) {
       setDocs((prev) => prev.filter((d) => d.id !== doc.id));
-      setSuccessMsg('Brouillon supprimé — Action simulée en mode Démo : passez à Solo / Pro pour l’activer sur vos vrais clients.');
+      setSuccessMsg('Brouillon supprimé — Action simulée en mode Démo : passez à Standard / Pro pour l’activer sur vos vrais clients.');
       return;
     }
 

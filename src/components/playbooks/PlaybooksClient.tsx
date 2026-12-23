@@ -386,10 +386,10 @@ export function PlaybooksClient({
                   <div className="flex items-center justify-between gap-2 rounded-[5px] border border-[var(--brand-accent)]/25 bg-[var(--brand-accent-soft)] px-3 py-2 text-xs text-[var(--brand-accent-text)]">
                     <span className="inline-flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                      Envoi automatique inclus dès Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois).
+                      Envoi automatique inclus dès Standard ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois).
                     </span>
                     <Link href="/checkout?plan=SOLO" className="shrink-0 font-bold underline">
-                      Passer à Solo
+                      Passer à Standard
                     </Link>
                   </div>
                 )}

@@ -56,7 +56,7 @@ export function ContactContextModal({
 
     if (isDemoMode) {
       onSaved(updatedLocal);
-      toast.info('Contexte mis à jour en mode Démo — passez à Solo / Pro pour le conserver sur vos vrais clients.');
+      toast.info('Contexte mis à jour en mode Démo — passez à Standard / Pro pour le conserver sur vos vrais clients.');
       onClose();
       return;
     }

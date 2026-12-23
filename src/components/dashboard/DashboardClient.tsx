@@ -570,7 +570,7 @@ export function DashboardClient({
   );
 
   const demoNotify = (actionText: string) => {
-    toast.success(`${actionText} (Action simulée en mode Démo — passez à Solo / Pro pour l’activer sur vos vrais clients.)`);
+    toast.success(`${actionText} (Action simulée en mode Démo — passez à Standard / Pro pour l’activer sur vos vrais clients.)`);
   };
 
   const handleRestoreStatus = async (receivableId: string, previousStatus: ReceivableRow['status']) => {

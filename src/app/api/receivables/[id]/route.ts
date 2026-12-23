@@ -294,7 +294,7 @@ export async function PATCH(
     })
   ) {
     return NextResponse.json(
-      { error: 'TRIAL_EXPIRED', message: 'Votre essai gratuit est terminé. Choisissez Solo ou Pro pour envoyer de nouvelles relances.' },
+      { error: 'TRIAL_EXPIRED', message: 'Votre essai gratuit est terminé. Choisissez Standard ou Pro pour envoyer de nouvelles relances.' },
       { status: 402 }
     );
   }

@@ -165,7 +165,7 @@ export function AssistantClient({
         {!isLocked && (
           <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-right">
             <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-              Quota mensuel ({planTier === 'PRO' ? 'Pro' : 'Solo'})
+              Quota mensuel ({planTier === 'PRO' ? 'Pro' : 'Standard'})
             </div>
             <div className="text-sm font-bold tabular-nums text-[var(--ink-primary)]">
               {Math.max(0, monthlyLimit - usedThisMonth)} / {monthlyLimit} messages restants
@@ -189,15 +189,15 @@ export function AssistantClient({
             <div className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#FDF6E9] px-2.5 py-1 text-xs font-bold text-[#8A5300]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
               <Lock className="h-3.5 w-3.5" strokeWidth={1.5} />
-              Inclus dès Solo (100/mois) &amp; Pro (500/mois)
+              Inclus dès Standard (100/mois) &amp; Pro (500/mois)
             </div>
             <h2 className="text-xl font-bold text-[var(--ink-primary)]">
               Votre co-pilote de recouvrement &amp; rédaction
             </h2>
             <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
               {isDemoMode
-                ? 'En mode Démo, testez ci-contre des exemples de questions pour découvrir l’Assistant IA. Passez à Solo ou Pro pour l’utiliser sur vos propres factures et clients.'
-                : 'L’Assistant IA est désactivé pendant l’essai gratuit de 7 jours. Passez à Solo ou Pro pour analyser vos impayés en temps réel et rédiger vos relances sur-mesure.'}
+                ? 'En mode Démo, testez ci-contre des exemples de questions pour découvrir l’Assistant IA. Passez à Standard ou Pro pour l’utiliser sur vos propres factures et clients.'
+                : 'L’Assistant IA est désactivé pendant l’essai gratuit de 7 jours. Passez à Standard ou Pro pour analyser vos impayés en temps réel et rédiger vos relances sur-mesure.'}
             </p>
 
             <div className="space-y-2 pt-1">
@@ -226,7 +226,7 @@ export function AssistantClient({
                 href="/pricing"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-5 py-2.5 text-xs font-bold text-[var(--brand-accent-ink)] transition-opacity hover:bg-[var(--brand-accent-hover)]"
               >
-                Débloquer avec Solo / Pro
+                Débloquer avec Standard / Pro
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
               </Link>
               <p className="mt-2 text-center text-xs text-[var(--ink-muted)]">
@@ -262,12 +262,12 @@ export function AssistantClient({
 
             <div className="mt-6 flex items-center gap-2 rounded-[6px] border border-dashed border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-xs text-[var(--ink-muted)]">
               <Lock className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-              <span>Champ de saisie verrouillé — débloquez avec un abonnement Solo ou Pro.</span>
+              <span>Champ de saisie verrouillé — débloquez avec un abonnement Standard ou Pro.</span>
             </div>
           </div>
         </div>
       ) : (
-        /* Active Chat UI for Solo / Pro */
+        /* Active Chat UI for Standard / Pro */
         <div className="grid gap-5 lg:grid-cols-12">
           {/* Threads Sidebar */}
           <aside className="space-y-3 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 lg:col-span-4">
@@ -391,7 +391,7 @@ export function AssistantClient({
               }}
               className="border-t border-[var(--border-hairline)] pt-4"
             >
-              <div className="flex items-center gap-2 rounded-[7px] bg-gradient-to-r from-[#635BFF]/30 via-[#93C5FD]/35 to-[#635BFF]/30 p-[1px]">
+              <div className="flex items-center gap-2 rounded-[7px] bg-gradient-to-r from-[#0F1E3A]/30 via-[#93C5FD]/35 to-[#0F1E3A]/30 p-[1px]">
                 <input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}

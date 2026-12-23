@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
-import { getStripeClient } from '@/lib/stripe';
+import { getStripeClient, getStripePriceId } from '@/lib/stripe';
+import { normalizePlanTier } from '@/lib/plans';
 
 export async function POST(request: Request) {
   const stripe = getStripeClient();
@@ -41,17 +42,33 @@ export async function POST(request: Request) {
     type: event.type,
   });
 
+  const inferPlanFromPriceId = (priceId: string | null): 'SOLO' | 'PRO' | null => {
+    if (!priceId) return null;
+    if (
+      priceId === getStripePriceId('PRO', 'month') ||
+      priceId === getStripePriceId('PRO', 'year')
+    ) {
+      return 'PRO';
+    }
+    if (
+      priceId === getStripePriceId('SOLO', 'month') ||
+      priceId === getStripePriceId('SOLO', 'year')
+    ) {
+      return 'SOLO';
+    }
+    return null;
+  };
+
   const upsertSubscription = async (sub: Stripe.Subscription, fallbackWorkspaceId?: string) => {
     const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
     const priceId = sub.items.data[0]?.price?.id ?? null;
-    const metaTier = sub.metadata?.plan_tier?.toUpperCase();
+    const metaTier = sub.metadata?.plan_tier || sub.metadata?.plan_label;
+    const inferred = metaTier ? normalizePlanTier(metaTier) : inferPlanFromPriceId(priceId);
     const planTier: 'TRIAL' | 'SOLO' | 'PRO' =
       sub.status === 'canceled'
         ? 'TRIAL'
-        : metaTier === 'PRO'
+        : inferred === 'PRO'
         ? 'PRO'
-        : metaTier === 'SOLO'
-        ? 'SOLO'
         : 'SOLO';
 
     const periodEndIso = sub.items.data[0]?.current_period_end

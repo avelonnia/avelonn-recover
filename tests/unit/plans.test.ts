@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getPlanDisplayName,
   getPlanLimits,
   getStripeStatusBadge,
   getTrialDaysRemaining,
   isTrialExpired,
+  normalizePlanTier,
   PLAN_LIMITS,
   TRIAL_DURATION_DAYS,
 } from '@/lib/plans';
 
 describe('plans.ts', () => {
-  it('defines unified 7-day trial limits and Solo/Pro quotas without contradictions', () => {
+  it('defines unified 7-day trial limits and Standard/Pro quotas without contradictions', () => {
     expect(TRIAL_DURATION_DAYS).toBe(7);
     expect(PLAN_LIMITS.TRIAL.durationMode).toBe('calendar_days');
     expect(PLAN_LIMITS.TRIAL.durationDays).toBe(7);
@@ -18,17 +20,32 @@ describe('plans.ts', () => {
     expect(PLAN_LIMITS.TRIAL.maxActiveDocs).toBe(10);
     expect(PLAN_LIMITS.TRIAL.playbooksMax).toBe(5);
 
+    expect(PLAN_LIMITS.SOLO.name).toBe('Standard');
     expect(PLAN_LIMITS.SOLO.monthlyHtEur).toBe(39);
     expect(PLAN_LIMITS.SOLO.annualTotalHtEur).toBe(390);
     expect(PLAN_LIMITS.SOLO.dailySendCapTotal).toBe(100);
-    expect(PLAN_LIMITS.SOLO.maxExtractions).toBe(50);
+    expect(PLAN_LIMITS.SOLO.maxExtractions).toBe(15);
+    expect(PLAN_LIMITS.SOLO.maxActiveDocsMonthly).toBe(50);
+    expect(PLAN_LIMITS.SOLO.maxContacts).toBe(150);
+    expect(PLAN_LIMITS.SOLO.meetingNotesAiEnabled).toBe(false);
     expect(PLAN_LIMITS.SOLO.webhookEnabled).toBe(false);
+
     expect(PLAN_LIMITS.PRO.monthlyHtEur).toBe(93);
     expect(PLAN_LIMITS.PRO.annualTotalHtEur).toBe(930);
     expect(PLAN_LIMITS.PRO.dailySendCapTotal).toBe(500);
-    expect(PLAN_LIMITS.PRO.maxExtractions).toBe(300);
+    expect(PLAN_LIMITS.PRO.maxExtractions).toBe(150);
+    expect(PLAN_LIMITS.PRO.meetingNotesAiEnabled).toBe(true);
+    expect(PLAN_LIMITS.PRO.maxMeetingNotesMonthly).toBe(50);
+    expect(PLAN_LIMITS.PRO.maxInboxes).toBe(3);
+    expect(PLAN_LIMITS.PRO.maxUsers).toBe(3);
     expect(PLAN_LIMITS.PRO.webhookEnabled).toBe(true);
     expect(getPlanLimits('PRO').dailySendCapTotal).toBe(500);
+
+    expect(normalizePlanTier('standard')).toBe('SOLO');
+    expect(normalizePlanTier('solo')).toBe('SOLO');
+    expect(normalizePlanTier('pro')).toBe('PRO');
+    expect(getPlanDisplayName('SOLO')).toBe('Standard');
+    expect(getPlanDisplayName('standard')).toBe('Standard');
   });
 
   it('detects active vs expired trials accurately', () => {
@@ -59,8 +76,8 @@ describe('plans.ts', () => {
     expect(PLAN_LIMITS.TRIAL.aiChatEnabled).toBe(false);
     expect(PLAN_LIMITS.TRIAL.aiChatMonthlyLimit).toBe(0);
     expect(PLAN_LIMITS.SOLO.aiChatEnabled).toBe(true);
-    expect(PLAN_LIMITS.SOLO.aiChatMonthlyLimit).toBe(100);
+    expect(PLAN_LIMITS.SOLO.aiChatMonthlyLimit).toBe(20);
     expect(PLAN_LIMITS.PRO.aiChatEnabled).toBe(true);
-    expect(PLAN_LIMITS.PRO.aiChatMonthlyLimit).toBe(500);
+    expect(PLAN_LIMITS.PRO.aiChatMonthlyLimit).toBe(300);
   });
 });

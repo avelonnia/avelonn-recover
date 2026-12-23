@@ -90,7 +90,7 @@ export async function processTrialOnboardingEmails(
       `Vos dossiers et votre historique restent accessibles en lecture seule et exportables à tout moment.`,
       ``,
       `Pour réactiver les relances et l’import IA Vision :`,
-      `- Solo (${PLAN_LIMITS.SOLO.monthlyHtEur} € HT/mois) : ${appUrl}/checkout?plan=SOLO`,
+      `- Standard (${PLAN_LIMITS.SOLO.monthlyHtEur} € HT/mois) : ${appUrl}/checkout?plan=SOLO`,
       `- Pro (${PLAN_LIMITS.PRO.monthlyHtEur} € HT/mois) : ${appUrl}/checkout?plan=PRO`,
       ``,
       `Sans engagement et sans carte pré-enregistrée pendant l’essai.`,

@@ -117,7 +117,7 @@ export function SettingsClient({
     }
 
     if (isDemo) {
-      toast.info('Action simulée en mode Démo — passez à Solo / Pro pour l’activer sur vos vrais clients.');
+      toast.info('Action simulée en mode Démo — passez à Standard / Pro pour l’activer sur vos vrais clients.');
       return;
     }
 
@@ -804,7 +804,7 @@ export function SettingsClient({
               </div>
               {isDemo ? (
                 <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-                  Espace de démonstration. Passez à Solo ou Pro pour vos envois réels.
+                  Espace de démonstration. Passez à Standard ou Pro pour vos envois réels.
                 </p>
               ) : (
                 <>
@@ -833,7 +833,7 @@ export function SettingsClient({
                   href="/checkout?plan=SOLO"
                   className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 tabular-nums text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
                 >
-                  Choisir Solo ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois)
+                  Choisir Standard ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois)
                 </Link>
               )}
               {ws.plan_tier !== 'PRO' && (
@@ -872,7 +872,7 @@ export function SettingsClient({
         onToggleOtpNewDevice={async (nextVal) => {
           setWs((prev) => ({ ...prev, require_otp_new_device: nextVal }));
           if (isDemo) {
-            toast.info('Action simulée en mode Démo — passez à Solo / Pro pour l’activer sur vos vrais clients.');
+            toast.info('Action simulée en mode Démo — passez à Standard / Pro pour l’activer sur vos vrais clients.');
             return;
           }
           const res = await fetch('/api/settings', {

@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: 'TRIAL_EXPIRED',
-        message: 'Votre essai gratuit est terminé. Choisissez Solo ou Pro pour effectuer de nouvelles extractions IA.',
+        message: 'Votre essai gratuit est terminé. Choisissez Standard ou Pro pour effectuer de nouvelles extractions IA.',
       },
       { status: 402 }
     );

@@ -69,7 +69,7 @@ export function IntegrationsClient({
   const handleRegenerateSecret = async () => {
     if (isDemo) {
       setSecret(`whsec_demo_${Math.random().toString(16).slice(2, 18)}`);
-      toast.info('Action simulée en mode Démo — passez à Solo / Pro pour l’activer sur vos vrais clients.');
+      toast.info('Action simulée en mode Démo — passez à Standard / Pro pour l’activer sur vos vrais clients.');
       return;
     }
     setRegenerating(true);
@@ -96,7 +96,7 @@ export function IntegrationsClient({
       setIntegrations((prev) =>
         prev.map((i) => (i.provider === 'WEBHOOK' ? { ...i, status: 'ACTIVE' } : i))
       );
-      toast.info('Action simulée en mode Démo — passez à Solo / Pro pour l’activer sur vos vrais clients.');
+      toast.info('Action simulée en mode Démo — passez à Standard / Pro pour l’activer sur vos vrais clients.');
       return;
     }
     const res = await fetch('/api/integrations', {
@@ -123,7 +123,7 @@ export function IntegrationsClient({
   const handleRequestPartner = async (provider: IntegrationRow['provider'], displayName: string) => {
     if (isDemo) {
       toast.success(
-        `Demande enregistrée pour ${displayName} — Action simulée en mode Démo : passez à Solo / Pro pour l’activer sur vos vrais clients.`
+        `Demande enregistrée pour ${displayName} — Action simulée en mode Démo : passez à Standard / Pro pour l’activer sur vos vrais clients.`
       );
       return;
     }
