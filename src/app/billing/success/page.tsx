@@ -2,10 +2,35 @@ import Link from 'next/link';
 import { CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
 import { BrandLockup } from '@/components/ui/BrandLogo';
 import { BillingSuccessEffect } from '@/components/billing/BillingSuccessEffect';
+import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { ensureWorkspaceBootstrapped } from '@/lib/supabase/bootstrap';
 
 export const dynamic = 'force-dynamic';
 
-export default function BillingSuccessPage() {
+export default async function BillingSuccessPage() {
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await ensureWorkspaceBootstrapped({
+          userId: user.id,
+          userEmail: user.email,
+          companyName:
+            (user.user_metadata?.company_name as string | undefined) ||
+            (user.user_metadata?.full_name as string | undefined) ||
+            user.email?.split('@')[0] ||
+            'Mon Entreprise',
+          replyToEmail: user.email ?? 'contact@entreprise.fr',
+          markOnboardingCompleted: true,
+          client: supabase,
+        });
+      }
+    } catch {
+      // Non-blocking bootstrap on billing success
+    }
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] p-4">
       <BillingSuccessEffect />
@@ -22,23 +47,17 @@ export default function BillingSuccessPage() {
           Abonnement activé&nbsp;!
         </h1>
         <p className="mt-2 text-sm text-[var(--ink-secondary)]">
-          Votre espace Avelonn Recover est prêt. Les données d’exemple ont été nettoyées pour démarrer sur une base saine.
+          Votre espace vierge Avelonn Recover est prêt. Un guide de démarrage vous accompagne dès votre arrivée pour saisir vos informations et importer vos premiers documents.
         </p>
 
         <div className="mt-6 space-y-2.5">
           <Link
-            href="/onboarding"
+            href="/dashboard"
             className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-accent-hover)]"
           >
             <Sparkles className="h-4 w-4" strokeWidth={1.5} />
-            Configurer mon espace en 2&nbsp;min
+            Accéder à mon espace
             <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-          </Link>
-          <Link
-            href="/dashboard"
-            className="flex w-full items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-hover)]"
-          >
-            Accéder directement au Tableau de bord
           </Link>
         </div>
       </div>

@@ -85,21 +85,39 @@ const DEFAULT_PLAYBOOKS: Array<{
 export async function ensureWorkspaceBootstrapped(
   input: BootstrapWorkspaceInput
 ): Promise<string | null> {
-  const db = isSupabaseAdminConfigured()
-    ? createSupabaseAdmin()
-    : input.client ?? null;
-  if (!db) {
+  const candidates: SupabaseClient[] = [];
+  if (isSupabaseAdminConfigured()) {
+    try {
+      candidates.push(createSupabaseAdmin());
+    } catch {
+      // Ignore admin init failure and try user client
+    }
+  }
+  if (input.client) {
+    candidates.push(input.client);
+  }
+  if (candidates.length === 0) {
     console.error('[bootstrap] no Supabase client available');
     return null;
   }
 
-  const { data: existing } = await db
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', input.userId)
-    .maybeSingle();
+  let db: SupabaseClient = candidates[0];
+  let workspaceId: string | null = null;
 
-  let workspaceId = existing?.id ?? null;
+  for (const candidate of candidates) {
+    const { data: existing, error: selErr } = await candidate
+      .from('workspaces')
+      .select('id')
+      .eq('owner_id', input.userId)
+      .maybeSingle();
+    if (!selErr) {
+      db = candidate;
+      workspaceId = existing?.id ?? null;
+      break;
+    }
+    console.warn('[bootstrap] workspace lookup failed on candidate:', selErr.message);
+  }
+
   const company = input.companyName.trim() || 'Mon Entreprise';
   const replyEmail = input.replyToEmail.trim() || input.userEmail || 'contact@entreprise.fr';
 
@@ -139,38 +157,48 @@ export async function ensureWorkspaceBootstrapped(
       trial_used_at: trialAlreadyUsed ? now.toISOString() : null,
     };
 
-    const { data: created, error: createErr } = await db
-      .from('workspaces')
-      .insert(fullPayload)
-      .select('id')
-      .maybeSingle();
+    const corePayload = {
+      owner_id: input.userId,
+      company_name: company,
+      sender_name: company,
+      country_code: input.countryCode ?? 'FR',
+      default_locale: input.defaultLocale ?? 'fr',
+      reporting_currency: input.currency ?? 'EUR',
+      reply_to_email: replyEmail,
+      reminder_timezone: input.timezone ?? 'Europe/Paris',
+      plan_tier: 'TRIAL',
+    };
 
-    if (created?.id) {
-      workspaceId = created.id;
-    } else {
-      console.warn('[bootstrap] full workspace insert failed, retrying core columns:', createErr?.message);
-      const { data: coreCreated, error: coreErr } = await db
+    for (const candidate of candidates) {
+      const { data: created, error: createErr } = await candidate
         .from('workspaces')
-        .insert({
-          owner_id: input.userId,
-          company_name: company,
-          sender_name: company,
-          country_code: input.countryCode ?? 'FR',
-          default_locale: input.defaultLocale ?? 'fr',
-          reporting_currency: input.currency ?? 'EUR',
-          reply_to_email: replyEmail,
-          reminder_timezone: input.timezone ?? 'Europe/Paris',
-          plan_tier: 'TRIAL',
-        })
+        .insert(fullPayload)
+        .select('id')
+        .maybeSingle();
+
+      if (created?.id) {
+        db = candidate;
+        workspaceId = created.id;
+        break;
+      }
+
+      console.warn('[bootstrap] full workspace insert failed, retrying core columns:', createErr?.message);
+      const { data: coreCreated, error: coreErr } = await candidate
+        .from('workspaces')
+        .insert(corePayload)
         .select('id')
         .maybeSingle();
 
       if (coreCreated?.id) {
+        db = candidate;
         workspaceId = coreCreated.id;
-      } else {
-        console.error('[bootstrap] core workspace insert failed:', coreErr?.message);
-        return null;
+        break;
       }
+      console.error('[bootstrap] core workspace insert failed on candidate:', coreErr?.message);
+    }
+
+    if (!workspaceId) {
+      return null;
     }
 
     if (normalizedEmail && !trialAlreadyUsed && workspaceId) {
