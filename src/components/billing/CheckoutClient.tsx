@@ -282,7 +282,7 @@ export function CheckoutClient({
                   type="button"
                   disabled={loading}
                   onClick={handlePayWithStripe}
-                  className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-[7px] bg-gradient-to-b from-[#7870FF] to-[#635BFF] px-5 py-3 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(99,91,255,0.28)] transition-all hover:brightness-110 disabled:opacity-60"
                 >
                   {loading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -294,7 +294,7 @@ export function CheckoutClient({
                     : `Créer mon espace & choisir ${selected.name}`}
                 </button>
                 <p className="text-center text-xs font-medium text-[var(--ink-secondary)]">
-                  Facturé dès aujourd’hui — sans engagement
+                  7 jours inclus avant facturation · résiliable à tout moment.
                 </p>
               </div>
 

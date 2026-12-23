@@ -65,71 +65,75 @@ export async function POST(request: Request) {
   const appUrl = getAppUrl();
   const eligibleForTrial = !workspace.trial_used_at && workspace.plan_tier === 'TRIAL';
 
-  try {
-    const session = await stripe.checkout.sessions.create({
-      ui_mode: 'hosted_page',
-      mode: 'subscription',
-      success_url: `${appUrl}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${appUrl}/pricing`,
-      billing_address_collection: 'auto',
-      phone_number_collection: { enabled: false },
-      automatic_tax: { enabled: false },
-      allow_promotion_codes: false,
-      payment_method_collection: 'always',
-      submit_type: 'auto',
-      consent_collection: { promotions: 'auto' },
-      integration_identifier: 'hosted_web_0001',
-      origin_context: 'web',
-      client_reference_id: workspace.id,
-      customer: workspace.stripe_customer_id || undefined,
-      customer_email: workspace.stripe_customer_id
+  const buildSessionParams = (usePriceData: boolean, ignoreCustomerId: boolean) => ({
+    mode: 'subscription' as const,
+    success_url: `${appUrl}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${appUrl}/pricing`,
+    billing_address_collection: 'auto' as const,
+    allow_promotion_codes: false,
+    payment_method_collection: 'always' as const,
+    client_reference_id: workspace.id,
+    customer: !ignoreCustomerId && workspace.stripe_customer_id ? workspace.stripe_customer_id : undefined,
+    customer_email:
+      !ignoreCustomerId && workspace.stripe_customer_id
         ? undefined
-        : user.email || workspace.reply_to_email,
+        : user.email || workspace.reply_to_email || undefined,
+    metadata: {
+      workspace_id: workspace.id,
+      user_id: user.id,
+      plan_tier: plan,
+      plan_label: plan === 'PRO' ? 'pro' : 'standard',
+    },
+    subscription_data: {
+      ...(eligibleForTrial ? { trial_period_days: TRIAL_DURATION_DAYS } : {}),
       metadata: {
         workspace_id: workspace.id,
         user_id: user.id,
         plan_tier: plan,
         plan_label: plan === 'PRO' ? 'pro' : 'standard',
       },
-      subscription_data: {
-        ...(eligibleForTrial ? { trial_period_days: TRIAL_DURATION_DAYS } : {}),
-        metadata: {
-          workspace_id: workspace.id,
-          user_id: user.id,
-          plan_tier: plan,
-          plan_label: plan === 'PRO' ? 'pro' : 'standard',
-        },
-      },
-      line_items: [
-        configuredPriceId
-          ? { price: configuredPriceId, quantity: 1 }
-          : {
-              quantity: 1,
-              price_data: {
-                currency: 'eur',
-                unit_amount: unitAmount,
-                recurring: { interval },
-                product_data: {
-                  name: `Avelonn Recover ${planDef.name} (${
-                    interval === 'year' ? 'Annuel · 2 mois offerts' : 'Mensuel'
-                  })`,
-                },
+    },
+    line_items: [
+      !usePriceData && configuredPriceId
+        ? { price: configuredPriceId, quantity: 1 }
+        : {
+            quantity: 1,
+            price_data: {
+              currency: 'eur',
+              unit_amount: unitAmount,
+              recurring: { interval },
+              product_data: {
+                name: `Avelonn Recover ${planDef.name} (${
+                  interval === 'year' ? 'Annuel · 2 mois offerts' : 'Mensuel'
+                })`,
               },
             },
-      ],
-    });
+          },
+    ],
+  });
 
+  try {
+    const session = await stripe.checkout.sessions.create(buildSessionParams(false, false));
     return NextResponse.json({ ok: true, url: session.url });
-  } catch (err) {
-    console.error('[stripe/checkout] failed', err instanceof Error ? err.message : 'unknown');
-    const paymentLink = getStripePaymentLink(plan);
-    if (paymentLink) {
-      const linkUrl = new URL(paymentLink);
-      linkUrl.searchParams.set('client_reference_id', workspace.id);
-      const email = user.email || workspace.reply_to_email;
-      if (email) linkUrl.searchParams.set('prefilled_email', email);
-      return NextResponse.json({ ok: true, url: linkUrl.toString() });
+  } catch (firstErr) {
+    console.warn(
+      '[stripe/checkout] primary create failed, retrying with inline price_data:',
+      firstErr instanceof Error ? firstErr.message : 'unknown'
+    );
+    try {
+      const fallbackSession = await stripe.checkout.sessions.create(buildSessionParams(true, true));
+      return NextResponse.json({ ok: true, url: fallbackSession.url });
+    } catch (err) {
+      console.error('[stripe/checkout] failed:', err instanceof Error ? err.message : 'unknown');
+      const paymentLink = getStripePaymentLink(plan);
+      if (paymentLink) {
+        const linkUrl = new URL(paymentLink);
+        linkUrl.searchParams.set('client_reference_id', workspace.id);
+        const email = user.email || workspace.reply_to_email;
+        if (email) linkUrl.searchParams.set('prefilled_email', email);
+        return NextResponse.json({ ok: true, url: linkUrl.toString() });
+      }
+      return NextResponse.json({ error: 'STRIPE_CHECKOUT_ERROR' }, { status: 502 });
     }
-    return NextResponse.json({ error: 'STRIPE_CHECKOUT_ERROR' }, { status: 502 });
   }
 }

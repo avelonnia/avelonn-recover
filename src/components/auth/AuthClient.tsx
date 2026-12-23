@@ -195,8 +195,13 @@ export function AuthClient({
       }
     }
 
-    router.push(isSignup ? '/onboarding' : '/dashboard');
-    router.refresh();
+    const target = isSignup ? '/onboarding' : '/dashboard';
+    if (typeof window !== 'undefined') {
+      window.location.assign(target);
+    } else {
+      router.push(target);
+      router.refresh();
+    }
   };
 
   const handleOAuth = async (provider: 'google' | 'azure') => {
@@ -328,8 +333,12 @@ export function AuthClient({
           return;
         }
         if (data.session) {
-          router.push('/onboarding');
-          router.refresh();
+          if (typeof window !== 'undefined') {
+            window.location.assign('/onboarding');
+          } else {
+            router.push('/onboarding');
+            router.refresh();
+          }
         } else {
           setOtpPurpose('signup');
           setOtpCode('');
@@ -453,7 +462,7 @@ export function AuthClient({
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg-canvas)] p-4">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-1/2 h-[380px] w-[680px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(15,30,58,0.06)_0%,transparent_65%)] blur-2xl"
+        className="pointer-events-none absolute top-0 left-1/2 h-[380px] w-[680px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(99,91,255,0.12)_0%,transparent_65%)] blur-2xl"
       />
       <div className="relative w-full max-w-md rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8">
         <div className="flex items-center justify-between">

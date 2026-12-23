@@ -40,7 +40,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
   const [locale, setLocale] = useState<'fr' | 'en'>('fr');
   const [interval, setInterval] = useState<'month' | 'year'>('month');
   const [demoModalOpen, setDemoModalOpen] = useState(false);
-  const [previewAccent, setPreviewAccent] = useState('#0F1E3A');
+  const [previewAccent, setPreviewAccent] = useState('#635BFF');
   const [overdueCount, setOverdueCount] = useState(4);
   const [avgInvoiceEur, setAvgInvoiceEur] = useState(1850);
   const [dormantQuotes, setDormantQuotes] = useState(6);
@@ -223,14 +223,14 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
           className="pointer-events-none absolute -top-24 left-1/2 h-[440px] w-[780px] -translate-x-1/2 rounded-full blur-[110px]"
           style={{
             background:
-              'radial-gradient(circle, rgba(15,30,58,0.65) 0%, rgba(11,15,23,0.75) 45%, rgba(11,15,23,0) 76%)',
+              'radial-gradient(circle, rgba(99,91,255,0.58) 0%, rgba(30,27,75,0.65) 45%, rgba(17,16,24,0) 76%)',
           }}
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute bottom-10 left-1/2 h-[260px] w-[620px] -translate-x-1/2 rounded-full opacity-25 blur-[95px]"
           style={{
-            background: 'radial-gradient(circle, rgba(15,30,58,0.65) 0%, rgba(11,15,23,0) 72%)',
+            background: 'radial-gradient(circle, rgba(99,91,255,0.65) 0%, rgba(17,16,24,0) 72%)',
           }}
         />
 
@@ -272,7 +272,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             </Link>
             <Link
               href="/pricing"
-              className="rounded-lg border border-white/25 bg-white px-4 py-2 text-xs font-semibold text-[#0B0F17] transition-colors hover:bg-white/90 sm:text-sm"
+              className="rounded-lg border border-white/25 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15 sm:text-sm"
             >
               {t.ctaStart}
             </Link>
@@ -288,9 +288,9 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         >
           <motion.span
             variants={heroItem}
-            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1 text-xs font-medium text-white/90"
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1 text-xs font-medium text-[#C8BEFF]"
           >
-            <Sparkles className="h-3.5 w-3.5 text-white/75" strokeWidth={1.6} />
+            <Sparkles className="h-3.5 w-3.5 text-[#9B87FF]" strokeWidth={1.6} />
             {t.badge}
           </motion.span>
           <motion.h1
@@ -309,11 +309,11 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
             <motion.div {...buttonTapProps}>
               <Link
                 href="/pricing"
-                className="group relative inline-flex items-center gap-2 overflow-hidden rounded-lg bg-white px-6 py-3 text-sm font-semibold text-[#0B0F17] shadow-[0_10px_30px_rgba(0,0,0,0.28)] transition-all hover:bg-white/90"
+                className="group relative inline-flex items-center gap-2 overflow-hidden rounded-lg bg-gradient-to-b from-[#7870FF] to-[#635BFF] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(99,91,255,0.42)] transition-all hover:brightness-110"
               >
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-[#0F1E3A]/10 to-transparent transition-transform duration-700 group-hover:translate-x-[420%]"
+                  className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-[420%]"
                 />
                 <span className="relative">{t.heroPrimary}</span>
                 <ArrowRight className="relative h-4 w-4" strokeWidth={1.8} />
@@ -324,7 +324,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
               onClick={() => setDemoModalOpen(true)}
               className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/8 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
             >
-              <Sparkles className="h-4 w-4 text-white/80" strokeWidth={1.6} />
+              <Sparkles className="h-4 w-4 text-[#B7A6FF]" strokeWidth={1.6} />
               {t.heroDemo}
             </button>
           </motion.div>
@@ -952,7 +952,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 key={plan.name}
                 className={`flex flex-col justify-between rounded-2xl border bg-[var(--bg-surface)] p-6 sm:p-7 ${
                   plan.highlight
-                    ? 'border-[#0F1E3A] ring-1 ring-[#0F1E3A]'
+                    ? 'border-[#635BFF] ring-1 ring-[#635BFF]/30 shadow-[0_14px_40px_rgba(99,91,255,0.12)]'
                     : 'border-[var(--border-hairline)]'
                 }`}
               >
@@ -960,7 +960,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-[var(--ink-primary)]">{plan.name}</h3>
                     {plan.highlight && (
-                      <span className="rounded-md bg-[#0F1E3A] px-2.5 py-0.5 text-xs font-semibold text-white">
+                      <span className="rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-xs font-semibold text-[#5249EA]">
                         {locale === 'fr' ? 'Recommandé' : 'Recommended'}
                       </span>
                     )}
@@ -977,7 +977,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                   <ul className="mt-5 space-y-2.5">
                     {plan.features.map((feat) => (
                       <li key={feat} className="flex items-start gap-2 text-xs font-medium text-[var(--ink-primary)]">
-                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0F1E3A]" strokeWidth={1.7} />
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#635BFF]" strokeWidth={1.7} />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -988,8 +988,8 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                     href={`/checkout?plan=${plan.tier}&interval=${activeInterval}`}
                     className={`flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-all ${
                       plan.highlight
-                        ? 'bg-[#0B0F17] text-white hover:bg-[#0F1E3A]'
-                        : 'border border-[#0B0F17] bg-white text-[#0B0F17] hover:bg-[#F3F4F6]'
+                        ? 'bg-gradient-to-b from-[#7870FF] to-[#635BFF] text-white shadow-xs hover:brightness-110'
+                        : 'border border-[#111018] bg-white text-[#111018] hover:bg-[#F3F3F8]'
                     }`}
                   >
                     {plan.cta}
@@ -1008,7 +1008,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
         <div className="relative z-20 mx-auto mt-20 -mb-44 max-w-5xl px-4 sm:px-8">
           <div className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[0_24px_70px_rgba(0,0,0,0.5)]">
             <div className="grid items-center md:grid-cols-[0.85fr_1.15fr]">
-              {/* Abstract sober navy wave graphic */}
+              {/* Abstract luminous violet wave graphic */}
               <div className="relative flex h-44 items-center justify-center overflow-hidden bg-[var(--bg-canvas)] md:h-full">
                 <svg
                   viewBox="0 0 360 240"
@@ -1018,8 +1018,8 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 >
                   <defs>
                     <linearGradient id="avelonnWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#0F1E3A" stopOpacity="0.35" />
-                      <stop offset="55%" stopColor="#1E3A8A" stopOpacity="0.16" />
+                      <stop offset="0%" stopColor="#6E52F5" stopOpacity="0.48" />
+                      <stop offset="55%" stopColor="#9B87FF" stopOpacity="0.22" />
                       <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
                     </linearGradient>
                   </defs>
@@ -1034,7 +1034,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                         105 + idx * 6
                       }`}
                       fill="none"
-                      stroke="#0F1E3A"
+                      stroke="#6E52F5"
                       strokeOpacity={0.18 + idx * 0.04}
                       strokeWidth="1.2"
                     />
@@ -1056,7 +1056,7 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <Link
                     href="/pricing"
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#0B0F17] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-[#0F1E3A]"
+                    className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#7E63FF] to-[#6142F4] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:brightness-110"
                   >
                     {t.ctaStart}
                     <ArrowRight className="h-4 w-4" />
@@ -1085,10 +1085,10 @@ export function LandingPage({ annualEnabled = false }: { annualEnabled?: boolean
               </div>
               <p className="max-w-sm text-xs leading-relaxed text-[var(--ink-muted)]">{t.footerTagline}</p>
               <div className="flex items-center gap-2.5 pt-1">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white/80">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)]/20 text-[#B8A9FF]">
                   <MailCheck className="h-4 w-4" />
                 </span>
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white/80">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)]/20 text-[#B8A9FF]">
                   <ShieldCheck className="h-4 w-4" />
                 </span>
                 <span className="text-xs text-[var(--ink-muted)]">

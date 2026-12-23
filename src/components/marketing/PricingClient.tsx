@@ -139,42 +139,42 @@ export function PricingClient({ annualEnabled }: PricingClientProps) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] p-4 sm:p-8">
-      <div className="mx-auto max-w-5xl rounded-[8px] border border-[#E5E7EB] bg-white p-6 sm:p-10">
-        <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-4">
+    <div className="min-h-screen bg-[#F8F8FC] p-4 sm:p-8">
+      <div className="mx-auto max-w-5xl rounded-[10px] border border-[#E6E6F0] bg-white p-6 shadow-[0_12px_40px_rgba(17,16,24,0.05)] sm:p-10">
+        <div className="flex items-center justify-between border-b border-[#E6E6F0] pb-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#4B5563] hover:text-[#0B0F17]"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#525166] hover:text-[#111018]"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} /> Retour
           </Link>
-          <div className="flex items-center gap-2 font-bold text-[#0B0F17]">
+          <div className="flex items-center gap-2 font-bold text-[#111018]">
             <BrandMark size={28} />
             Avelonn Recover
           </div>
           <Link
             href="/login"
-            className="text-xs font-semibold text-[#0F1E3A] hover:underline"
+            className="text-xs font-semibold text-[#635BFF] hover:underline"
           >
             Se connecter
           </Link>
         </div>
 
         <div className="mt-8 text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-[#0B0F17]">
+          <h1 className="text-3xl font-bold tracking-tight text-[#111018]">
             Encaissez plus vite, gardez la maîtrise
           </h1>
-          <p className="mx-auto mt-2 max-w-2xl text-sm text-[#4B5563]">
+          <p className="mx-auto mt-2 max-w-2xl text-sm text-[#525166]">
             Des formules claires orientées trésorerie récupérée, temps gagné et puissance IA. Zéro commission sur vos factures.
           </p>
 
           {annualEnabled && (
-            <div className="mt-5 inline-flex items-center gap-1 rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-1">
+            <div className="mt-5 inline-flex items-center gap-1 rounded-[6px] border border-[#E6E6F0] bg-[#F8F8FC] p-1">
               <button
                 type="button"
                 onClick={() => setInterval('month')}
                 className={`rounded-[5px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                  activeInterval === 'month' ? 'bg-[#0B0F17] text-white' : 'text-[#4B5563]'
+                  activeInterval === 'month' ? 'bg-[#111018] text-white' : 'text-[#525166]'
                 }`}
               >
                 Mensuel
@@ -183,7 +183,7 @@ export function PricingClient({ annualEnabled }: PricingClientProps) {
                 type="button"
                 onClick={() => setInterval('year')}
                 className={`inline-flex items-center gap-1.5 rounded-[5px] px-4 py-1.5 text-xs font-semibold transition-colors ${
-                  activeInterval === 'year' ? 'bg-[#0B0F17] text-white' : 'text-[#4B5563]'
+                  activeInterval === 'year' ? 'bg-[#111018] text-white' : 'text-[#525166]'
                 }`}
               >
                 Annuel
@@ -199,40 +199,40 @@ export function PricingClient({ annualEnabled }: PricingClientProps) {
           {plans.map((p) => (
             <div
               key={p.key}
-              className={`flex flex-col justify-between rounded-[8px] border bg-white p-6 sm:p-7 ${
+              className={`flex flex-col justify-between rounded-[10px] border bg-white p-6 sm:p-7 ${
                 p.recommended
-                  ? 'border-[#0F1E3A] ring-1 ring-[#0F1E3A]'
-                  : 'border-[#E5E7EB]'
+                  ? 'border-[#635BFF] ring-1 ring-[#635BFF]/30 shadow-[0_14px_40px_rgba(99,91,255,0.12)]'
+                  : 'border-[#E6E6F0]'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-xl font-bold text-[#0B0F17]">{p.name}</h2>
+                  <h2 className="text-xl font-bold text-[#111018]">{p.name}</h2>
                   {p.recommended && (
-                    <span className="rounded-[4px] bg-[#0F1E3A] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
+                    <span className="rounded-full bg-[#EEF0FF] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#5249EA]">
                       Recommandé
                     </span>
                   )}
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-[#4B5563]">{p.tagline}</p>
+                <p className="mt-2 text-xs leading-relaxed text-[#525166]">{p.tagline}</p>
 
                 <div className="mt-4 flex flex-wrap items-baseline gap-1.5">
-                  <span className="font-mono text-4xl font-bold tabular-nums text-[#0B0F17]">
+                  <span className="font-mono text-4xl font-bold tabular-nums text-[#111018]">
                     {p.price}
                   </span>
-                  <span className="whitespace-nowrap text-xs font-medium text-[#4B5563]">
+                  <span className="whitespace-nowrap text-xs font-medium text-[#525166]">
                     {p.period}
                   </span>
                 </div>
                 {p.annualNote && (
-                  <p className="mt-1 text-xs text-[#6B7280]">{p.annualNote}</p>
+                  <p className="mt-1 text-xs text-[#6E7891]">{p.annualNote}</p>
                 )}
 
-                <ul className="mt-6 space-y-2.5 border-t border-[#E5E7EB] pt-5">
+                <ul className="mt-6 space-y-2.5 border-t border-[#E6E6F0] pt-5">
                   {p.perks.map((perk) => (
-                    <li key={perk} className="flex items-start gap-2 text-xs text-[#111827]">
+                    <li key={perk} className="flex items-start gap-2 text-xs text-[#111018]">
                       <CheckCircle2
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0F1E3A]"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#635BFF]"
                         strokeWidth={1.75}
                       />
                       <span>{perk}</span>
@@ -244,39 +244,39 @@ export function PricingClient({ annualEnabled }: PricingClientProps) {
               <div className="mt-7 space-y-2">
                 <Link
                   href={p.href}
-                  className={`flex items-center justify-center rounded-[6px] px-4 py-3 text-xs font-semibold transition-colors ${
+                  className={`flex items-center justify-center rounded-[7px] px-4 py-3 text-xs font-semibold transition-all ${
                     p.recommended
-                      ? 'bg-[#0B0F17] text-white hover:bg-[#0F1E3A]'
-                      : 'border border-[#0B0F17] bg-white text-[#0B0F17] hover:bg-[#F3F4F6]'
+                      ? 'bg-gradient-to-b from-[#7870FF] to-[#635BFF] text-white shadow-[0_8px_24px_rgba(99,91,255,0.28)] hover:brightness-110'
+                      : 'border border-[#111018] bg-white text-[#111018] hover:bg-[#F3F3F8]'
                   }`}
                 >
                   {p.cta}
                 </Link>
-                <p className="text-center text-[11px] text-[#6B7280]">{p.subNote}</p>
+                <p className="text-center text-[11px] text-[#6E7891]">{p.subNote}</p>
               </div>
             </div>
           ))}
         </div>
 
         {/* Comparatif Standard vs Pro */}
-        <div className="mt-10 overflow-hidden rounded-[8px] border border-[#E5E7EB]">
-          <div className="bg-[#0B0F17] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white">
+        <div className="mt-10 overflow-hidden rounded-[8px] border border-[#E6E6F0]">
+          <div className="bg-[#111018] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-white">
             Comparatif Standard vs Pro
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E5E7EB] bg-[#F8F9FB] text-[#4B5563]">
+              <thead className="border-b border-[#E6E6F0] bg-[#F8F8FC] text-[#525166]">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Fonctionnalité</th>
                   <th className="px-5 py-3 font-semibold">Standard</th>
-                  <th className="px-5 py-3 font-semibold text-[#0F1E3A]">Pro</th>
+                  <th className="px-5 py-3 font-semibold text-[#5249EA]">Pro</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB] bg-white">
+              <tbody className="divide-y divide-[#E6E6F0] bg-white">
                 {comparisonRows.map((row) => (
-                  <tr key={row.feature} className="hover:bg-[#F9FAFB]">
-                    <td className="px-5 py-3 font-medium text-[#111827]">{row.feature}</td>
-                    <td className="px-5 py-3 text-[#4B5563]">
+                  <tr key={row.feature} className="hover:bg-[#F8F8FC]">
+                    <td className="px-5 py-3 font-medium text-[#111018]">{row.feature}</td>
+                    <td className="px-5 py-3 text-[#525166]">
                       {row.standard === 'Non inclus' ? (
                         <span className="inline-flex items-center gap-1 text-[#9CA3AF]">
                           <Minus className="h-3.5 w-3.5" /> Non inclus
@@ -285,7 +285,7 @@ export function PricingClient({ annualEnabled }: PricingClientProps) {
                         row.standard
                       )}
                     </td>
-                    <td className="px-5 py-3 font-semibold text-[#0B0F17]">{row.pro}</td>
+                    <td className="px-5 py-3 font-semibold text-[#111018]">{row.pro}</td>
                   </tr>
                 ))}
               </tbody>
@@ -293,9 +293,9 @@ export function PricingClient({ annualEnabled }: PricingClientProps) {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs text-[#6B7280]">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs text-[#6E7891]">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-[#0F1E3A]" strokeWidth={1.5} />
+            <ShieldCheck className="h-4 w-4 text-[#635BFF]" strokeWidth={1.5} />
             Paiement SaaS sécurisé Stripe (Standard / Pro) · Zéro commission sur vos factures
           </span>
           <span>·</span>

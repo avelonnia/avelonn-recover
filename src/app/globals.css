@@ -1,52 +1,52 @@
 @import "tailwindcss";
 
 /*
- * Avelonn Recover — Monochrome B2B (Noir, Bleu Marine, Blanc & statuts sobres)
+ * Avelonn Recover — Blanc, Violet & Noir (Design Premium & Futuriste)
  */
 :root {
   color-scheme: light;
 
-  --bg-canvas: #F8F9FB;
-  --bg-sidebar: #F3F4F6;
+  --bg-canvas: #F8F8FC;
+  --bg-sidebar: #F3F3F8;
   --bg-surface: #FFFFFF;
-  --bg-hover: #F1F5F9;
+  --bg-hover: #F1F0FA;
   --bg-elevated: #FFFFFF;
-  --border-hairline: #E5E7EB;
-  --border-strong: #D1D5DB;
+  --border-hairline: #E6E6F0;
+  --border-strong: #D2D0E2;
 
-  --ink-primary: #0B0F17;
-  --ink-secondary: #4B5563;
-  --ink-muted: #6B7280;
-  --accent-steel: #0F1E3A;
+  --ink-primary: #111018;
+  --ink-secondary: #525166;
+  --ink-muted: #6E7891;
+  --accent-steel: #635BFF;
 
-  --brand-accent: #0B0F17;
-  --brand-accent-hover: #0F1E3A;
-  --brand-accent-soft: #F1F5F9;
-  --brand-accent-border: rgba(15, 30, 58, 0.25);
+  --brand-accent: #635BFF;
+  --brand-accent-hover: #5249EA;
+  --brand-accent-soft: #EEF0FF;
+  --brand-accent-border: rgba(99, 91, 255, 0.28);
   --brand-accent-ink: #FFFFFF;
-  --brand-accent-text: #0F1E3A;
-  --brand-accent-glow: rgba(15, 30, 58, 0.12);
-  --brand-secondary: #0F1E3A;
-  --brand-secondary-hover: #1E293B;
+  --brand-accent-text: #5249EA;
+  --brand-accent-glow: rgba(99, 91, 255, 0.16);
+  --brand-secondary: #111018;
+  --brand-secondary-hover: #252336;
   --brand-secondary-ink: #FFFFFF;
 }
 
 @theme {
-  --color-avelonn-ink: #0B0F17;
-  --color-accent-steel: #0F1E3A;
-  --color-accent-steel-deep: #0B0F17;
-  --color-accent-steel-bg: #F1F5F9;
+  --color-avelonn-ink: #111018;
+  --color-accent-steel: #635BFF;
+  --color-accent-steel-deep: #5249EA;
+  --color-accent-steel-bg: #EEF0FF;
   --color-avelonn-amber: #D97706;
   --color-avelonn-amber-soft: #FDF6E9;
 
-  --color-surface-frame: #F8F9FB;
-  --color-surface-sidebar: #F3F4F6;
+  --color-surface-frame: #F8F8FC;
+  --color-surface-sidebar: #F3F3F8;
   --color-surface-card: #FFFFFF;
-  --color-surface-hover: #F1F5F9;
-  --color-border-subtle: #E5E7EB;
-  --color-text-primary: #0B0F17;
-  --color-text-secondary: #4B5563;
-  --color-text-muted: #6B7280;
+  --color-surface-hover: #F1F0FA;
+  --color-border-subtle: #E6E6F0;
+  --color-text-primary: #111018;
+  --color-text-secondary: #525166;
+  --color-text-muted: #6E7891;
 
   --color-status-paid: #1F5E42;
   --color-status-paid-bg: #ECF6F1;
@@ -56,9 +56,9 @@
   --color-status-overdue-bg: #FCEEEA;
   --color-status-overdue-dot: #C24136;
 
-  --color-status-info: #0F1E3A;
-  --color-status-info-bg: #F1F5F9;
-  --color-status-info-dot: #0F1E3A;
+  --color-status-info: #5249EA;
+  --color-status-info-bg: #EEF0FF;
+  --color-status-info-dot: #635BFF;
 
   --color-status-warn: #8A5300;
   --color-status-warn-bg: #FDF6E9;
@@ -73,7 +73,7 @@
 }
 
 html {
-  background-color: #F8F9FB;
+  background-color: #F8F8FC;
 }
 
 body {
