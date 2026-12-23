@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { LayoutGroup, motion } from 'framer-motion';
+import { toast } from 'sonner';
 import {
   LayoutDashboard,
   FileUp,
@@ -156,7 +157,7 @@ export function AppShell({
       href: '/assistant',
       label: locale === 'fr' ? 'Assistant IA' : 'AI Assistant',
       icon: Bot,
-      badge: aiLocked ? 'Standard / Pro' : null,
+      badge: aiLocked ? 'Pro' : null,
     },
     {
       href: '/aide',
@@ -256,13 +257,25 @@ export function AppShell({
         <LayoutGroup id="sidebar-active-nav">
           <nav className="space-y-0.5">
             {navItems.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const targetHref = demoActive && item.href === '/dashboard' ? '/demo' : item.href;
+              const active =
+                pathname === targetHref ||
+                pathname.startsWith(`${targetHref}/`) ||
+                (demoActive && item.href === '/dashboard' && pathname === '/demo');
               const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
+                  href={targetHref}
+                  onClick={(e) => {
+                    setMobileOpen(false);
+                    if (demoActive && item.href !== '/dashboard') {
+                      e.preventDefault();
+                      toast.info(
+                        'Cet onglet est disponible dans votre espace réel. Cliquez sur « Passer à Standard / Pro » pour démarrer.'
+                      );
+                    }
+                  }}
                   className={`relative flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[14px] font-medium transition-colors ${
                     active
                       ? 'bg-[var(--bg-surface)] font-semibold text-[var(--ink-primary)]'
@@ -281,7 +294,7 @@ export function AppShell({
                     className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent-text)]' : 'text-[var(--ink-secondary)]'}`}
                     strokeWidth={1.6}
                   />
-                  <span>{item.label}</span>
+                  <span className="truncate">{item.label}</span>
                 </Link>
               );
             })}
@@ -297,7 +310,15 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setMobileOpen(false)}
+                  onClick={(e) => {
+                    setMobileOpen(false);
+                    if (demoActive) {
+                      e.preventDefault();
+                      toast.info(
+                        'Cet onglet est disponible dans votre espace réel. Cliquez sur « Passer à Standard / Pro » pour démarrer.'
+                      );
+                    }
+                  }}
                   className={`relative flex items-center justify-between gap-1.5 rounded-[6px] px-3 py-2 text-[14px] font-medium transition-colors ${
                     active
                       ? 'bg-[var(--bg-surface)] font-semibold text-[var(--ink-primary)]'
@@ -317,7 +338,7 @@ export function AppShell({
                       className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--brand-accent-text)]' : 'text-[var(--ink-secondary)]'}`}
                       strokeWidth={1.6}
                     />
-                    <span className="whitespace-nowrap">{item.label}</span>
+                    <span className="truncate">{item.label}</span>
                   </span>
                   {item.badge && (
                     <span className="inline-flex shrink-0 items-center gap-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-xs font-semibold text-[var(--ink-secondary)]">
@@ -342,7 +363,7 @@ export function AppShell({
               </span>
             </div>
             <Link
-              href="/checkout?plan=SOLO"
+              href="/checkout?plan=PRO"
               onClick={() => setMobileOpen(false)}
               className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
             >
