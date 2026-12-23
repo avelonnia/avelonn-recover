@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createSupabaseAdmin } from '@/lib/supabase/admin';
 import {
   getStripeClient,
   getStripePaymentLink,
@@ -14,6 +15,21 @@ const checkoutSchema = z.object({
   plan: z.enum(['solo', 'standard', 'pro', 'SOLO', 'STANDARD', 'PRO']).default('SOLO'),
   interval: z.enum(['month', 'year']).default('month'),
 });
+
+function classifyStripeError(err: unknown): string {
+  const msg = err instanceof Error ? err.message : '';
+  const lower = msg.toLowerCase();
+  if (lower.includes('permission') || lower.includes('rak_') || lower.includes('restricted')) {
+    return 'Clé Stripe restreinte : activez les droits Checkout Sessions (Write), Customers (Write) et Prices (Read).';
+  }
+  if (lower.includes('invalid api key') || lower.includes('expired api key')) {
+    return 'Clé Stripe invalide ou expirée dans la configuration serveur.';
+  }
+  if (lower.includes('no such price') || lower.includes('no such product')) {
+    return 'Identifiant de tarif Stripe introuvable (vérifiez Live vs Test).';
+  }
+  return 'Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.';
+}
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -37,12 +53,35 @@ export async function POST(request: Request) {
   const interval: 'month' | 'year' =
     requestedInterval === 'year' && isAnnualStripeConfigured() ? 'year' : 'month';
 
-  const { data: workspace } = await supabase
+  let { data: workspace } = await supabase
     .from('workspaces')
     .select('id, stripe_customer_id, reply_to_email, plan_tier, trial_used_at')
     .eq('owner_id', user.id)
-    .single();
-  if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+    .maybeSingle();
+
+  if (!workspace) {
+    const admin = createSupabaseAdmin();
+    const fallbackCompany = (user.email?.split('@')[0] || 'Mon Entreprise').slice(0, 80);
+    const { data: createdWs } = await admin
+      .from('workspaces')
+      .insert({
+        owner_id: user.id,
+        company_name: fallbackCompany,
+        reply_to_email: user.email || '',
+        plan_tier: 'TRIAL',
+        is_demo: false,
+      })
+      .select('id, stripe_customer_id, reply_to_email, plan_tier, trial_used_at')
+      .single();
+    workspace = createdWs;
+  }
+
+  if (!workspace) {
+    return NextResponse.json(
+      { error: 'WORKSPACE_NOT_FOUND', message: 'Impossible de préparer votre espace de facturation.' },
+      { status: 404 }
+    );
+  }
 
   const stripe = getStripeClient();
   if (!stripe) {
@@ -124,7 +163,8 @@ export async function POST(request: Request) {
       const fallbackSession = await stripe.checkout.sessions.create(buildSessionParams(true, true));
       return NextResponse.json({ ok: true, url: fallbackSession.url });
     } catch (err) {
-      console.error('[stripe/checkout] failed:', err instanceof Error ? err.message : 'unknown');
+      const msg = err instanceof Error ? err.message : 'unknown';
+      console.error('[stripe/checkout] failed:', msg);
       const paymentLink = getStripePaymentLink(plan);
       if (paymentLink) {
         const linkUrl = new URL(paymentLink);
@@ -133,7 +173,10 @@ export async function POST(request: Request) {
         if (email) linkUrl.searchParams.set('prefilled_email', email);
         return NextResponse.json({ ok: true, url: linkUrl.toString() });
       }
-      return NextResponse.json({ error: 'STRIPE_CHECKOUT_ERROR' }, { status: 502 });
+      return NextResponse.json(
+        { error: 'STRIPE_CHECKOUT_ERROR', message: classifyStripeError(err) },
+        { status: 502 }
+      );
     }
   }
 }

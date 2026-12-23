@@ -107,7 +107,9 @@ export function CheckoutClient({
         setCheckoutError('Le paiement n’est pas encore disponible sur cet environnement.');
         return;
       }
-      setCheckoutError('Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.');
+      setCheckoutError(
+        json.message || 'Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.'
+      );
     } finally {
       setLoading(false);
     }
@@ -198,8 +200,8 @@ export function CheckoutClient({
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-base font-bold text-[var(--ink-primary)]">{p.name}</span>
-                      {tier === 'SOLO' && (
-                        <span className="rounded-[5px] bg-[var(--brand-accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-accent-text)]">
+                      {tier === 'PRO' && (
+                        <span className="rounded-full bg-[var(--brand-accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-accent-text)]">
                           Recommandé
                         </span>
                       )}
