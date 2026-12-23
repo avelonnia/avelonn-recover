@@ -3,6 +3,7 @@ import { AgendaClient } from '@/components/agenda/AgendaClient';
 import { getAppUrl } from '@/lib/app-url';
 import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
+import type { CalendarConnectionPublic } from '@/lib/calendar/google';
 import type { BookingRow, BookingSettingsRow, ScheduledCallRow } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -14,10 +15,11 @@ export default async function AgendaPage() {
   let calls: ScheduledCallRow[] = [];
   let bookings: BookingRow[] = [];
   let settings: BookingSettingsRow | null = null;
+  let calendarConnection: CalendarConnectionPublic | null = null;
 
   if (!isDemo) {
     const supabase = await createClient();
-    const [{ data: c }, { data: b }, { data: s }] = await Promise.all([
+    const [{ data: c }, { data: b }, { data: s }, { data: cal }] = await Promise.all([
       supabase
         .from('scheduled_calls')
         .select('*')
@@ -35,10 +37,17 @@ export default async function AgendaPage() {
         .select('*')
         .eq('workspace_id', workspace.id)
         .maybeSingle(),
+      supabase
+        .from('calendar_connections')
+        .select('id, provider, account_email, status, sync_busy, create_events, last_synced_at')
+        .eq('workspace_id', workspace.id)
+        .eq('provider', 'google')
+        .maybeSingle(),
     ]);
     calls = (c ?? []) as ScheduledCallRow[];
     bookings = (b ?? []) as BookingRow[];
     settings = (s as BookingSettingsRow | null) ?? null;
+    calendarConnection = (cal as CalendarConnectionPublic | null) ?? null;
   }
 
   return (
@@ -52,6 +61,7 @@ export default async function AgendaPage() {
         initialCalls={calls}
         initialBookings={bookings}
         initialSettings={settings}
+        initialCalendarConnection={calendarConnection}
         appUrl={appUrl}
         isDemoMode={isDemo}
       />

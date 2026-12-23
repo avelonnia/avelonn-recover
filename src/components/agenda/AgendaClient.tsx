@@ -1,15 +1,17 @@
 'use client';
 
-import { useState } from 'react';
-import { Calendar, CheckCircle2, Clock, Link2, Phone, Plus, Save } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Calendar, CheckCircle2, Clock, Link2, Phone, Plus, Save, Unplug } from 'lucide-react';
 import { toast } from 'sonner';
 import { CopyButton } from '@/components/ui/CopyButton';
+import type { CalendarConnectionPublic } from '@/lib/calendar/google';
 import type { BookingRow, BookingSettingsRow, ScheduledCallRow } from '@/lib/types';
 
 interface AgendaClientProps {
   initialCalls: ScheduledCallRow[];
   initialBookings: BookingRow[];
   initialSettings: BookingSettingsRow | null;
+  initialCalendarConnection?: CalendarConnectionPublic | null;
   appUrl: string;
   isDemoMode?: boolean;
 }
@@ -18,12 +20,66 @@ export function AgendaClient({
   initialCalls,
   initialBookings,
   initialSettings,
+  initialCalendarConnection = null,
   appUrl,
   isDemoMode = false,
 }: AgendaClientProps) {
   const [tab, setTab] = useState<'upcoming' | 'availability'>('upcoming');
   const [calls, setCalls] = useState<ScheduledCallRow[]>(initialCalls);
   const [bookings] = useState<BookingRow[]>(initialBookings);
+  const [calendarConn, setCalendarConn] = useState<CalendarConnectionPublic | null>(
+    initialCalendarConnection
+  );
+  const [updatingCalendar, setUpdatingCalendar] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('calendar') === 'connected') {
+      toast.success('Google Agenda connecté.');
+    } else if (params.get('calendar_error')) {
+      toast.error('Impossible de connecter Google Agenda pour le moment.');
+    }
+  }, []);
+
+  const handleToggleCalendarOption = async (
+    field: 'sync_busy' | 'create_events',
+    value: boolean
+  ) => {
+    if (!calendarConn || isDemoMode) return;
+    setUpdatingCalendar(true);
+    try {
+      const res = await fetch('/api/calendar-connections', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [field]: value }),
+      });
+      if (!res.ok) {
+        toast.error('Mise à jour impossible.');
+        return;
+      }
+      const data = await res.json();
+      setCalendarConn(data.connection);
+      toast.success('Préférence Google Agenda enregistrée.');
+    } finally {
+      setUpdatingCalendar(false);
+    }
+  };
+
+  const handleDisconnectCalendar = async () => {
+    if (!calendarConn || isDemoMode) return;
+    setUpdatingCalendar(true);
+    try {
+      const res = await fetch('/api/calendar-connections', { method: 'DELETE' });
+      if (!res.ok) {
+        toast.error('Déconnexion impossible.');
+        return;
+      }
+      setCalendarConn(null);
+      toast.success('Google Agenda déconnecté.');
+    } finally {
+      setUpdatingCalendar(false);
+    }
+  };
 
   // New call form
   const [subject, setSubject] = useState('');
@@ -306,10 +362,76 @@ export function AgendaClient({
           </div>
         </div>
       ) : (
-        <form
-          onSubmit={handleSaveBookingSettings}
-          className="max-w-2xl space-y-5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6"
-        >
+        <div className="max-w-2xl space-y-5">
+          <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-[var(--ink-primary)]">
+                  Synchronisation Google Agenda
+                </h2>
+                <p className="text-xs text-[var(--ink-secondary)]">
+                  Bloque automatiquement vos créneaux occupés sur <code>/rdv/…</code> et ajoute les RDV confirmés à votre agenda.
+                </p>
+              </div>
+              {calendarConn?.status === 'connected' ? (
+                <button
+                  type="button"
+                  disabled={updatingCalendar}
+                  onClick={() => void handleDisconnectCalendar()}
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-60"
+                >
+                  <Unplug className="h-3.5 w-3.5" />
+                  Déconnecter
+                </button>
+              ) : isDemoMode ? (
+                <span className="rounded-[6px] border border-[var(--border-hairline)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-muted)]">
+                  Disponible sur compte réel
+                </span>
+              ) : (
+                <a
+                  href="/api/integrations/google/calendar/start?returnTo=/agenda"
+                  className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--brand-accent)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-accent-hover)]"
+                >
+                  <Calendar className="h-3.5 w-3.5" />
+                  Connecter Google Agenda
+                </a>
+              )}
+            </div>
+
+            {calendarConn?.status === 'connected' && (
+              <div className="mt-4 space-y-2.5 border-t border-[var(--border-hairline)] pt-4 text-xs">
+                <div className="flex items-center gap-2 text-[var(--ink-primary)]">
+                  <span className="inline-block h-2 w-2 rounded-full bg-[#1F7A54]" />
+                  Connecté à <strong>{calendarConn.account_email}</strong>
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 text-[var(--ink-secondary)]">
+                  <input
+                    type="checkbox"
+                    disabled={updatingCalendar}
+                    checked={calendarConn.sync_busy}
+                    onChange={(e) => void handleToggleCalendarOption('sync_busy', e.target.checked)}
+                    className="h-4 w-4 accent-[var(--brand-accent)]"
+                  />
+                  Masquer mes créneaux occupés dans Google Agenda
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 text-[var(--ink-secondary)]">
+                  <input
+                    type="checkbox"
+                    disabled={updatingCalendar}
+                    checked={calendarConn.create_events}
+                    onChange={(e) => void handleToggleCalendarOption('create_events', e.target.checked)}
+                    className="h-4 w-4 accent-[var(--brand-accent)]"
+                  />
+                  Créer automatiquement l’événement dans Google Agenda
+                </label>
+              </div>
+            )}
+          </div>
+
+          <form
+            onSubmit={handleSaveBookingSettings}
+            className="space-y-5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6"
+          >
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-bold text-[var(--ink-primary)]">
@@ -431,6 +553,7 @@ export function AgendaClient({
             Enregistrer les disponibilités
           </button>
         </form>
+        </div>
       )}
     </div>
   );

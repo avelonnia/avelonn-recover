@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
 import { checkRateLimit } from '@/lib/security/rate-limit';
+import { createGoogleCalendarEvent, fetchGoogleCalendarBusySlots } from '@/lib/calendar/google';
 
 function getClientIp(request: Request): string {
   const fwd = request.headers.get('x-forwarded-for');
@@ -50,7 +51,7 @@ export async function GET(
   const minNoticeAt = new Date(now.getTime() + (settings.min_notice_hours ?? 24) * 3_600_000);
 
   // Return ONLY aggregated busy time windows (no guest names, emails, or private info)
-  const [{ data: busyBookings }, { data: busyCalls }] = await Promise.all([
+  const [{ data: busyBookings }, { data: busyCalls }, googleBusy] = await Promise.all([
     admin
       .from('bookings')
       .select('starts_at, ends_at')
@@ -65,12 +66,20 @@ export async function GET(
       .eq('status', 'scheduled')
       .gte('ends_at', now.toISOString())
       .lte('starts_at', horizonEnd.toISOString()),
+    fetchGoogleCalendarBusySlots(
+      settings.workspace_id,
+      now.toISOString(),
+      horizonEnd.toISOString()
+    ),
   ]);
 
-  const busyIntervals = [...(busyBookings ?? []), ...(busyCalls ?? [])].map((b) => ({
-    start: new Date(b.starts_at).getTime(),
-    end: new Date(b.ends_at).getTime(),
-  }));
+  const busyIntervals = [
+    ...[...(busyBookings ?? []), ...(busyCalls ?? [])].map((b) => ({
+      start: new Date(b.starts_at).getTime(),
+      end: new Date(b.ends_at).getTime(),
+    })),
+    ...googleBusy,
+  ];
 
   const durationMs = (settings.default_duration_min ?? 30) * 60_000;
   const bufferMs = (settings.buffer_min ?? 10) * 60_000;
@@ -219,6 +228,29 @@ export async function POST(
       { error: 'SLOT_UNAVAILABLE', message: 'Ce créneau vient d’être réservé. Choisissez-en un autre.' },
       { status: 409 }
     );
+  }
+
+  const calendarEventId = await createGoogleCalendarEvent(settings.workspace_id, {
+    summary: `Rendez-vous — ${parsed.data.guest_name}`,
+    description: [
+      parsed.data.reason ? `Motif : ${parsed.data.reason}` : null,
+      `Email : ${parsed.data.guest_email}`,
+      parsed.data.guest_phone ? `Téléphone : ${parsed.data.guest_phone}` : null,
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    startsAt: starts.toISOString(),
+    endsAt: ends.toISOString(),
+    attendeeEmail: parsed.data.guest_email.toLowerCase(),
+    attendeeName: parsed.data.guest_name,
+    timeZone: settings.timezone || 'Europe/Paris',
+  });
+
+  if (calendarEventId) {
+    await admin
+      .from('bookings')
+      .update({ calendar_event_id: calendarEventId })
+      .eq('id', created.id);
   }
 
   await admin.from('notifications').insert({
