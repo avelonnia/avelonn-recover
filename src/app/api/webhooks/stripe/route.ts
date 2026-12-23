@@ -76,6 +76,14 @@ export async function POST(request: Request) {
       : null;
 
     let workspaceId = sub.metadata?.workspace_id || fallbackWorkspaceId;
+    if (!workspaceId && sub.metadata?.user_id) {
+      const { data: wsByOwner } = await admin
+        .from('workspaces')
+        .select('id')
+        .eq('owner_id', sub.metadata.user_id)
+        .maybeSingle();
+      workspaceId = wsByOwner?.id;
+    }
     if (!workspaceId) {
       const { data: ws } = await admin
         .from('workspaces')

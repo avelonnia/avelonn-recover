@@ -82,44 +82,61 @@ export async function POST(request: Request) {
     for (const pref of input.playbooks) {
       const pbId = pbMap.get(pref.playbookType);
       if (pbId) {
-        await supabase
-          .from('playbooks')
-          .update({
-            is_enabled: pref.isEnabled,
-            automation_mode: pref.automationMode,
-            cadence_days: DEFAULT_CADENCE_BY_PLAYBOOK[pref.playbookType],
-          })
-          .eq('id', pbId);
+        try {
+          const { error: pbUpdErr } = await supabase
+            .from('playbooks')
+            .update({
+              is_enabled: pref.isEnabled,
+              automation_mode: pref.automationMode,
+              cadence_days: DEFAULT_CADENCE_BY_PLAYBOOK[pref.playbookType],
+            })
+            .eq('id', pbId);
+          if (pbUpdErr) {
+            await supabase
+              .from('playbooks')
+              .update({
+                is_enabled: pref.isEnabled,
+                automation_mode: pref.automationMode,
+              })
+              .eq('id', pbId);
+          }
+        } catch {
+          // Non-blocking playbook preference save
+        }
       }
     }
   }
 
-  const rulesToInsert = DEFAULT_REMINDER_TEMPLATES.map((tpl) => ({
-    workspace_id: wsId,
-    playbook_id: pbMap.get(tpl.playbookType) ?? null,
-    doc_type: tpl.docType,
-    name: tpl.name,
-    cycle_key: tpl.cycleKey,
-    offset_days: tpl.offsetDays,
-    tone: tpl.tone,
-    format_mode: tpl.formatMode,
-    include_payment_instructions: tpl.includePaymentInstructions,
-    include_late_notice: tpl.includeLateNotice,
-    include_unsubscribe_link: tpl.includeUnsubscribeLink,
-    subject_fr: tpl.subjectFr,
-    body_fr: tpl.bodyFr,
-    subject_en: tpl.subjectEn,
-    body_en: tpl.bodyEn,
-    is_active: true,
-    sort_order: tpl.sortOrder,
-  }));
+  try {
+    const rulesToInsert = DEFAULT_REMINDER_TEMPLATES.map((tpl) => ({
+      workspace_id: wsId,
+      playbook_id: pbMap.get(tpl.playbookType) ?? null,
+      doc_type: tpl.docType,
+      name: tpl.name,
+      cycle_key: tpl.cycleKey,
+      offset_days: tpl.offsetDays,
+      tone: tpl.tone,
+      format_mode: tpl.formatMode,
+      include_payment_instructions: tpl.includePaymentInstructions,
+      include_late_notice: tpl.includeLateNotice,
+      include_unsubscribe_link: tpl.includeUnsubscribeLink,
+      subject_fr: tpl.subjectFr,
+      body_fr: tpl.bodyFr,
+      subject_en: tpl.subjectEn,
+      body_en: tpl.bodyEn,
+      is_active: true,
+      sort_order: tpl.sortOrder,
+    }));
 
-  const { error: rulesErr } = await supabase
-    .from('reminder_rules')
-    .upsert(rulesToInsert, { onConflict: 'workspace_id,cycle_key', ignoreDuplicates: true });
+    const { error: rulesErr } = await supabase
+      .from('reminder_rules')
+      .upsert(rulesToInsert, { onConflict: 'workspace_id,cycle_key', ignoreDuplicates: true });
 
-  if (rulesErr) {
-    console.error('[onboarding] seed rules failed', rulesErr.message);
+    if (rulesErr) {
+      console.warn('[onboarding] seed rules skipped:', rulesErr.message);
+    }
+  } catch {
+    // Non-blocking reminder rules seed
   }
 
   if (user.email) {

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { ensureWorkspaceBootstrapped } from '@/lib/supabase/bootstrap';
 import {
   getStripeClient,
   getStripePaymentLink,
@@ -53,61 +53,57 @@ export async function POST(request: Request) {
   const interval: 'month' | 'year' =
     requestedInterval === 'year' && isAnnualStripeConfigured() ? 'year' : 'month';
 
-  let { data: workspace } = await supabase
+  const { data: existingWs } = await supabase
     .from('workspaces')
-    .select('id, stripe_customer_id, reply_to_email, plan_tier, trial_used_at')
+    .select('id, stripe_customer_id, reply_to_email, plan_tier')
     .eq('owner_id', user.id)
     .maybeSingle();
 
+  let workspace = existingWs;
   if (!workspace) {
-    const { data: createdWs } = await supabase
-      .from('workspaces')
-      .insert({
-        owner_id: user.id,
-        company_name: (user.email?.split('@')[0] || 'Mon Entreprise').slice(0, 80),
-        reply_to_email: user.email || '',
-        plan_tier: 'TRIAL',
-        is_demo: false,
-      })
-      .select('id, stripe_customer_id, reply_to_email, plan_tier, trial_used_at')
-      .maybeSingle();
-    workspace = createdWs;
-  }
-
-  if (!workspace) {
-    try {
-      const admin = createSupabaseAdmin();
-      const { data: createdAdminWs } = await admin
+    const wsId = await ensureWorkspaceBootstrapped({
+      userId: user.id,
+      userEmail: user.email,
+      companyName: (user.email?.split('@')[0] || 'Mon Entreprise').slice(0, 80),
+      replyToEmail: user.email || 'contact@entreprise.fr',
+      client: supabase,
+      markOnboardingCompleted: false,
+    });
+    if (wsId) {
+      const { data: fetched } = await supabase
         .from('workspaces')
-        .insert({
-          owner_id: user.id,
-          company_name: (user.email?.split('@')[0] || 'Mon Entreprise').slice(0, 80),
-          reply_to_email: user.email || '',
-          plan_tier: 'TRIAL',
-          is_demo: false,
-        })
-        .select('id, stripe_customer_id, reply_to_email, plan_tier, trial_used_at')
+        .select('id, stripe_customer_id, reply_to_email, plan_tier')
+        .eq('id', wsId)
         .maybeSingle();
-      workspace = createdAdminWs;
-    } catch {
-      workspace = null;
+      workspace = fetched;
     }
   }
 
-  if (!workspace) {
-    return NextResponse.json(
-      { error: 'WORKSPACE_NOT_FOUND', message: 'Impossible de préparer votre espace de facturation.' },
-      { status: 404 }
-    );
+  let eligibleForTrial = !workspace || workspace.plan_tier === 'TRIAL';
+  if (workspace?.id) {
+    try {
+      const { data: trialRow } = await supabase
+        .from('workspaces')
+        .select('trial_used_at')
+        .eq('id', workspace.id)
+        .maybeSingle();
+      if (trialRow?.trial_used_at) {
+        eligibleForTrial = false;
+      }
+    } catch {
+      // Column trial_used_at may not exist yet in older schema
+    }
   }
+
+  const workspaceIdForStripe = workspace?.id ?? user.id;
 
   const stripe = getStripeClient();
   if (!stripe) {
     const paymentLink = getStripePaymentLink(plan);
     if (paymentLink) {
       const linkUrl = new URL(paymentLink);
-      linkUrl.searchParams.set('client_reference_id', workspace.id);
-      const email = user.email || workspace.reply_to_email;
+      linkUrl.searchParams.set('client_reference_id', workspaceIdForStripe);
+      const email = user.email || workspace?.reply_to_email;
       if (email) linkUrl.searchParams.set('prefilled_email', email);
       return NextResponse.json({ ok: true, url: linkUrl.toString() });
     }
@@ -120,7 +116,6 @@ export async function POST(request: Request) {
     interval === 'year' ? planDef.annualTotalHtEur * 100 : planDef.monthlyHtEur * 100;
 
   const appUrl = getAppUrl();
-  const eligibleForTrial = !workspace.trial_used_at && workspace.plan_tier === 'TRIAL';
 
   const buildSessionParams = (usePriceData: boolean, ignoreCustomerId: boolean) => ({
     mode: 'subscription' as const,
@@ -129,14 +124,14 @@ export async function POST(request: Request) {
     billing_address_collection: 'auto' as const,
     allow_promotion_codes: false,
     payment_method_collection: 'always' as const,
-    client_reference_id: workspace.id,
-    customer: !ignoreCustomerId && workspace.stripe_customer_id ? workspace.stripe_customer_id : undefined,
+    client_reference_id: workspaceIdForStripe,
+    customer: !ignoreCustomerId && workspace?.stripe_customer_id ? workspace.stripe_customer_id : undefined,
     customer_email:
-      !ignoreCustomerId && workspace.stripe_customer_id
+      !ignoreCustomerId && workspace?.stripe_customer_id
         ? undefined
-        : user.email || workspace.reply_to_email || undefined,
+        : user.email || workspace?.reply_to_email || undefined,
     metadata: {
-      workspace_id: workspace.id,
+      workspace_id: workspace?.id ?? '',
       user_id: user.id,
       plan_tier: plan,
       plan_label: plan === 'PRO' ? 'pro' : 'standard',
@@ -144,7 +139,7 @@ export async function POST(request: Request) {
     subscription_data: {
       ...(eligibleForTrial ? { trial_period_days: TRIAL_DURATION_DAYS } : {}),
       metadata: {
-        workspace_id: workspace.id,
+        workspace_id: workspace?.id ?? '',
         user_id: user.id,
         plan_tier: plan,
         plan_label: plan === 'PRO' ? 'pro' : 'standard',
@@ -186,8 +181,8 @@ export async function POST(request: Request) {
       const paymentLink = getStripePaymentLink(plan);
       if (paymentLink) {
         const linkUrl = new URL(paymentLink);
-        linkUrl.searchParams.set('client_reference_id', workspace.id);
-        const email = user.email || workspace.reply_to_email;
+        linkUrl.searchParams.set('client_reference_id', workspaceIdForStripe);
+        const email = user.email || workspace?.reply_to_email;
         if (email) linkUrl.searchParams.set('prefilled_email', email);
         return NextResponse.json({ ok: true, url: linkUrl.toString() });
       }

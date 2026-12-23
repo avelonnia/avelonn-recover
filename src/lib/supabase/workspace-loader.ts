@@ -78,17 +78,21 @@ export async function requireWorkspaceContext(): Promise<{
   if (!workspace) {
     if (isOwner) {
       try {
-        const { data: wsId } = await supabase.rpc('bootstrap_workspace', {
-          p_company_name: 'Avelonn',
-          p_country_code: 'FR',
-          p_default_locale: 'fr',
-          p_currency: 'EUR',
-          p_reply_to_email: user.email ?? 'avelonnia.bf@gmail.com',
-          p_timezone: 'Europe/Paris',
+        const { ensureWorkspaceBootstrapped } = await import('./bootstrap');
+        const wsId = await ensureWorkspaceBootstrapped({
+          userId: user.id,
+          userEmail: user.email,
+          companyName: 'Avelonn',
+          countryCode: 'FR',
+          defaultLocale: 'fr',
+          currency: 'EUR',
+          replyToEmail: user.email ?? 'avelonnia.bf@gmail.com',
+          timezone: 'Europe/Paris',
+          client: supabase,
         });
         if (wsId) {
-          if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-            const { createSupabaseAdmin } = await import('./admin');
+          const { isSupabaseAdminConfigured, createSupabaseAdmin } = await import('./admin');
+          if (isSupabaseAdminConfigured()) {
             const admin = createSupabaseAdmin();
             await admin
               .from('workspaces')

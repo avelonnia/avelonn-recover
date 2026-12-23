@@ -17,6 +17,7 @@ export interface BootstrapWorkspaceInput {
   replyToEmail: string;
   timezone?: string;
   client?: SupabaseClient;
+  markOnboardingCompleted?: boolean;
 }
 
 const DEFAULT_PLAYBOOKS: Array<{
@@ -99,6 +100,8 @@ export async function ensureWorkspaceBootstrapped(
     .maybeSingle();
 
   let workspaceId = existing?.id ?? null;
+  const company = input.companyName.trim() || 'Mon Entreprise';
+  const replyEmail = input.replyToEmail.trim() || input.userEmail || 'contact@entreprise.fr';
 
   if (!workspaceId) {
     const now = new Date();
@@ -107,79 +110,140 @@ export async function ensureWorkspaceBootstrapped(
 
     let trialAlreadyUsed = false;
     if (normalizedEmail) {
-      const { data: claim } = await db
-        .from('trial_claims')
-        .select('email_normalized')
-        .eq('email_normalized', normalizedEmail)
-        .maybeSingle();
-      trialAlreadyUsed = Boolean(claim);
+      try {
+        const { data: claim } = await db
+          .from('trial_claims')
+          .select('email_normalized')
+          .eq('email_normalized', normalizedEmail)
+          .maybeSingle();
+        trialAlreadyUsed = Boolean(claim);
+      } catch {
+        trialAlreadyUsed = false;
+      }
     }
+
+    const fullPayload = {
+      owner_id: input.userId,
+      company_name: company,
+      sender_name: company,
+      country_code: input.countryCode ?? 'FR',
+      default_locale: input.defaultLocale ?? 'fr',
+      reporting_currency: input.currency ?? 'EUR',
+      reply_to_email: replyEmail,
+      reminder_timezone: input.timezone ?? 'Europe/Paris',
+      plan_tier: 'TRIAL',
+      is_demo: false,
+      onboarding_completed: input.markOnboardingCompleted ?? true,
+      trial_started_at: trialAlreadyUsed ? null : now.toISOString(),
+      trial_ends_at: trialAlreadyUsed ? now.toISOString() : trialEnds.toISOString(),
+      trial_used_at: trialAlreadyUsed ? now.toISOString() : null,
+    };
 
     const { data: created, error: createErr } = await db
       .from('workspaces')
-      .insert({
-        owner_id: input.userId,
-        company_name: input.companyName.trim() || 'Mon Entreprise',
-        sender_name: input.companyName.trim() || 'Mon Entreprise',
-        country_code: input.countryCode ?? 'FR',
-        default_locale: input.defaultLocale ?? 'fr',
-        reporting_currency: input.currency ?? 'EUR',
-        reply_to_email: input.replyToEmail.trim() || input.userEmail || '',
-        reminder_timezone: input.timezone ?? 'Europe/Paris',
-        plan_tier: 'TRIAL',
-        is_demo: false,
-        onboarding_completed: true,
-        trial_started_at: trialAlreadyUsed ? null : now.toISOString(),
-        trial_ends_at: trialAlreadyUsed ? now.toISOString() : trialEnds.toISOString(),
-        trial_used_at: trialAlreadyUsed ? now.toISOString() : null,
-      })
+      .insert(fullPayload)
       .select('id')
-      .single();
+      .maybeSingle();
 
-    if (createErr || !created) {
-      console.error('[bootstrap] workspace insert failed:', createErr?.message);
-      return null;
+    if (created?.id) {
+      workspaceId = created.id;
+    } else {
+      console.warn('[bootstrap] full workspace insert failed, retrying core columns:', createErr?.message);
+      const { data: coreCreated, error: coreErr } = await db
+        .from('workspaces')
+        .insert({
+          owner_id: input.userId,
+          company_name: company,
+          sender_name: company,
+          country_code: input.countryCode ?? 'FR',
+          default_locale: input.defaultLocale ?? 'fr',
+          reporting_currency: input.currency ?? 'EUR',
+          reply_to_email: replyEmail,
+          reminder_timezone: input.timezone ?? 'Europe/Paris',
+          plan_tier: 'TRIAL',
+        })
+        .select('id')
+        .maybeSingle();
+
+      if (coreCreated?.id) {
+        workspaceId = coreCreated.id;
+      } else {
+        console.error('[bootstrap] core workspace insert failed:', coreErr?.message);
+        return null;
+      }
     }
 
-    workspaceId = created.id;
-
-    if (normalizedEmail && !trialAlreadyUsed) {
-      await db
-        .from('trial_claims')
-        .upsert(
-          {
-            email_normalized: normalizedEmail,
-            first_workspace_id: workspaceId,
-            trial_started_at: now.toISOString(),
-            trial_used_at: now.toISOString(),
-          },
-          { onConflict: 'email_normalized', ignoreDuplicates: true }
-        );
+    if (normalizedEmail && !trialAlreadyUsed && workspaceId) {
+      try {
+        await db
+          .from('trial_claims')
+          .upsert(
+            {
+              email_normalized: normalizedEmail,
+              first_workspace_id: workspaceId,
+              trial_started_at: now.toISOString(),
+              trial_used_at: now.toISOString(),
+            },
+            { onConflict: 'email_normalized', ignoreDuplicates: true }
+          );
+      } catch {
+        // Non-blocking if trial_claims table is absent
+      }
     }
   } else {
-    await db
-      .from('workspaces')
-      .update({
-        company_name: input.companyName.trim() || undefined,
-        country_code: input.countryCode ?? undefined,
-        default_locale: input.defaultLocale ?? undefined,
-        reporting_currency: input.currency ?? undefined,
-        reply_to_email: input.replyToEmail.trim() || undefined,
-        reminder_timezone: input.timezone ?? undefined,
-        onboarding_completed: true,
-      })
-      .eq('id', workspaceId);
+    try {
+      const { error: updErr } = await db
+        .from('workspaces')
+        .update({
+          company_name: company,
+          country_code: input.countryCode ?? undefined,
+          default_locale: input.defaultLocale ?? undefined,
+          reporting_currency: input.currency ?? undefined,
+          reply_to_email: replyEmail,
+          reminder_timezone: input.timezone ?? undefined,
+          onboarding_completed: input.markOnboardingCompleted ?? true,
+        })
+        .eq('id', workspaceId);
+
+      if (updErr) {
+        await db
+          .from('workspaces')
+          .update({
+            company_name: company,
+            reply_to_email: replyEmail,
+          })
+          .eq('id', workspaceId);
+      }
+    } catch {
+      // Non-blocking update
+    }
   }
 
-  const pbRows = DEFAULT_PLAYBOOKS.map((pb) => ({
-    workspace_id: workspaceId,
-    ...pb,
-    cadence_days: DEFAULT_CADENCE_BY_PLAYBOOK[pb.playbook_type],
-  }));
+  if (workspaceId) {
+    try {
+      const pbWithCadence = DEFAULT_PLAYBOOKS.map((pb) => ({
+        workspace_id: workspaceId,
+        ...pb,
+        cadence_days: DEFAULT_CADENCE_BY_PLAYBOOK[pb.playbook_type],
+      }));
 
-  await db
-    .from('playbooks')
-    .upsert(pbRows, { onConflict: 'workspace_id,playbook_type', ignoreDuplicates: true });
+      const { error: pbErr } = await db
+        .from('playbooks')
+        .upsert(pbWithCadence, { onConflict: 'workspace_id,playbook_type', ignoreDuplicates: true });
+
+      if (pbErr) {
+        const pbMinimal = DEFAULT_PLAYBOOKS.map((pb) => ({
+          workspace_id: workspaceId,
+          ...pb,
+        }));
+        await db
+          .from('playbooks')
+          .upsert(pbMinimal, { onConflict: 'workspace_id,playbook_type', ignoreDuplicates: true });
+      }
+    } catch {
+      // Non-blocking if playbooks upsert encounters legacy constraints
+    }
+  }
 
   return workspaceId;
 }
