@@ -156,6 +156,18 @@ export async function requireWorkspaceContext(): Promise<{
     }
   }
 
+  if (resolvedWorkspace.onboarding_completed === false) {
+    resolvedWorkspace = { ...resolvedWorkspace, onboarding_completed: true };
+    try {
+      await supabase
+        .from('workspaces')
+        .update({ onboarding_completed: true })
+        .eq('id', resolvedWorkspace.id);
+    } catch {
+      // Non-blocking if column is absent in legacy schema
+    }
+  }
+
   return {
     userId: user.id,
     userEmail: user.email ?? user.phone ?? resolvedWorkspace.reply_to_email,

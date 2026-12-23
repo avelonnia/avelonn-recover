@@ -9,6 +9,7 @@ import type Stripe from 'stripe';
 import { createSupabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase/admin';
 import { getStripeClient } from '@/lib/stripe';
 import { normalizePlanTier } from '@/lib/plans';
+import { isOwnerAdminEmail } from '@/lib/auth/owner';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,7 @@ export default async function BillingSuccessPage({
 }) {
   const params = await searchParams;
   const sessionId = params.session_id?.trim() || '';
+  let shouldRunOnboarding = false;
 
   if (isSupabaseConfigured()) {
     try {
@@ -27,16 +29,48 @@ export default async function BillingSuccessPage({
         data: { user },
       } = await supabase.auth.getUser();
       if (user) {
+        const isOwner = isOwnerAdminEmail(user.email);
+        const { data: existingWs } = await supabase
+          .from('workspaces')
+          .select('id, onboarding_completed, company_name')
+          .eq('owner_id', user.id)
+          .maybeSingle();
+
+        let hasExistingData = false;
+        if (existingWs?.id) {
+          const [{ count: recCount }, { count: contactCount }, { count: docCount }] =
+            await Promise.all([
+              supabase
+                .from('receivables')
+                .select('id', { count: 'exact', head: true })
+                .eq('workspace_id', existingWs.id),
+              supabase
+                .from('contacts')
+                .select('id', { count: 'exact', head: true })
+                .eq('workspace_id', existingWs.id),
+              supabase
+                .from('quick_documents')
+                .select('id', { count: 'exact', head: true })
+                .eq('workspace_id', existingWs.id),
+            ]);
+          hasExistingData = (recCount ?? 0) > 0 || (contactCount ?? 0) > 0 || (docCount ?? 0) > 0;
+        }
+
+        const alreadyAccessedApp =
+          Boolean(existingWs?.onboarding_completed) || isOwner || hasExistingData;
+        shouldRunOnboarding = !alreadyAccessedApp;
+
         const wsId = await ensureWorkspaceBootstrapped({
           userId: user.id,
           userEmail: user.email,
           companyName:
+            existingWs?.company_name ||
             (user.user_metadata?.company_name as string | undefined) ||
             (user.user_metadata?.full_name as string | undefined) ||
             user.email?.split('@')[0] ||
             'Mon Entreprise',
           replyToEmail: user.email ?? 'contact@entreprise.fr',
-          markOnboardingCompleted: true,
+          markOnboardingCompleted: alreadyAccessedApp,
           client: supabase,
         });
 
@@ -94,7 +128,7 @@ export default async function BillingSuccessPage({
                   stripe_customer_id: customerId,
                   stripe_subscription_id: subId,
                   stripe_subscription_status: subObj?.status ?? 'active',
-                  onboarding_completed: true,
+                  onboarding_completed: alreadyAccessedApp,
                 })
                 .eq('id', wsId);
             }
@@ -131,14 +165,33 @@ export default async function BillingSuccessPage({
         </p>
 
         <div className="mt-6 space-y-2.5">
-          <Link
-            href="/dashboard"
-            className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-accent-hover)]"
-          >
-            <Sparkles className="h-4 w-4" strokeWidth={1.5} />
-            Accéder à mon espace
-            <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-          </Link>
+          {shouldRunOnboarding ? (
+            <>
+              <Link
+                href="/onboarding"
+                className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-accent-hover)]"
+              >
+                <Sparkles className="h-4 w-4" strokeWidth={1.5} />
+                Configurer mon entreprise (30&nbsp;s)
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+              </Link>
+              <Link
+                href="/dashboard"
+                className="flex w-full items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-2.5 text-xs font-semibold text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
+              >
+                Passer et accéder directement à mon espace vierge
+              </Link>
+            </>
+          ) : (
+            <Link
+              href="/dashboard"
+              className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-accent-hover)]"
+            >
+              <Sparkles className="h-4 w-4" strokeWidth={1.5} />
+              Accéder à mon espace
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+            </Link>
+          )}
         </div>
       </div>
     </div>

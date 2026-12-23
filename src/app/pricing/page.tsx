@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic';
 export default async function PricingPage() {
   const annualEnabled = isAnnualStripeConfigured();
   let hasUsedTrial = false;
+  let isLoggedIn = false;
 
   if (isSupabaseConfigured()) {
     try {
@@ -15,6 +16,7 @@ export default async function PricingPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (user) {
+        isLoggedIn = true;
         const { data: ws } = await supabase
           .from('workspaces')
           .select('trial_used_at')
@@ -27,5 +29,11 @@ export default async function PricingPage() {
     }
   }
 
-  return <PricingClient annualEnabled={annualEnabled} hasUsedTrial={hasUsedTrial} />;
+  return (
+    <PricingClient
+      annualEnabled={annualEnabled}
+      hasUsedTrial={hasUsedTrial}
+      isLoggedIn={isLoggedIn}
+    />
+  );
 }

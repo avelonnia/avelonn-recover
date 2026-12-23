@@ -150,6 +150,34 @@ export function CheckoutClient({
           </div>
         </header>
 
+        {/* Funnel progress stepper */}
+        <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-6 py-3 sm:px-10">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold sm:gap-3">
+            {[
+              { n: 1, label: '1. Formule', done: isLoggedIn && !isDemo, active: !isLoggedIn || isDemo },
+              { n: 2, label: '2. Compte', done: isLoggedIn && !isDemo, active: false },
+              { n: 3, label: '3. Paiement', done: false, active: isLoggedIn && !isDemo },
+              { n: 4, label: '4. Votre espace', done: false, active: false },
+            ].map((item, idx) => (
+              <div key={item.n} className="flex items-center gap-2 sm:gap-3">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ${
+                    item.active
+                      ? 'bg-[var(--brand-accent)] text-white'
+                      : item.done
+                      ? 'bg-[#ECF6F1] text-[#1F5E42]'
+                      : 'text-[var(--ink-muted)]'
+                  }`}
+                >
+                  {item.done && <CheckCircle2 className="h-3 w-3" strokeWidth={2} />}
+                  {item.label}
+                </span>
+                {idx < 3 && <span className="text-[var(--border-hairline)]">→</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-12">
           {/* Left: Plan Choice */}
           <div className="space-y-6 lg:col-span-7">

@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PLAYBOOK_LABELS } from '@/lib/i18n';
-import { VisionImportFlow } from '@/components/import/VisionImportFlow';
 import { BrandMark } from '@/components/ui/BrandLogo';
 import type { PlaybookType } from '@/lib/recover/default-templates';
 import type { AutomationMode, CountryCode, Locale } from '@/lib/types';
@@ -29,7 +28,7 @@ const INITIAL_PLAYBOOKS: Array<{
 
 export function OnboardingWizard({ defaultEmail, defaultCompany = '' }: OnboardingWizardProps) {
   const router = useRouter();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [companyName, setCompanyName] = useState(defaultCompany);
   const [countryCode, setCountryCode] = useState<CountryCode>('FR');
   const [defaultLocale, setDefaultLocale] = useState<Locale>('fr');
@@ -62,8 +61,9 @@ export function OnboardingWizard({ defaultEmail, defaultCompany = '' }: Onboardi
         setError(json.message || 'Impossible de finaliser la configuration. Réessayez.');
         return;
       }
-      toast.success('Espace Avelonn Recover prêt !');
-      setStep(3);
+      toast.success('Votre espace Avelonn Recover est prêt !');
+      router.push('/dashboard');
+      router.refresh();
     } catch {
       setError('Erreur réseau. Réessayez dans un instant.');
     } finally {
@@ -182,7 +182,17 @@ export function OnboardingWizard({ defaultEmail, defaultCompany = '' }: Onboardi
                 </select>
               </div>
             </div>
-            <div className="flex justify-end pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  router.push('/dashboard');
+                  router.refresh();
+                }}
+                className="text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:underline"
+              >
+                Configurer plus tard
+              </button>
               <button
                 type="button"
                 disabled={companyName.trim().length < 2 || !replyToEmail.includes('@')}
@@ -267,41 +277,9 @@ export function OnboardingWizard({ defaultEmail, defaultCompany = '' }: Onboardi
                 className="inline-flex items-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
               >
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />}
-                Créer mon espace
+                Ouvrir mon espace
               </button>
             </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="mt-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h1 className="text-2xl font-bold text-[var(--ink-primary)]">Votre espace est prêt</h1>
-                <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-                  Importez une première facture PDF maintenant ou accédez directement à votre tableau de bord vierge.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  router.push('/dashboard');
-                  router.refresh();
-                }}
-                className="inline-flex items-center gap-2 rounded-[7px] bg-gradient-to-b from-[#7870FF] to-[#635BFF] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(99,91,255,0.28)] transition-all hover:brightness-110"
-              >
-                Accéder à mon tableau de bord <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            <VisionImportFlow
-              defaultCurrency={currency}
-              defaultLocale={defaultLocale}
-              onSaved={() => {
-                router.push('/dashboard');
-                router.refresh();
-              }}
-            />
           </div>
         )}
       </div>

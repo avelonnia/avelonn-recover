@@ -9,9 +9,10 @@ import { BrandMark } from '@/components/ui/BrandLogo';
 interface PricingClientProps {
   annualEnabled: boolean;
   hasUsedTrial?: boolean;
+  isLoggedIn?: boolean;
 }
 
-export function PricingClient({ annualEnabled }: PricingClientProps) {
+export function PricingClient({ annualEnabled, isLoggedIn = false }: PricingClientProps) {
   const [interval, setInterval] = useState<'month' | 'year'>('month');
   const activeInterval = annualEnabled ? interval : 'month';
 
@@ -152,12 +153,21 @@ export function PricingClient({ annualEnabled }: PricingClientProps) {
             <BrandMark size={28} />
             Avelonn Recover
           </div>
-          <Link
-            href="/login"
-            className="text-xs font-semibold text-[#635BFF] hover:underline"
-          >
-            Se connecter
-          </Link>
+          {isLoggedIn ? (
+            <Link
+              href="/dashboard"
+              className="text-xs font-semibold text-[#635BFF] hover:underline"
+            >
+              Mon espace →
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="text-xs font-semibold text-[#635BFF] hover:underline"
+            >
+              Se connecter
+            </Link>
+          )}
         </div>
 
         <div className="mt-8 text-center">

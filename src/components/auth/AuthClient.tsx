@@ -114,6 +114,25 @@ export function AuthClient({
   const [demoModalOpen, setDemoModalOpen] = useState(false);
 
   const supabaseReady = isSupabaseClientConfigured(supabaseUrl, supabaseAnonKey);
+  const isCheckoutFlow = intent === 'checkout' && Boolean(plan);
+  const selectedPlanDef =
+    plan === 'PRO' ? PLAN_LIMITS.PRO : plan === 'SOLO' ? PLAN_LIMITS.SOLO : null;
+
+  const buildAuthSwitchHref = (targetPath: '/login' | '/signup') => {
+    const qs = new URLSearchParams();
+    if (isCheckoutFlow && plan) {
+      qs.set('intent', 'checkout');
+      qs.set('plan', plan.toLowerCase());
+      qs.set('interval', interval);
+    }
+    if (nextPath) qs.set('next', nextPath);
+    const trimmedEmail = email.trim();
+    if (trimmedEmail && trimmedEmail.includes('@')) {
+      qs.set('email', trimmedEmail);
+    }
+    const query = qs.toString();
+    return query ? `${targetPath}?${query}` : targetPath;
+  };
 
   useEffect(() => {
     void fetch('/api/demo/exit', { method: 'POST' }).catch(() => undefined);
@@ -389,7 +408,11 @@ export function AuthClient({
 
       if (otpPurpose === 'new_device') {
         await fetch('/api/security/trusted-device', { method: 'POST' });
-        router.push('/dashboard');
+        if (isCheckoutFlow && plan) {
+          await finishAuthenticatedSession();
+          return;
+        }
+        router.push(nextPath || '/dashboard');
         router.refresh();
         return;
       }
@@ -443,7 +466,12 @@ export function AuthClient({
         setError('Code d’authentification à 6 chiffres incorrect.');
         return;
       }
-      router.push('/dashboard');
+      if (isCheckoutFlow && plan) {
+        router.push(`/checkout?plan=${plan}&interval=${interval}&auto=1`);
+        router.refresh();
+        return;
+      }
+      router.push(nextPath || '/dashboard');
       router.refresh();
     } finally {
       setLoading(false);
@@ -573,11 +601,40 @@ export function AuthClient({
 
         {step === 'form' && (
           <>
+            {isCheckoutFlow && selectedPlanDef && (
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#ECF6F1] px-2 py-0.5 text-[#1F5E42]">
+                  <CheckCircle2 className="h-3 w-3" strokeWidth={2} />
+                  1. Formule
+                </span>
+                <span className="text-[var(--ink-muted)]">→</span>
+                <span className="rounded-full bg-[var(--brand-accent)] px-2 py-0.5 text-white">
+                  2. Compte
+                </span>
+                <span className="text-[var(--ink-muted)]">→</span>
+                <span className="text-[var(--ink-muted)]">3. Paiement</span>
+                <span className="text-[var(--ink-muted)]">→</span>
+                <span className="text-[var(--ink-muted)]">4. Espace</span>
+              </div>
+            )}
+
             <h1 className="mt-5 text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
-              {isSignup ? 'Je me lance' : 'Connexion'}
+              {isCheckoutFlow && selectedPlanDef
+                ? isSignup
+                  ? 'Créez votre compte'
+                  : 'Connectez-vous pour continuer'
+                : isSignup
+                ? 'Je me lance'
+                : 'Connexion'}
             </h1>
             <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-              {isSignup
+              {isCheckoutFlow && selectedPlanDef
+                ? `Offre ${selectedPlanDef.name} sélectionnée (${
+                    interval === 'year'
+                      ? selectedPlanDef.annualMonthlyHtEur
+                      : selectedPlanDef.monthlyHtEur
+                  }\u00A0€\u00A0HT/mois) — étape suivante\u00A0: paiement sécurisé Stripe.`
+                : isSignup
                 ? `Formule Standard (${PLAN_LIMITS.SOLO.monthlyHtEur}\u00A0€\u00A0HT/mois) ou Pro (${PLAN_LIMITS.PRO.monthlyHtEur}\u00A0€\u00A0HT/mois).`
                 : 'Accédez à votre cockpit par email ou téléphone.'}
             </p>
@@ -754,6 +811,8 @@ export function AuthClient({
                   ? 'Recevoir le code SMS'
                   : authMethod === 'otp'
                   ? 'Recevoir un code à 6 chiffres'
+                  : isCheckoutFlow && selectedPlanDef
+                  ? 'Continuer vers le paiement Stripe'
                   : isSignup
                   ? 'Je me lance'
                   : 'Se connecter'}
@@ -779,10 +838,20 @@ export function AuthClient({
               <span>
                 {isSignup ? 'Déjà inscrit\u00A0?' : 'Nouveau\u00A0?'}{' '}
                 <Link
-                  href={isSignup ? '/login' : '/pricing'}
+                  href={
+                    isSignup
+                      ? buildAuthSwitchHref('/login')
+                      : isCheckoutFlow
+                      ? buildAuthSwitchHref('/signup')
+                      : '/pricing'
+                  }
                   className="font-semibold text-[var(--brand-accent-text)] hover:underline"
                 >
-                  {isSignup ? 'Se connecter' : 'Je me lance'}
+                  {isSignup
+                    ? 'Se connecter'
+                    : isCheckoutFlow
+                    ? 'Créer mon compte'
+                    : 'Je me lance'}
                 </Link>
               </span>
               <Link href="/pricing" className="font-semibold text-[var(--ink-primary)] hover:underline">

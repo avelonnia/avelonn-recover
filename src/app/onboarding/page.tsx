@@ -25,11 +25,8 @@ export default async function OnboardingPage() {
     .maybeSingle();
 
   const isOwner = user.email?.toLowerCase() === 'avelonnia.bf@gmail.com';
-  const hasPaidPlan =
-    existingWs?.stripe_subscription_status === 'active' ||
-    (existingWs?.plan_tier && existingWs.plan_tier !== 'TRIAL');
 
-  if (existingWs?.onboarding_completed || isOwner || hasPaidPlan) {
+  if (existingWs?.onboarding_completed || isOwner) {
     redirect('/dashboard');
   }
 
@@ -44,10 +41,17 @@ export default async function OnboardingPage() {
     }
   }
 
+  const emailPrefix = user.email?.split('@')[0] ?? '';
+  const rawCompany = existingWs?.company_name?.trim() ?? '';
+  const defaultCompany =
+    rawCompany === 'Mon Entreprise' || (emailPrefix && rawCompany === emailPrefix)
+      ? ''
+      : rawCompany;
+
   return (
     <OnboardingWizard
       defaultEmail={existingWs?.reply_to_email || user.email || ''}
-      defaultCompany={existingWs?.company_name ?? ''}
+      defaultCompany={defaultCompany}
     />
   );
 }
