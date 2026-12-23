@@ -19,6 +19,8 @@ interface AuthClientProps {
   intent?: 'trial' | 'checkout';
   plan?: 'SOLO' | 'PRO';
   interval?: 'month' | 'year';
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
 }
 
 function normalizePhoneNumber(raw: string): string | null {
@@ -88,6 +90,8 @@ export function AuthClient({
   intent = 'trial',
   plan,
   interval = 'month',
+  supabaseUrl,
+  supabaseAnonKey,
 }: AuthClientProps) {
   const router = useRouter();
   const isSignup = mode === 'signup';
@@ -107,7 +111,7 @@ export function AuthClient({
   const [oauthLoading, setOauthLoading] = useState<'google' | 'azure' | null>(null);
   const [demoModalOpen, setDemoModalOpen] = useState(false);
 
-  const supabaseReady = isSupabaseClientConfigured();
+  const supabaseReady = isSupabaseClientConfigured(supabaseUrl, supabaseAnonKey);
 
   useEffect(() => {
     void fetch('/api/demo/exit', { method: 'POST' }).catch(() => undefined);
@@ -116,7 +120,7 @@ export function AuthClient({
 
   const finishAuthenticatedSession = async () => {
     if (!supabaseReady) return;
-    const supabase = createClient();
+    const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
     // Check if TOTP 2FA challenge is required (AAL2)
     try {
@@ -206,7 +210,7 @@ export function AuthClient({
 
     setOauthLoading(provider);
     try {
-      const supabase = createClient();
+      const supabase = createClient(supabaseUrl, supabaseAnonKey);
       const nextTarget =
         intent === 'checkout' && plan
           ? `/checkout?plan=${plan}&interval=${interval}&auto=1`
@@ -250,7 +254,7 @@ export function AuthClient({
       }
       setLoading(true);
       try {
-        const supabase = createClient();
+        const supabase = createClient(supabaseUrl, supabaseAnonKey);
         const { error: smsErr } = await supabase.auth.signInWithOtp({ phone: normalized });
         if (smsErr) {
           setError('Impossible d’envoyer le SMS pour le moment. Utilisez l’email ou réessayez.');
@@ -291,7 +295,7 @@ export function AuthClient({
 
     setLoading(true);
     try {
-      const supabase = createClient();
+      const supabase = createClient(supabaseUrl, supabaseAnonKey);
       const nextTarget = isSignup ? '/onboarding' : '/dashboard';
       const redirectUrl = `${getClientRedirectOrigin()}/auth/callback?next=${encodeURIComponent(nextTarget)}`;
 
@@ -360,7 +364,7 @@ export function AuthClient({
     setError(null);
     setLoading(true);
     try {
-      const supabase = createClient();
+      const supabase = createClient(supabaseUrl, supabaseAnonKey);
       const { error: verErr } =
         otpPurpose === 'phone_code'
           ? await supabase.auth.verifyOtp({
@@ -395,7 +399,7 @@ export function AuthClient({
 
   const handleResendOtp = async () => {
     if (!supabaseReady) return;
-    const supabase = createClient();
+    const supabase = createClient(supabaseUrl, supabaseAnonKey);
     if (otpPurpose === 'phone_code') {
       const normalized = normalizePhoneNumber(phone) ?? phone;
       await supabase.auth.signInWithOtp({ phone: normalized });
@@ -417,7 +421,7 @@ export function AuthClient({
     setError(null);
     setLoading(true);
     try {
-      const supabase = createClient();
+      const supabase = createClient(supabaseUrl, supabaseAnonKey);
       const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({
         factorId: mfaFactorId,
       });
