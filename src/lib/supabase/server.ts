@@ -1,25 +1,15 @@
 import 'server-only';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
-
-function normalizeEnv(value: string | undefined): string {
-  return (value ?? '').trim().replace(/^["']|["']$/g, '');
-}
+import { resolveSupabasePublicKey, resolveSupabasePublicUrl } from '@/lib/supabase/env';
 
 export function isSupabaseConfigured(): boolean {
-  const url = normalizeEnv(process.env.NEXT_PUBLIC_SUPABASE_URL);
-  const key = normalizeEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-  return Boolean(
-    url &&
-      key &&
-      (url.startsWith('https://') || url.startsWith('http://')) &&
-      !url.includes('xxxx.supabase.co')
-  );
+  return Boolean(resolveSupabasePublicUrl() && resolveSupabasePublicKey());
 }
 
 export async function createClient() {
-  const url = normalizeEnv(process.env.NEXT_PUBLIC_SUPABASE_URL);
-  const key = normalizeEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  const url = resolveSupabasePublicUrl();
+  const key = resolveSupabasePublicKey();
   if (!url || !key) {
     throw new Error('Supabase environment variables are not configured.');
   }
