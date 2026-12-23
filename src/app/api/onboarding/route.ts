@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { ensureWorkspaceBootstrapped } from '@/lib/supabase/bootstrap';
 import {
   DEFAULT_CADENCE_BY_PLAYBOOK,
   DEFAULT_REMINDER_TEMPLATES,
@@ -48,18 +49,22 @@ export async function POST(request: Request) {
 
   const input = parsed.data;
 
-  const { data: wsId, error: rpcError } = await supabase.rpc('bootstrap_workspace', {
-    p_company_name: input.companyName,
-    p_country_code: input.countryCode,
-    p_default_locale: input.defaultLocale,
-    p_currency: input.currency,
-    p_reply_to_email: input.replyToEmail,
-    p_timezone: input.timezone,
+  const wsId = await ensureWorkspaceBootstrapped({
+    userId: user.id,
+    userEmail: user.email,
+    companyName: input.companyName,
+    countryCode: input.countryCode,
+    defaultLocale: input.defaultLocale,
+    currency: input.currency,
+    replyToEmail: input.replyToEmail,
+    timezone: input.timezone,
   });
 
-  if (rpcError || !wsId) {
-    console.error('[onboarding] bootstrap_workspace failed', rpcError?.message);
-    return NextResponse.json({ error: 'BOOTSTRAP_FAILED' }, { status: 500 });
+  if (!wsId) {
+    return NextResponse.json(
+      { error: 'BOOTSTRAP_FAILED', message: 'Impossible d’initialiser votre espace pour le moment.' },
+      { status: 500 }
+    );
   }
 
   const { data: playbooks } = await supabase

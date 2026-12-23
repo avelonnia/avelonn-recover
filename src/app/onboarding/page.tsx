@@ -20,13 +20,18 @@ export default async function OnboardingPage() {
 
   const { data: existingWs } = await supabase
     .from('workspaces')
-    .select('id')
+    .select('id, onboarding_completed, company_name, reply_to_email')
     .eq('owner_id', user.id)
     .maybeSingle();
 
-  if (existingWs) {
+  if (existingWs?.onboarding_completed) {
     redirect('/dashboard');
   }
 
-  return <OnboardingWizard defaultEmail={user.email ?? ''} />;
+  return (
+    <OnboardingWizard
+      defaultEmail={existingWs?.reply_to_email || user.email || ''}
+      defaultCompany={existingWs?.company_name ?? ''}
+    />
+  );
 }

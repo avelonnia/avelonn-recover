@@ -12,6 +12,7 @@ import type { AutomationMode, CountryCode, Locale } from '@/lib/types';
 
 interface OnboardingWizardProps {
   defaultEmail: string;
+  defaultCompany?: string;
 }
 
 const INITIAL_PLAYBOOKS: Array<{
@@ -26,10 +27,10 @@ const INITIAL_PLAYBOOKS: Array<{
   { playbookType: 'CLIENT_REACTIVATION', isEnabled: false, automationMode: 'MANUAL' },
 ];
 
-export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
+export function OnboardingWizard({ defaultEmail, defaultCompany = '' }: OnboardingWizardProps) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [companyName, setCompanyName] = useState('');
+  const [companyName, setCompanyName] = useState(defaultCompany);
   const [countryCode, setCountryCode] = useState<CountryCode>('FR');
   const [defaultLocale, setDefaultLocale] = useState<Locale>('fr');
   const [currency, setCurrency] = useState<'EUR' | 'USD' | 'GBP' | 'CHF'>('EUR');
@@ -58,13 +59,13 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || 'Impossible de créer l’espace.');
+        setError(json.message || 'Impossible de finaliser la configuration. Réessayez.');
         return;
       }
-      toast.success('Espace Avelonn Recover initialisé !');
+      toast.success('Espace Avelonn Recover prêt !');
       setStep(3);
     } catch {
-      setError('Erreur réseau.');
+      setError('Erreur réseau. Réessayez dans un instant.');
     } finally {
       setSubmitting(false);
     }
@@ -72,15 +73,32 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] p-4 sm:p-8">
-      <div className="mx-auto max-w-3xl rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10">
-        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-5">
+      <div className="mx-auto max-w-3xl rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-[0_10px_35px_rgba(17,16,24,0.05)] sm:p-10">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-5">
           <div className="flex items-center gap-2.5">
             <BrandMark size={32} />
             <span className="font-bold text-[var(--ink-primary)]">Configuration Avelonn Recover</span>
           </div>
-          <span className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] px-3 py-1 font-mono text-xs font-semibold tabular-nums text-[var(--brand-accent-text)]">
-            Étape {step} / 3
-          </span>
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            {[
+              { n: 1, label: '1. Entreprise' },
+              { n: 2, label: '2. Playbooks' },
+              { n: 3, label: '3. Cockpit' },
+            ].map((s) => (
+              <span
+                key={s.n}
+                className={`rounded-full px-2.5 py-1 ${
+                  step === s.n
+                    ? 'bg-[var(--brand-accent)] text-white'
+                    : step > s.n
+                    ? 'bg-[#ECF6F1] text-[#1F5E42]'
+                    : 'bg-[var(--bg-canvas)] text-[var(--ink-muted)]'
+                }`}
+              >
+                {s.label}
+              </span>
+            ))}
+          </div>
         </div>
 
         {step === 1 && (
@@ -259,20 +277,19 @@ export function OnboardingWizard({ defaultEmail }: OnboardingWizardProps) {
           <div className="mt-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-bold text-[var(--ink-primary)]">Premier import IA Vision (optionnel)</h1>
+                <h1 className="text-2xl font-bold text-[var(--ink-primary)]">Votre espace est prêt</h1>
                 <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-                  Déposez une facture ou passez directement au tableau de bord.
+                  Importez une première facture PDF maintenant ou accédez directement à votre tableau de bord vierge.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => {
-                  router.push('/dashboard');
-                  router.refresh();
+                  window.location.assign('/dashboard');
                 }}
-                className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-hover)]"
+                className="inline-flex items-center gap-2 rounded-[7px] bg-gradient-to-b from-[#7870FF] to-[#635BFF] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(99,91,255,0.28)] transition-all hover:brightness-110"
               >
-                Passer cette étape →
+                Accéder à mon tableau de bord <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
 

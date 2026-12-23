@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { ensureWorkspaceBootstrapped } from '@/lib/supabase/bootstrap';
 import { getAppUrl } from '@/lib/app-url';
 import { isTrialExpired, type PlanTier } from '@/config/plans';
 
@@ -42,16 +43,18 @@ export async function GET(request: Request) {
         (user.user_metadata?.full_name as string | undefined) ||
         (user.email ? user.email.split('@')[0] : 'Mon entreprise');
 
-      const { data: wsId, error: bootErr } = await supabase.rpc('bootstrap_workspace', {
-        p_company_name: metaName.slice(0, 120),
-        p_country_code: 'FR',
-        p_default_locale: 'fr',
-        p_currency: 'EUR',
-        p_reply_to_email: user.email || 'contact@entreprise.fr',
-        p_timezone: 'Europe/Paris',
+      const wsId = await ensureWorkspaceBootstrapped({
+        userId: user.id,
+        userEmail: user.email,
+        companyName: metaName.slice(0, 120),
+        countryCode: 'FR',
+        defaultLocale: 'fr',
+        currency: 'EUR',
+        replyToEmail: user.email || 'contact@entreprise.fr',
+        timezone: 'Europe/Paris',
       });
 
-      if (!bootErr && wsId) {
+      if (wsId) {
         if (user.email) {
           try {
             const { createSupabaseAdmin } = await import('@/lib/supabase/admin');
@@ -82,6 +85,13 @@ export async function GET(request: Request) {
           })
         ) {
           return NextResponse.redirect(new URL('/pricing', appUrl));
+        }
+        if (safeNext.startsWith('/checkout') || safeNext === '/onboarding') {
+          const destRes = NextResponse.redirect(new URL(safeNext, appUrl));
+          destRes.cookies.delete('avelonn_demo');
+          destRes.cookies.delete('avelonn_demo_email');
+          destRes.cookies.delete('avelonn_demo_company');
+          return destRes;
         }
         return NextResponse.redirect(new URL('/dashboard', appUrl));
       }
