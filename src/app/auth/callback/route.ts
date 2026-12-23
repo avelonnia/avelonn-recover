@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { ensureWorkspaceBootstrapped } from '@/lib/supabase/bootstrap';
 import { getAppUrl } from '@/lib/app-url';
 import {
+  AUTH_ORIGIN_COOKIE,
   PENDING_PLAN_COOKIE,
   resolvePostAuthRedirect,
 } from '@/lib/auth/post-auth-redirect';
@@ -75,15 +76,18 @@ export async function GET(request: Request) {
     }
 
     const cookieStore = await cookies();
-    const pendingPlan = cookieStore.get(PENDING_PLAN_COOKIE)?.value ?? null;
+    const authOrigin = cookieStore.get(AUTH_ORIGIN_COOKIE)?.value ?? null;
+    const rawPendingPlan = cookieStore.get(PENDING_PLAN_COOKIE)?.value ?? null;
+    const effectivePendingPlan = authOrigin === 'login' ? null : rawPendingPlan;
 
-    const destination = await resolvePostAuthRedirect(user.id, pendingPlan, {
+    const destination = await resolvePostAuthRedirect(user.id, effectivePendingPlan, {
       supabase,
       userEmail: user.email,
     });
 
     const res = NextResponse.redirect(new URL(destination, appUrl));
     res.cookies.delete(PENDING_PLAN_COOKIE);
+    res.cookies.delete(AUTH_ORIGIN_COOKIE);
     res.cookies.delete('avelonn_demo');
     res.cookies.delete('avelonn_demo_email');
     res.cookies.delete('avelonn_demo_company');

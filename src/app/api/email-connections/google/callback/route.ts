@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.redirect(`${appUrl}/login`);
+    return NextResponse.redirect(`${appUrl}/connexion`);
   }
 
   const cookieState = request.cookies.get('avelonn_gmail_oauth')?.value;

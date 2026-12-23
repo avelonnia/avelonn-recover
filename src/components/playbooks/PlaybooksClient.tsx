@@ -388,7 +388,7 @@ export function PlaybooksClient({
                       <Sparkles className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                       Envoi automatique inclus dès Standard ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois).
                     </span>
-                    <Link href="/checkout?plan=SOLO" className="shrink-0 font-bold underline">
+                    <Link href="/checkout/start?plan=standard" className="shrink-0 font-bold underline">
                       Passer à Standard
                     </Link>
                   </div>

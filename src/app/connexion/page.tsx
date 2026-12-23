@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
-import { AuthClient } from '@/components/auth/AuthClient';
+import { ConnexionClient } from '@/components/auth/ConnexionClient';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { resolveSupabasePublicKey, resolveSupabasePublicUrl } from '@/lib/supabase/env';
-import { resolvePostAuthRedirect } from '@/lib/auth/post-auth-redirect';
+import { getWorkspaceRoutingState } from '@/lib/auth/post-auth-redirect';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,8 +13,13 @@ export default async function ConnexionPage({
     email?: string;
     error?: string;
     auth_error?: string;
+    switch?: string;
   }>;
 }) {
+  const params = await searchParams;
+  const forceSwitch = params.switch === '1';
+  let currentSessionEmail: string | null = null;
+
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
@@ -22,11 +27,11 @@ export default async function ConnexionPage({
         data: { user },
       } = await supabase.auth.getUser();
       if (user) {
-        const dest = await resolvePostAuthRedirect(user.id, null, {
-          supabase,
-          userEmail: user.email,
-        });
-        redirect(dest);
+        const state = await getWorkspaceRoutingState(supabase, user);
+        if (state.hasActiveSubscription && !forceSwitch) {
+          redirect(state.onboardingCompleted ? '/dashboard' : '/onboarding');
+        }
+        currentSessionEmail = user.email ?? null;
       }
     } catch (err) {
       if (
@@ -40,7 +45,6 @@ export default async function ConnexionPage({
     }
   }
 
-  const params = await searchParams;
   const initialEmail = params.email || '';
   const hasOAuthError =
     params.error === 'oauth_failed' ||
@@ -56,10 +60,10 @@ export default async function ConnexionPage({
   const supabaseAnonKey = resolveSupabasePublicKey();
 
   return (
-    <AuthClient
-      mode="login"
+    <ConnexionClient
       initialEmail={initialEmail}
       initialAuthError={initialAuthError}
+      currentSessionEmail={currentSessionEmail}
       supabaseUrl={supabaseUrl}
       supabaseAnonKey={supabaseAnonKey}
     />

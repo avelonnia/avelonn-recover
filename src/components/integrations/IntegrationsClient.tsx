@@ -286,7 +286,7 @@ export function IntegrationsClient({
 
             {planTier !== 'PRO' ? (
               <Link
-                href="/checkout?plan=PRO"
+                href="/checkout/start?plan=pro"
                 className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
               >
                 Débloquer avec Pro <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />

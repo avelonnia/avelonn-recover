@@ -223,7 +223,7 @@ export function AssistantClient({
 
             <div className="pt-2">
               <Link
-                href="/pricing"
+                href="/tarifs"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-accent)] px-5 py-2.5 text-xs font-bold text-[var(--brand-accent-ink)] transition-opacity hover:bg-[var(--brand-accent-hover)]"
               >
                 Débloquer avec Standard / Pro

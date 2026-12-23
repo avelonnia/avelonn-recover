@@ -143,7 +143,7 @@ export async function POST(request: Request) {
 
     if (!workspaceId) return null;
 
-    await admin
+    const { error: wsUpdErr } = await admin
       .from('workspaces')
       .update({
         plan_tier: planTier,
@@ -154,6 +154,21 @@ export async function POST(request: Request) {
         current_period_end: periodEndIso,
       })
       .eq('id', workspaceId);
+
+    if (wsUpdErr) {
+      console.warn(
+        '[stripe/webhook] full workspace update failed, retrying v1 columns:',
+        wsUpdErr.message
+      );
+      await admin
+        .from('workspaces')
+        .update({
+          plan_tier: planTier,
+          stripe_customer_id: customerId,
+          stripe_subscription_status: sub.status,
+        })
+        .eq('id', workspaceId);
+    }
 
     await admin.from('subscriptions').upsert(
       {

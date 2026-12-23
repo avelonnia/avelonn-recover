@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation';
-import { AuthClient } from '@/components/auth/AuthClient';
+import { InscriptionClient } from '@/components/auth/InscriptionClient';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { resolveSupabasePublicKey, resolveSupabasePublicUrl } from '@/lib/supabase/env';
 import {
+  getWorkspaceRoutingState,
   parsePendingPlan,
-  resolvePostAuthRedirect,
 } from '@/lib/auth/post-auth-redirect';
 
 export const dynamic = 'force-dynamic';
@@ -28,8 +28,7 @@ export default async function InscriptionPage({
   );
   const selectedPlan: 'standard' | 'pro' = parsed?.plan ?? 'pro';
   const interval: 'month' | 'year' = parsed?.interval ?? rawInterval;
-  const pendingValue =
-    interval === 'year' ? `${selectedPlan}:year` : selectedPlan;
+  let currentUnpaidEmail: string | null = null;
 
   if (isSupabaseConfigured()) {
     try {
@@ -38,11 +37,11 @@ export default async function InscriptionPage({
         data: { user },
       } = await supabase.auth.getUser();
       if (user) {
-        const dest = await resolvePostAuthRedirect(user.id, pendingValue, {
-          supabase,
-          userEmail: user.email,
-        });
-        redirect(dest);
+        const state = await getWorkspaceRoutingState(supabase, user);
+        if (state.hasActiveSubscription) {
+          redirect(state.onboardingCompleted ? '/dashboard' : '/onboarding');
+        }
+        currentUnpaidEmail = user.email ?? null;
       }
     } catch (err) {
       if (
@@ -66,13 +65,12 @@ export default async function InscriptionPage({
   const supabaseAnonKey = resolveSupabasePublicKey();
 
   return (
-    <AuthClient
-      mode="signup"
-      initialEmail={initialEmail}
-      intent="checkout"
-      plan={selectedPlan === 'pro' ? 'PRO' : 'SOLO'}
+    <InscriptionClient
+      selectedPlan={selectedPlan}
       interval={interval}
+      initialEmail={initialEmail}
       initialAuthError={initialAuthError}
+      currentUnpaidEmail={currentUnpaidEmail}
       supabaseUrl={supabaseUrl}
       supabaseAnonKey={supabaseAnonKey}
     />

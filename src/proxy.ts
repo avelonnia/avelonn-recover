@@ -62,6 +62,19 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isPublicPath(pathname)) {
+    const isAuthLoginPath = pathname === '/connexion' || pathname === '/login';
+    if (isAuthLoginPath) {
+      request.cookies.delete('avelonn_pending_plan');
+      const res = NextResponse.next({ request: { headers: requestHeaders } });
+      res.cookies.set('avelonn_pending_plan', '', {
+        path: '/',
+        maxAge: 0,
+        sameSite: 'lax',
+        secure: isHttps,
+      });
+      res.cookies.delete('avelonn_pending_plan');
+      return res;
+    }
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
 

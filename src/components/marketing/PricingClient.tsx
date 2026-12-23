@@ -192,19 +192,19 @@ export function PricingClient({
             <BrandMark size={28} />
             Avelonn Recover
           </div>
-          {authState !== 'guest' ? (
+          {authState === 'authenticated_active' ? (
             <Link
-              href={authState === 'authenticated_active' ? '/dashboard' : '/connexion'}
+              href="/dashboard"
               className="text-xs font-semibold text-[#635BFF] hover:underline"
             >
-              {authState === 'authenticated_active' ? 'Mon espace →' : 'Compte connecté'}
+              Mon espace →
             </Link>
           ) : (
             <Link
               href="/connexion"
               className="text-xs font-semibold text-[#635BFF] hover:underline"
             >
-              Se connecter
+              Connexion
             </Link>
           )}
         </div>

@@ -3,105 +3,46 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, CheckCircle2, KeyRound, Loader2, Mail, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowLeft, ArrowRight, KeyRound, Loader2, LogOut, Mail, ShieldCheck, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
 import { clearPublishedBrandTheme } from '@/lib/branding/workspace-theme';
-import { PLAN_LIMITS, TRIAL_DURATION_DAYS } from '@/config/plans';
 import { OtpInput } from '@/components/auth/OtpInput';
 import { BrandLockup } from '@/components/ui/BrandLogo';
+import {
+  GoogleLogo,
+  MicrosoftLogo,
+  clearPendingPlanBrowserCookie,
+  getClientRedirectOrigin,
+  normalizePhoneNumber,
+  setAuthOriginBrowserCookie,
+} from '@/components/auth/auth-helpers';
 
-interface AuthClientProps {
-  mode: 'login' | 'signup';
+interface ConnexionClientProps {
   initialEmail?: string;
   initialAuthError?: string | null;
-  intent?: 'trial' | 'checkout';
-  plan?: 'SOLO' | 'PRO';
-  interval?: 'month' | 'year';
-  nextPath?: string | null;
+  currentSessionEmail?: string | null;
   supabaseUrl?: string;
   supabaseAnonKey?: string;
 }
 
-function normalizePhoneNumber(raw: string): string | null {
-  const cleaned = raw.replace(/[\s().-]/g, '');
-  if (!cleaned) return null;
-  if (/^0[67]\d{8}$/.test(cleaned)) {
-    return `+33${cleaned.slice(1)}`;
-  }
-  if (/^00\d{8,15}$/.test(cleaned)) {
-    return `+${cleaned.slice(2)}`;
-  }
-  if (/^\+[1-9]\d{7,14}$/.test(cleaned)) {
-    return cleaned;
-  }
-  return null;
-}
-
-function getClientRedirectOrigin(): string {
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin;
-  }
-  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (configured && /^https?:\/\//.test(configured)) {
-    return configured.replace(/\/+$/, '');
-  }
-  return 'http://localhost:3000';
-}
-
-function GoogleLogo() {
-  return (
-    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-      />
-    </svg>
-  );
-}
-
-function MicrosoftLogo() {
-  return (
-    <svg className="h-4 w-4 shrink-0" viewBox="0 0 21 21" aria-hidden="true">
-      <rect x="1" y="1" width="9" height="9" fill="#F25022" />
-      <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
-      <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
-      <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
-    </svg>
-  );
-}
-
-export function AuthClient({
-  mode,
+export function ConnexionClient({
   initialEmail = '',
   initialAuthError = null,
-  intent = 'trial',
-  plan,
-  interval = 'month',
-  nextPath = null,
+  currentSessionEmail = null,
   supabaseUrl,
   supabaseAnonKey,
-}: AuthClientProps) {
+}: ConnexionClientProps) {
   const router = useRouter();
-  const isSignup = mode === 'signup';
   const [authMethod, setAuthMethod] = useState<'password' | 'otp' | 'phone'>('password');
   const [step, setStep] = useState<'form' | 'otp_verify' | 'mfa_verify'>('form');
-  const [otpPurpose, setOtpPurpose] = useState<'signup' | 'login_code' | 'new_device' | 'phone_code'>('login_code');
+  const [otpPurpose, setOtpPurpose] = useState<'login_code' | 'new_device' | 'phone_code'>('login_code');
   const [otpCode, setOtpCode] = useState('');
   const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState('');
+
+  const [sessionEmail, setSessionEmail] = useState<string | null>(currentSessionEmail);
+  const [signingOut, setSigningOut] = useState(false);
 
   const [email, setEmail] = useState(initialEmail);
   const [phone, setPhone] = useState('');
@@ -112,35 +53,44 @@ export function AuthClient({
   const [oauthLoading, setOauthLoading] = useState<'google' | 'azure' | null>(null);
 
   const supabaseReady = isSupabaseClientConfigured(supabaseUrl, supabaseAnonKey);
-  const selectedPlanSlug: 'standard' | 'pro' = plan === 'PRO' ? 'pro' : 'standard';
-  const selectedPlanDef = plan === 'PRO' ? PLAN_LIMITS.PRO : PLAN_LIMITS.SOLO;
-  const pendingCookieValue =
-    interval === 'year' ? `${selectedPlanSlug}:year` : selectedPlanSlug;
-
-  const persistPendingPlanCookie = () => {
-    if (typeof document === 'undefined' || !isSignup) return;
-    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-    document.cookie = `avelonn_pending_plan=${encodeURIComponent(pendingCookieValue)}; Path=/; Max-Age=900; SameSite=Lax${secure}`;
-  };
-
-  const clearPendingPlanCookie = () => {
-    if (typeof document === 'undefined') return;
-    document.cookie = 'avelonn_pending_plan=; Path=/; Max-Age=0; SameSite=Lax';
-  };
 
   useEffect(() => {
-    void fetch('/api/demo/exit', { method: 'POST' }).catch(() => undefined);
+    clearPendingPlanBrowserCookie();
+    setAuthOriginBrowserCookie('login');
     clearPublishedBrandTheme(true);
-    if (!isSignup) {
-      clearPendingPlanCookie();
+    if (typeof document !== 'undefined' && document.cookie.includes('avelonn_demo=')) {
+      void fetch('/api/demo/exit', { method: 'POST' }).catch(() => undefined);
     }
-  }, [isSignup]);
+  }, []);
 
-  const finishAuthenticatedSession = async () => {
+  const handleSignOutCurrent = async () => {
+    clearPendingPlanBrowserCookie();
+    setAuthOriginBrowserCookie('login');
+    if (!supabaseReady) {
+      setSessionEmail(null);
+      return;
+    }
+    setSigningOut(true);
+    try {
+      const supabase = createClient(supabaseUrl, supabaseAnonKey);
+      await supabase.auth.signOut();
+      setSessionEmail(null);
+      setError(null);
+      setInfo('Vous êtes déconnecté. Connectez-vous avec le compte souhaité.');
+      router.refresh();
+    } catch {
+      setError('Impossible de fermer la session en cours. Réessayez.');
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  const finishLoginSession = async () => {
+    clearPendingPlanBrowserCookie();
+    setAuthOriginBrowserCookie('login');
     if (!supabaseReady) return;
     const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-    // Check if TOTP 2FA challenge is required (AAL2)
     try {
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
@@ -156,7 +106,6 @@ export function AuthClient({
       // Ignore MFA probe error
     }
 
-    // Check if workspace requires OTP on unrecognized device
     try {
       const {
         data: { user },
@@ -194,28 +143,28 @@ export function AuthClient({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          clearPendingPlan: !isSignup,
-          pendingPlan: isSignup ? pendingCookieValue : null,
+          origin: 'login',
+          clearPendingPlan: true,
+          pendingPlan: null,
         }),
       });
       const json = (await res.json().catch(() => ({}))) as { redirectTo?: string };
-      if (res.ok && json.redirectTo) {
+      if (res.ok && json.redirectTo && !json.redirectTo.startsWith('/checkout/start')) {
         router.push(json.redirectTo);
         router.refresh();
         return;
       }
     } catch {
-      // Fallback to server-guarded route
+      // Fallback to /dashboard (never checkout)
     }
 
-    const fallbackDest = isSignup
-      ? `/checkout/start?plan=${selectedPlanSlug}${interval === 'year' ? '&interval=year' : ''}`
-      : '/dashboard';
-    router.push(fallbackDest);
+    router.push('/dashboard');
     router.refresh();
   };
 
   const handleOAuth = async (provider: 'google' | 'azure') => {
+    clearPendingPlanBrowserCookie();
+    setAuthOriginBrowserCookie('login');
     setError(null);
     setInfo(null);
 
@@ -226,12 +175,6 @@ export function AuthClient({
 
     setOauthLoading(provider);
     try {
-      if (isSignup) {
-        persistPendingPlanCookie();
-      } else {
-        clearPendingPlanCookie();
-      }
-
       const supabase = createClient(supabaseUrl, supabaseAnonKey);
       const redirectTo = `${getClientRedirectOrigin()}/auth/callback`;
 
@@ -244,12 +187,12 @@ export function AuthClient({
       });
 
       if (oauthErr) {
-        console.error('[auth/oauth] signInWithOAuth error:', oauthErr);
+        console.error('[auth/connexion/oauth] signInWithOAuth error:', oauthErr);
         setError('La connexion externe est momentanément indisponible. Utilisez votre email professionnel.');
         setOauthLoading(null);
       }
     } catch (err) {
-      console.error('[auth/oauth] unexpected error:', err);
+      console.error('[auth/connexion/oauth] unexpected error:', err);
       setError('La connexion externe est momentanément indisponible. Réessayez dans quelques instants.');
       setOauthLoading(null);
     }
@@ -257,6 +200,8 @@ export function AuthClient({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    clearPendingPlanBrowserCookie();
+    setAuthOriginBrowserCookie('login');
     setError(null);
     setInfo(null);
 
@@ -273,7 +218,10 @@ export function AuthClient({
       setLoading(true);
       try {
         const supabase = createClient(supabaseUrl, supabaseAnonKey);
-        const { error: smsErr } = await supabase.auth.signInWithOtp({ phone: normalized });
+        const { error: smsErr } = await supabase.auth.signInWithOtp({
+          phone: normalized,
+          options: { shouldCreateUser: false },
+        });
         if (smsErr) {
           setError('Impossible d’envoyer le SMS pour le moment. Utilisez l’email ou réessayez.');
           return;
@@ -297,38 +245,26 @@ export function AuthClient({
       return;
     }
 
-    if (authMethod === 'password' && isSignup && password.length < 8) {
-      setError('Le mot de passe doit contenir au moins 8 caractères.');
-      return;
-    }
-
     if (!supabaseReady) {
-      setError(
-        isSignup
-          ? 'Le service d’inscription est momentanément indisponible sur cet environnement.'
-          : 'Le service de connexion est momentanément indisponible sur cet environnement.'
-      );
+      setError('Le service de connexion est momentanément indisponible sur cet environnement.');
       return;
     }
 
     setLoading(true);
     try {
-      if (isSignup) {
-        persistPendingPlanCookie();
-      } else {
-        clearPendingPlanCookie();
-      }
-
       const supabase = createClient(supabaseUrl, supabaseAnonKey);
       const redirectUrl = `${getClientRedirectOrigin()}/auth/callback`;
 
       if (authMethod === 'otp') {
         const { error: otpErr } = await supabase.auth.signInWithOtp({
           email: cleanEmail,
-          options: { emailRedirectTo: redirectUrl },
+          options: {
+            emailRedirectTo: redirectUrl,
+            shouldCreateUser: false,
+          },
         });
         if (otpErr) {
-          setError('Impossible d’envoyer le code par email pour le moment. Réessayez dans quelques instants.');
+          setError('Impossible d’envoyer le code par email pour le moment. Vérifiez votre adresse ou réessayez.');
           return;
         }
         setOtpPurpose('login_code');
@@ -338,49 +274,25 @@ export function AuthClient({
         return;
       }
 
-      if (isSignup) {
-        const { data, error: signUpErr } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password,
-          options: { emailRedirectTo: redirectUrl },
-        });
-        if (signUpErr) {
-          setError('Le service d’inscription est momentanément indisponible. Réessayez dans quelques instants.');
-          return;
-        }
-        if (data.session) {
-          await finishAuthenticatedSession();
-        } else {
-          setOtpPurpose('signup');
-          setOtpCode('');
-          setStep('otp_verify');
-          setInfo(
-            `Saisissez le code à 6 chiffres envoyé à ${cleanEmail} pour confirmer votre compte.`
-          );
-        }
-      } else {
-        const { error: signInErr } = await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
-        });
-        if (signInErr) {
-          setError('Identifiants invalides ou service de connexion momentanément indisponible.');
-          return;
-        }
-        await finishAuthenticatedSession();
+      const { error: signInErr } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (signInErr) {
+        setError('Identifiants invalides ou service de connexion momentanément indisponible.');
+        return;
       }
+      await finishLoginSession();
     } catch {
-      setError(
-        isSignup
-          ? 'Le service d’inscription est momentanément indisponible. Réessayez dans quelques instants.'
-          : 'Le service de connexion est momentanément indisponible. Réessayez dans quelques instants.'
-      );
+      setError('Le service de connexion est momentanément indisponible. Réessayez dans quelques instants.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleVerifyOtp = async (codeOverride?: string) => {
+    clearPendingPlanBrowserCookie();
+    setAuthOriginBrowserCookie('login');
     const code = codeOverride ?? otpCode;
     if (code.length !== 6 || !supabaseReady) return;
     setError(null);
@@ -397,7 +309,7 @@ export function AuthClient({
           : await supabase.auth.verifyOtp({
               email: email.trim().toLowerCase(),
               token: code,
-              type: otpPurpose === 'signup' ? 'signup' : 'email',
+              type: 'email',
             });
       if (verErr) {
         setError('Code invalide ou expiré. Vérifiez les 6 chiffres ou demandez un nouveau code.');
@@ -408,7 +320,7 @@ export function AuthClient({
         await fetch('/api/security/trusted-device', { method: 'POST' });
       }
 
-      await finishAuthenticatedSession();
+      await finishLoginSession();
     } catch {
       setError('Impossible de vérifier ce code pour le moment.');
     } finally {
@@ -417,24 +329,24 @@ export function AuthClient({
   };
 
   const handleResendOtp = async () => {
+    clearPendingPlanBrowserCookie();
+    setAuthOriginBrowserCookie('login');
     if (!supabaseReady) return;
     const supabase = createClient(supabaseUrl, supabaseAnonKey);
     if (otpPurpose === 'phone_code') {
       const normalized = normalizePhoneNumber(phone) ?? phone;
-      await supabase.auth.signInWithOtp({ phone: normalized });
+      await supabase.auth.signInWithOtp({ phone: normalized, options: { shouldCreateUser: false } });
       toast.success('Nouveau SMS envoyé\u00A0!');
       return;
     }
     const cleanEmail = email.trim().toLowerCase();
-    if (otpPurpose === 'signup') {
-      await supabase.auth.resend({ type: 'signup', email: cleanEmail });
-    } else {
-      await supabase.auth.signInWithOtp({ email: cleanEmail });
-    }
+    await supabase.auth.signInWithOtp({ email: cleanEmail, options: { shouldCreateUser: false } });
     toast.success('Nouveau code envoyé\u00A0!');
   };
 
   const handleVerifyMfa = async (codeOverride?: string) => {
+    clearPendingPlanBrowserCookie();
+    setAuthOriginBrowserCookie('login');
     const code = codeOverride ?? mfaCode;
     if (!mfaFactorId || code.length !== 6 || !supabaseReady) return;
     setError(null);
@@ -457,7 +369,7 @@ export function AuthClient({
         setError('Code d’authentification à 6 chiffres incorrect.');
         return;
       }
-      await finishAuthenticatedSession();
+      await finishLoginSession();
     } finally {
       setLoading(false);
     }
@@ -476,11 +388,18 @@ export function AuthClient({
           <Link href="/" className="inline-flex items-center">
             <BrandLockup className="h-9 w-auto" />
           </Link>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+            Retour à l’accueil
+          </Link>
         </div>
 
         {step === 'otp_verify' && (
           <div className="mt-6 space-y-5">
-            <div className="text-center space-y-1.5">
+            <div className="space-y-1.5 text-center">
               <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]">
                 {otpPurpose === 'phone_code' ? (
                   <Smartphone className="h-5 w-5" strokeWidth={1.5} />
@@ -549,7 +468,7 @@ export function AuthClient({
 
         {step === 'mfa_verify' && (
           <div className="mt-6 space-y-5">
-            <div className="text-center space-y-1.5">
+            <div className="space-y-1.5 text-center">
               <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--brand-accent-soft)] text-[var(--brand-accent-text)]">
                 <KeyRound className="h-5 w-5" strokeWidth={1.5} />
               </div>
@@ -586,34 +505,42 @@ export function AuthClient({
 
         {step === 'form' && (
           <>
-            {isSignup && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--border-hairline)] border-l-2 border-l-[var(--brand-accent)] bg-[var(--brand-accent-soft)] px-3.5 py-2.5 text-xs text-[var(--ink-primary)]">
-                <div className="flex items-center gap-2 font-semibold">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--brand-accent)]" strokeWidth={1.75} />
+            {sessionEmail && (
+              <div className="mt-4 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs text-[var(--ink-secondary)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    Offre {selectedPlanDef.name} —{' '}
-                    {interval === 'year'
-                      ? selectedPlanDef.annualMonthlyHtEur
-                      : selectedPlanDef.monthlyHtEur}
-                    &nbsp;€&nbsp;HT/mois
+                    Session active sans abonnement :{' '}
+                    <strong className="text-[var(--ink-primary)]">{sessionEmail}</strong>
                   </span>
+                  <button
+                    type="button"
+                    disabled={signingOut}
+                    onClick={() => void handleSignOutCurrent()}
+                    className="inline-flex items-center gap-1 font-semibold text-[var(--brand-accent-text)] hover:underline disabled:opacity-60"
+                  >
+                    {signingOut ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <LogOut className="h-3 w-3" strokeWidth={1.5} />
+                    )}
+                    Changer de compte
+                  </button>
                 </div>
-                <Link
-                  href="/tarifs"
-                  className="font-semibold text-[var(--brand-accent-text)] underline hover:text-[var(--ink-primary)]"
-                >
-                  Changer d’offre
-                </Link>
+                <p className="mt-1">
+                  Connectez-vous ci-dessous avec votre compte client actif, ou{' '}
+                  <Link href="/tarifs" className="font-semibold text-[var(--brand-accent-text)] hover:underline">
+                    choisissez une formule
+                  </Link>
+                  .
+                </p>
               </div>
             )}
 
             <h1 className="mt-5 text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
-              {isSignup ? 'Créer votre espace' : 'Connexion'}
+              Connexion
             </h1>
             <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-              {isSignup
-                ? `${TRIAL_DURATION_DAYS} jours inclus avant facturation · résiliable à tout moment.`
-                : 'Accédez à votre espace Avelonn Recover.'}
+              Accédez à votre espace client Avelonn Recover.
             </p>
 
             {/* OAuth Providers */}
@@ -738,18 +665,15 @@ export function AuthClient({
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
                     <label className="text-xs font-semibold text-[var(--ink-secondary)]">
-                      {isSignup ? 'Mot de passe (8 caractères min.)' : 'Mot de passe'}
+                      Mot de passe
                     </label>
-                    {!isSignup && (
-                      <Link href="/forgot-password" className="text-xs font-medium text-[var(--brand-accent-text)] hover:underline">
-                        Oublié&nbsp;?
-                      </Link>
-                    )}
+                    <Link href="/forgot-password" className="text-xs font-medium text-[var(--brand-accent-text)] hover:underline">
+                      Oublié&nbsp;?
+                    </Link>
                   </div>
                   <input
                     type="password"
                     required
-                    minLength={isSignup ? 8 : undefined}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
@@ -779,20 +703,18 @@ export function AuthClient({
                   ? 'Recevoir le code SMS'
                   : authMethod === 'otp'
                   ? 'Recevoir un code à 6 chiffres'
-                  : isSignup
-                  ? 'Continuer vers le paiement Stripe'
                   : 'Se connecter'}
               </button>
             </form>
 
             <div className="mt-5 flex items-center justify-between border-t border-[var(--border-hairline)] pt-4 text-xs text-[var(--ink-secondary)]">
               <span>
-                {isSignup ? 'Déjà client\u00A0?' : 'Pas encore de compte\u00A0?'}{' '}
+                Pas encore de compte&nbsp;?{' '}
                 <Link
-                  href={isSignup ? '/connexion' : '/tarifs'}
+                  href="/tarifs"
                   className="font-semibold text-[var(--brand-accent-text)] hover:underline"
                 >
-                  {isSignup ? 'Se connecter' : 'Je me lance'}
+                  Je me lance
                 </Link>
               </span>
               <Link href="/tarifs" className="font-semibold text-[var(--ink-primary)] hover:underline">

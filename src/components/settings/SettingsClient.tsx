@@ -225,7 +225,7 @@ export function SettingsClient({
     if (isDemo) {
       await fetch('/api/demo/exit', { method: 'POST' });
       toast.success('Session de démonstration réinitialisée.');
-      router.push('/login');
+      router.push('/connexion');
       return;
     }
     setDeleting(true);
@@ -830,7 +830,7 @@ export function SettingsClient({
             <div className="flex flex-wrap gap-2">
               {ws.plan_tier !== 'SOLO' && (
                 <Link
-                  href="/checkout?plan=SOLO"
+                  href="/checkout/start?plan=standard"
                   className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 tabular-nums text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
                 >
                   Choisir Standard ({PLAN_LIMITS.SOLO.monthlyHtEur}&nbsp;€&nbsp;HT/mois)
@@ -838,7 +838,7 @@ export function SettingsClient({
               )}
               {ws.plan_tier !== 'PRO' && (
                 <Link
-                  href="/checkout?plan=PRO"
+                  href="/checkout/start?plan=pro"
                   className="rounded-[5px] bg-[var(--brand-accent)] px-3.5 py-2 tabular-nums text-xs font-semibold text-[var(--brand-accent-ink)] hover:bg-[var(--brand-accent-hover)]"
                 >
                   Choisir Pro ({PLAN_LIMITS.PRO.monthlyHtEur}&nbsp;€&nbsp;HT/mois)

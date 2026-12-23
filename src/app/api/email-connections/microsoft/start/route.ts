@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.redirect(`${appUrl}/login?next=${encodeURIComponent(returnTo)}`);
+    return NextResponse.redirect(`${appUrl}/connexion`);
   }
 
   const signedState = signScopedCookieValue('microsoft-oauth', user.id, 600);

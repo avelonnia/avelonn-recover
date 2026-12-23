@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import {
+  AUTH_ORIGIN_COOKIE,
+  PENDING_PLAN_COOKIE,
   computePostAuthDestination,
   parsePendingPlan,
 } from '@/lib/auth/post-auth-redirect';
@@ -27,12 +29,31 @@ describe('parsePendingPlan', () => {
 });
 
 describe('computePostAuthDestination', () => {
+  it('exposes the expected auth cookies', () => {
+    expect(PENDING_PLAN_COOKIE).toBe('avelonn_pending_plan');
+    expect(AUTH_ORIGIN_COOKIE).toBe('avelonn_auth_origin');
+  });
+
   it('routes active + onboarded users to /dashboard regardless of pendingPlan', () => {
     expect(
       computePostAuthDestination({
         hasActiveSubscription: true,
         onboardingCompleted: true,
         pendingPlan: 'pro',
+      })
+    ).toBe('/dashboard');
+    expect(
+      computePostAuthDestination({
+        hasActiveSubscription: true,
+        onboardingCompleted: true,
+        pendingPlan: 'standard:year',
+      })
+    ).toBe('/dashboard');
+    expect(
+      computePostAuthDestination({
+        hasActiveSubscription: true,
+        onboardingCompleted: true,
+        pendingPlan: null,
       })
     ).toBe('/dashboard');
   });
@@ -47,7 +68,7 @@ describe('computePostAuthDestination', () => {
     ).toBe('/onboarding');
   });
 
-  it('routes unsubscribed users with valid pendingPlan to /checkout/start', () => {
+  it('routes unsubscribed users with valid pendingPlan from /inscription to /checkout/start', () => {
     expect(
       computePostAuthDestination({
         hasActiveSubscription: false,
@@ -63,6 +84,18 @@ describe('computePostAuthDestination', () => {
         pendingPlan: 'pro:year',
       })
     ).toBe('/checkout/start?plan=pro&interval=year');
+  });
+
+  it('never routes login flow (pendingPlan cleared to null) to /checkout/start', () => {
+    const scenarios = [
+      { hasActiveSubscription: true, onboardingCompleted: true, pendingPlan: null },
+      { hasActiveSubscription: true, onboardingCompleted: false, pendingPlan: null },
+      { hasActiveSubscription: false, onboardingCompleted: true, pendingPlan: null },
+      { hasActiveSubscription: false, onboardingCompleted: false, pendingPlan: null },
+    ];
+    for (const s of scenarios) {
+      expect(computePostAuthDestination(s)).not.toContain('/checkout/start');
+    }
   });
 
   it('routes unsubscribed users without valid pendingPlan to /tarifs?notice=subscription_required', () => {

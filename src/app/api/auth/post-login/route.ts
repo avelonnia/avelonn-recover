@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { ensureWorkspaceBootstrapped } from '@/lib/supabase/bootstrap';
 import {
+  AUTH_ORIGIN_COOKIE,
   PENDING_PLAN_COOKIE,
   resolvePostAuthRedirect,
 } from '@/lib/auth/post-auth-redirect';
@@ -17,16 +18,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
   }
 
-  let body: { pendingPlan?: string | null; clearPendingPlan?: boolean } = {};
+  let body: { pendingPlan?: string | null; clearPendingPlan?: boolean; origin?: 'login' | 'signup' } = {};
   try {
-    body = (await request.json()) as { pendingPlan?: string | null; clearPendingPlan?: boolean };
+    body = (await request.json()) as {
+      pendingPlan?: string | null;
+      clearPendingPlan?: boolean;
+      origin?: 'login' | 'signup';
+    };
   } catch {
     body = {};
   }
 
   const cookieStore = await cookies();
   const cookiePending = cookieStore.get(PENDING_PLAN_COOKIE)?.value ?? null;
-  const effectivePendingPlan = body.clearPendingPlan
+  const cookieOrigin = cookieStore.get(AUTH_ORIGIN_COOKIE)?.value ?? null;
+  const isLoginOrigin =
+    body.origin === 'login' || body.clearPendingPlan === true || cookieOrigin === 'login';
+  const effectivePendingPlan = isLoginOrigin
     ? null
     : body.pendingPlan || cookiePending;
 
@@ -63,6 +71,7 @@ export async function POST(request: Request) {
 
   const res = NextResponse.json({ ok: true, redirectTo });
   res.cookies.delete(PENDING_PLAN_COOKIE);
+  res.cookies.delete(AUTH_ORIGIN_COOKIE);
   res.cookies.delete('avelonn_demo');
   res.cookies.delete('avelonn_demo_email');
   res.cookies.delete('avelonn_demo_company');

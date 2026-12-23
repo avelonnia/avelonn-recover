@@ -276,8 +276,8 @@ export function LandingPage({
             >
               {authStatus === 'authenticated_active'
                 ? locale === 'fr'
-                  ? 'Accéder à mon espace'
-                  : 'Open dashboard'
+                  ? 'Mon espace'
+                  : 'Dashboard'
                 : t.login}
             </Link>
             <Link

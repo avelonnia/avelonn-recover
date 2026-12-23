@@ -116,7 +116,7 @@ export async function GET(request: Request) {
           : null;
 
         const writer = isSupabaseAdminConfigured() ? createSupabaseAdmin() : supabase;
-        await writer
+        const { error: wsUpdErr } = await writer
           .from('workspaces')
           .update({
             plan_tier: planTier,
@@ -127,6 +127,21 @@ export async function GET(request: Request) {
             current_period_end: periodEndIso,
           })
           .eq('id', wsId);
+
+        if (wsUpdErr) {
+          console.warn(
+            '[stripe/confirm] full workspace update failed, retrying v1 columns:',
+            wsUpdErr.message
+          );
+          await writer
+            .from('workspaces')
+            .update({
+              plan_tier: planTier,
+              stripe_customer_id: customerId,
+              stripe_subscription_status: subStatus,
+            })
+            .eq('id', wsId);
+        }
 
         if (isSupabaseAdminConfigured() && customerId && subId) {
           const admin = createSupabaseAdmin();

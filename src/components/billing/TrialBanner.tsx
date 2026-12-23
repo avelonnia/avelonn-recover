@@ -83,7 +83,7 @@ export function TrialBanner({
 
       <div className="flex items-center gap-2">
         <Link
-          href="/checkout?plan=SOLO"
+          href="/tarifs"
           className="inline-flex items-center gap-1.5 rounded-[5px] bg-[var(--brand-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-accent-ink)] transition-colors hover:bg-[var(--brand-accent-hover)]"
         >
           Choisir Standard / Pro
