@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const upsertIntegrationSchema = z.object({
   provider: z.enum(['INBOUND_EMAIL', 'WEBHOOK', 'CSV_PROFILE', 'TIIME', 'PENNYLANE', 'STRIPE', 'QUICKBOOKS']),
@@ -26,11 +27,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const { data, error } = await supabase

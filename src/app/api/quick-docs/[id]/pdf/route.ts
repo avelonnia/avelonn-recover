@@ -14,6 +14,7 @@ import {
   normalizeHexColor,
 } from '@/lib/branding/workspace-theme';
 import type { QuickDocumentLine, QuickDocumentRow, WorkspaceRow } from '@/lib/types';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 export const runtime = 'nodejs';
 
@@ -211,11 +212,7 @@ export async function GET(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const { data: workspaceRaw } = await supabase
-    .from('workspaces')
-    .select('*')
-    .eq('owner_id', user.id)
-    .single();
+  const workspaceRaw = await fetchUserWorkspace(supabase, user.id);
   if (!workspaceRaw) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
   const workspace = workspaceRaw as WorkspaceRow;
 

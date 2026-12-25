@@ -77,93 +77,117 @@ export async function requireWorkspaceContext(): Promise<{
     redirect('/onboarding');
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('*')
-    .eq('owner_id', user.id)
-    .maybeSingle();
-
   const { isOwnerAdminEmail } = await import('@/lib/auth/owner');
   const isOwner = isOwnerAdminEmail(user.email);
 
-  if (!workspace) {
-    if (isOwner) {
-      try {
-        const { ensureWorkspaceBootstrapped } = await import('./bootstrap');
-        const wsId = await ensureWorkspaceBootstrapped({
-          userId: user.id,
-          userEmail: user.email,
-          companyName: 'Avelonn',
-          countryCode: 'FR',
-          defaultLocale: 'fr',
-          currency: 'EUR',
-          replyToEmail: user.email ?? 'avelonnia.bf@gmail.com',
-          timezone: 'Europe/Paris',
-          markOnboardingCompleted: true,
-          client: supabase,
-        });
-        if (wsId) {
-          const { isSupabaseAdminConfigured, createSupabaseAdmin } = await import('./admin');
-          if (isSupabaseAdminConfigured()) {
-            const admin = createSupabaseAdmin();
+  let resolvedWorkspace = routing.workspace;
+
+  if (!resolvedWorkspace) {
+    try {
+      const { ensureWorkspaceBootstrapped } = await import('./bootstrap');
+      const { fetchUserWorkspace } = await import('./workspace-resolver');
+      const wsId = await ensureWorkspaceBootstrapped({
+        userId: user.id,
+        userEmail: user.email,
+        companyName: isOwner ? 'Avelonn' : (user.email?.split('@')[0] || 'Mon Entreprise').slice(0, 80),
+        countryCode: 'FR',
+        defaultLocale: 'fr',
+        currency: 'EUR',
+        replyToEmail: user.email ?? 'avelonnia.bf@gmail.com',
+        timezone: 'Europe/Paris',
+        markOnboardingCompleted: true,
+        client: supabase,
+      });
+      if (wsId) {
+        if (isOwner && isSupabaseAdminConfigured()) {
+          const admin = createSupabaseAdmin();
+          const { error: ownerUpdErr } = await admin
+            .from('workspaces')
+            .update({
+              plan_tier: 'PRO',
+              stripe_subscription_status: 'active',
+              trial_ends_at: null,
+              onboarding_completed: true,
+            })
+            .eq('id', wsId);
+          if (ownerUpdErr) {
             await admin
               .from('workspaces')
-              .update({
-                plan_tier: 'PRO',
-                stripe_subscription_status: 'active',
-                trial_ends_at: null,
-                onboarding_completed: true,
-              })
+              .update({ plan_tier: 'PRO', stripe_subscription_status: 'active' })
               .eq('id', wsId);
           }
-          const { data: createdWs } = await supabase
-            .from('workspaces')
-            .select('*')
-            .eq('id', wsId)
-            .maybeSingle();
-          if (createdWs) {
-            return {
-              userId: user.id,
-              userEmail: user.email ?? createdWs.reply_to_email,
-              workspace: {
-                ...(createdWs as WorkspaceRow),
-                plan_tier: 'PRO',
-                stripe_subscription_status: 'active',
-                trial_ends_at: null,
-                onboarding_completed: true,
-              },
-              isDemoMode: false,
-              isDemo: false,
-              hasUsedTrialForDemoEmail: false,
-            };
-          }
         }
-      } catch {
-        // Fallback to onboarding if RPC fails
+        resolvedWorkspace = await fetchUserWorkspace(supabase, user.id);
       }
+    } catch {
+      // Non-blocking fallback handled below
     }
-    redirect('/onboarding');
   }
 
-  let resolvedWorkspace = workspace as WorkspaceRow;
-  if (isOwner && (resolvedWorkspace.plan_tier !== 'PRO' || resolvedWorkspace.stripe_subscription_status !== 'active')) {
+  if (!resolvedWorkspace) {
+    if (isOwner) {
+      const nowIso = new Date().toISOString();
+      resolvedWorkspace = {
+        id: user.id,
+        owner_id: user.id,
+        company_name: 'Avelonn',
+        sender_name: 'Avelonn',
+        country_code: 'FR',
+        default_locale: 'fr',
+        reporting_currency: 'EUR',
+        reply_to_email: user.email ?? 'avelonnia.bf@gmail.com',
+        bcc_owner_email: null,
+        signature_text: null,
+        payment_instructions: null,
+        legal_late_notice_fr: null,
+        legal_late_notice_en: null,
+        reminder_timezone: 'Europe/Paris',
+        reminder_send_hour: 9,
+        reminder_weekdays_only: true,
+        reminders_global_enabled: true,
+        plan_tier: 'PRO',
+        stripe_customer_id: null,
+        stripe_subscription_status: 'active',
+        onboarding_completed: true,
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
+    } else {
+      redirect('/onboarding');
+    }
+  }
+
+  if (
+    isOwner &&
+    (resolvedWorkspace.plan_tier !== 'PRO' ||
+      resolvedWorkspace.stripe_subscription_status !== 'active' ||
+      !resolvedWorkspace.onboarding_completed)
+  ) {
     resolvedWorkspace = {
       ...resolvedWorkspace,
       plan_tier: 'PRO',
       stripe_subscription_status: 'active',
       trial_ends_at: null,
+      onboarding_completed: true,
     };
     if (isSupabaseAdminConfigured()) {
       try {
         const admin = createSupabaseAdmin();
-        await admin
+        const { error: ownerUpdErr } = await admin
           .from('workspaces')
           .update({
             plan_tier: 'PRO',
             stripe_subscription_status: 'active',
             trial_ends_at: null,
+            onboarding_completed: true,
           })
           .eq('id', resolvedWorkspace.id);
+        if (ownerUpdErr) {
+          await admin
+            .from('workspaces')
+            .update({ plan_tier: 'PRO', stripe_subscription_status: 'active' })
+            .eq('id', resolvedWorkspace.id);
+        }
       } catch {
         // Keep in-memory elevation
       }

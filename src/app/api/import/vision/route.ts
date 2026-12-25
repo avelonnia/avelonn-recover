@@ -4,6 +4,7 @@ import { getEffectivePlanLimits, isTrialExpired, type PlanTier } from '@/lib/pla
 import { validateUploadBuffer } from '@/lib/security/file-validation';
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { extractReceivableWithVision } from '@/lib/recover/vision-extractor';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -13,11 +14,7 @@ export async function POST(request: Request) {
   const rl = await checkRateLimit('vision-import', user.id, 15, '10 m');
   if (!rl.allowed) return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429 });
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, plan_tier, stripe_subscription_status, trial_started_at, trial_ends_at')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const tier = (workspace.plan_tier as PlanTier) ?? 'TRIAL';

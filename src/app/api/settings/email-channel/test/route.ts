@@ -7,6 +7,7 @@ import { checkRateLimit } from '@/lib/security/rate-limit';
 import { decryptSecret } from '@/lib/security/encryption';
 import { sendViaResend } from '@/lib/recover/resend-sender';
 import { translateSmtpErrorFR } from '@/lib/email/providers';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const testSchema = z.object({
   connectionId: z.string().uuid().optional().nullable(),
@@ -36,11 +37,7 @@ export async function POST(request: Request) {
   }
   const parsed = testSchema.safeParse(body);
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, company_name, sender_name, reply_to_email')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const admin = createSupabaseAdmin();

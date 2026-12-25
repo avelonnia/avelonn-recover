@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { todayInTimezoneISO } from '@/lib/billing/dates';
 import type { ContactRow, MeetingNoteRow } from '@/lib/types';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const createMeetingSchema = z.object({
   meetingType: z.enum(['CALL', 'VIDEO', 'IN_PERSON', 'EVENT']).default('CALL'),
@@ -37,11 +38,7 @@ export async function GET() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ message: 'Authentification requise.' }, { status: 401 });
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ notes: [] });
 
   const { data: notes, error } = await supabase
@@ -79,11 +76,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: 'Vérifiez les champs de votre note.' }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, reminder_timezone, reporting_currency, default_locale')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) {
     return NextResponse.json({ message: 'Espace introuvable.' }, { status: 404 });
   }

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { hasRecentReauthCookie } from '@/lib/security/reauth';
 import type { DnsRecordSpec } from '@/lib/types';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const domainSchema = z.object({
   connectionId: z.string().uuid().optional().nullable(),
@@ -70,11 +71,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'INVALID_DOMAIN', message: 'Domaine invalide.' }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, company_name, sender_name, reply_to_email')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const records = buildDnsRecords(domain);

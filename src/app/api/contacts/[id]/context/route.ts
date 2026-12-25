@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const contextSchema = z.object({
   relationTone: z.enum(['WARM_VOUS', 'FORMAL_VOUS', 'TU']).default('WARM_VOUS'),
@@ -37,11 +38,7 @@ export async function PUT(
     return NextResponse.json({ error: 'VALIDATION_ERROR' }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const d = parsed.data;

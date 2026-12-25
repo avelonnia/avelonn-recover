@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
 import { hasRecentReauthCookie } from '@/lib/security/reauth';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const resetSchema = z.object({
   confirmText: z.literal('RESET'),
@@ -30,11 +31,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const reauthOk = await hasRecentReauthCookie(user.id);

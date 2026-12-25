@@ -265,18 +265,28 @@ export function SettingsClient({
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)]">Paramètres &amp; Facturation</h1>
-          <HelpTip
-            title="Identité, SEPA & expédition"
-            description="Vos informations légales et votre IBAN/BIC servent à générer vos devis/factures PDF et QR codes SEPA. Aucun fonds client ne transite par Avelonn."
-            guideHref="/aide"
-          />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--ink-primary)]">Paramètres &amp; Facturation</h1>
+            <HelpTip
+              title="Identité, SEPA & expédition"
+              description="Vos informations légales et votre IBAN/BIC servent à générer vos devis/factures PDF et QR codes SEPA. Aucun fonds client ne transite par Avelonn."
+              guideHref="/aide"
+            />
+          </div>
+          <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+            Identité, banque et abonnement
+          </p>
         </div>
-        <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-          Identité, banque et abonnement
-        </p>
+        {!isDemo && (
+          <Link
+            href="/onboarding?reconfigure=1"
+            className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-hover)]"
+          >
+            Assistant de configuration
+          </Link>
+        )}
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">

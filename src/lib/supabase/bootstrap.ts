@@ -7,7 +7,8 @@ import {
   DEFAULT_REMINDER_TEMPLATES,
   type PlaybookType,
 } from '@/lib/recover/default-templates';
-import type { AutomationMode, CountryCode, Locale } from '@/lib/types';
+import { pickCanonicalWorkspace } from '@/lib/supabase/workspace-resolver';
+import type { AutomationMode, CountryCode, Locale, WorkspaceRow } from '@/lib/types';
 
 export interface BootstrapWorkspaceInput {
   userId: string;
@@ -107,14 +108,16 @@ export async function ensureWorkspaceBootstrapped(
   let workspaceId: string | null = null;
 
   for (const candidate of candidates) {
-    const { data: existing, error: selErr } = await candidate
+    const { data: existingRows, error: selErr } = await candidate
       .from('workspaces')
-      .select('id')
+      .select('*')
       .eq('owner_id', input.userId)
-      .maybeSingle();
+      .order('created_at', { ascending: true })
+      .limit(20);
     if (!selErr) {
       db = candidate;
-      workspaceId = existing?.id ?? null;
+      const canonical = pickCanonicalWorkspace((existingRows ?? []) as WorkspaceRow[]);
+      workspaceId = canonical?.id ?? null;
       break;
     }
     console.warn('[bootstrap] workspace lookup failed on candidate:', selErr.message);

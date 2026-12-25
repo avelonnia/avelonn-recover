@@ -10,11 +10,8 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('stripe_customer_id')
-    .eq('owner_id', user.id)
-    .maybeSingle();
+  const { fetchUserWorkspace } = await import('@/lib/supabase/workspace-resolver');
+  const workspace = await fetchUserWorkspace(supabase, user.id);
 
   const stripe = getStripeClient();
   const portalFallback = getStripeCustomerPortalFallbackUrl();

@@ -38,11 +38,8 @@ export async function POST(request: Request) {
     ? null
     : body.pendingPlan || cookiePending;
 
-  const { data: existingWs } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .maybeSingle();
+  const { fetchUserWorkspace } = await import('@/lib/supabase/workspace-resolver');
+  const existingWs = await fetchUserWorkspace(supabase, user.id);
 
   if (!existingWs) {
     const metaName =

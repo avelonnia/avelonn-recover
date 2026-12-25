@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PLAYBOOK_LABELS } from '@/lib/i18n';
@@ -40,7 +39,6 @@ export function OnboardingWizard({
   defaultBic = '',
   defaultSignature = '',
 }: OnboardingWizardProps) {
-  const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
   const [companyName, setCompanyName] = useState(defaultCompany);
   const [sirenSiret, setSirenSiret] = useState(defaultSiret);
@@ -83,6 +81,7 @@ export function OnboardingWizard({
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(json.message || 'Impossible de finaliser la configuration. Réessayez.');
+        setSubmitting(false);
         return;
       }
 
@@ -97,11 +96,9 @@ export function OnboardingWizard({
       }
 
       toast.success('Votre espace Avelonn Recover est prêt !');
-      router.push('/dashboard');
-      router.refresh();
+      window.location.assign('/dashboard');
     } catch {
       setError('Erreur réseau. Réessayez dans un instant.');
-    } finally {
       setSubmitting(false);
     }
   };

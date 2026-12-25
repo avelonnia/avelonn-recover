@@ -115,6 +115,8 @@ export function ConnexionClient({
           .from('workspaces')
           .select('id, require_otp_new_device')
           .eq('owner_id', user.id)
+          .order('created_at', { ascending: true })
+          .limit(1)
           .maybeSingle();
 
         if (ws?.require_otp_new_device) {
@@ -150,16 +152,14 @@ export function ConnexionClient({
       });
       const json = (await res.json().catch(() => ({}))) as { redirectTo?: string };
       if (res.ok && json.redirectTo && !json.redirectTo.startsWith('/checkout/start')) {
-        router.push(json.redirectTo);
-        router.refresh();
+        window.location.assign(json.redirectTo);
         return;
       }
     } catch {
       // Fallback to /dashboard (never checkout)
     }
 
-    router.push('/dashboard');
-    router.refresh();
+    window.location.assign('/dashboard');
   };
 
   const handleOAuth = async (provider: 'google' | 'azure') => {
@@ -279,13 +279,15 @@ export function ConnexionClient({
         password,
       });
       if (signInErr) {
-        setError('Identifiants invalides ou service de connexion momentanément indisponible.');
+        setError(
+          'Identifiants invalides. Si vous avez créé votre compte via Google, cliquez sur « Continuer avec Google » ou utilisez « Code email ».'
+        );
+        setLoading(false);
         return;
       }
       await finishLoginSession();
     } catch {
       setError('Le service de connexion est momentanément indisponible. Réessayez dans quelques instants.');
-    } finally {
       setLoading(false);
     }
   };

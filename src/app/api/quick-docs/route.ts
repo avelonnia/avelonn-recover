@@ -5,6 +5,7 @@ import { addDaysISO, isValidISODate, todayInTimezoneISO } from '@/lib/billing/da
 import { parseAmountToCents } from '@/lib/billing/money';
 import { ALLOWED_VAT_RATES_BPS, computeDocumentTotals } from '@/lib/billing/invoice-math';
 import type { ManualPaymentEntry, QuickDocumentLine, QuickDocumentRow } from '@/lib/types';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const lineInputSchema = z.object({
   label: z.string().trim().min(1).max(240),
@@ -198,11 +199,7 @@ export async function GET(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const url = new URL(request.url);
@@ -247,11 +244,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('*')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const d = parsed.data;
@@ -390,11 +383,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('*')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const { data: docRaw } = await supabase
@@ -775,11 +764,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'INVALID_ID' }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const { data: doc } = await supabase

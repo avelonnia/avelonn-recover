@@ -1,7 +1,8 @@
-import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createServerClient } from '@supabase/ssr';
+import { NextResponse, type NextRequest } from 'next/server';
 import { ensureWorkspaceBootstrapped } from '@/lib/supabase/bootstrap';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
+import { resolveSupabasePublicKey, resolveSupabasePublicUrl } from '@/lib/supabase/env';
 import { getAppUrl } from '@/lib/app-url';
 import {
   AUTH_ORIGIN_COOKIE,
@@ -9,11 +10,14 @@ import {
   resolvePostAuthRedirect,
 } from '@/lib/auth/post-auth-redirect';
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get('code');
   const oauthError = url.searchParams.get('error') || url.searchParams.get('error_code');
   const appUrl = getAppUrl(request);
+  const isHttps =
+    request.headers.get('x-forwarded-proto') === 'https' ||
+    url.protocol === 'https:';
 
   if (oauthError) {
     console.error('[auth/callback] oauth error received:', oauthError);
@@ -24,8 +28,42 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL('/connexion?error=oauth_failed', appUrl));
   }
 
+  const supabaseUrl = resolveSupabasePublicUrl();
+  const supabaseAnonKey = resolveSupabasePublicKey();
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.error('[auth/callback] missing Supabase public env vars');
+    return NextResponse.redirect(new URL('/connexion?error=oauth_failed', appUrl));
+  }
+
+  const cookiesToApply: Array<{
+    name: string;
+    value: string;
+    options?: Parameters<NextResponse['cookies']['set']>[2];
+  }> = [];
+
   try {
-    const supabase = await createClient();
+    const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            request.cookies.set(name, value);
+            cookiesToApply.push({
+              name,
+              value,
+              options: {
+                ...options,
+                sameSite: options?.sameSite ?? 'lax',
+                secure: options?.secure ?? isHttps,
+              },
+            });
+          });
+        },
+      },
+    });
+
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (error || !data?.user) {
       console.error('[auth/callback] exchangeCodeForSession failed:', error?.message);
@@ -33,11 +71,7 @@ export async function GET(request: Request) {
     }
 
     const user = data.user;
-    const { data: existingWs } = await supabase
-      .from('workspaces')
-      .select('id')
-      .eq('owner_id', user.id)
-      .maybeSingle();
+    const existingWs = await fetchUserWorkspace(supabase, user.id);
 
     if (!existingWs) {
       const metaName =
@@ -75,9 +109,8 @@ export async function GET(request: Request) {
       }
     }
 
-    const cookieStore = await cookies();
-    const authOrigin = cookieStore.get(AUTH_ORIGIN_COOKIE)?.value ?? null;
-    const rawPendingPlan = cookieStore.get(PENDING_PLAN_COOKIE)?.value ?? null;
+    const authOrigin = request.cookies.get(AUTH_ORIGIN_COOKIE)?.value ?? null;
+    const rawPendingPlan = request.cookies.get(PENDING_PLAN_COOKIE)?.value ?? null;
     const effectivePendingPlan = authOrigin === 'login' ? null : rawPendingPlan;
 
     const destination = await resolvePostAuthRedirect(user.id, effectivePendingPlan, {
@@ -86,14 +119,17 @@ export async function GET(request: Request) {
     });
 
     const res = NextResponse.redirect(new URL(destination, appUrl));
+    for (const c of cookiesToApply) {
+      res.cookies.set(c.name, c.value, c.options);
+    }
     res.cookies.delete(PENDING_PLAN_COOKIE);
     res.cookies.delete(AUTH_ORIGIN_COOKIE);
     res.cookies.delete('avelonn_demo');
     res.cookies.delete('avelonn_demo_email');
     res.cookies.delete('avelonn_demo_company');
     return res;
-  } catch {
-    console.error('[auth/callback] unexpected exception');
+  } catch (err) {
+    console.error('[auth/callback] unexpected exception:', err instanceof Error ? err.message : 'unknown');
     return NextResponse.redirect(new URL('/connexion?error=oauth_failed', appUrl));
   }
 }

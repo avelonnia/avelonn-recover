@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 export async function GET() {
   const supabase = await createClient();
@@ -8,11 +9,7 @@ export async function GET() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('*')
-    .eq('owner_id', user.id)
-    .maybeSingle();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
 
   if (!workspace) {
     return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });

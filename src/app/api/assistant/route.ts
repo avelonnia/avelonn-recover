@@ -9,6 +9,7 @@ import type {
   ReceivableRow,
   WorkspaceRow,
 } from '@/lib/types';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const postSchema = z.object({
   threadId: z.string().uuid().nullable().optional(),
@@ -140,11 +141,7 @@ export async function GET(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ message: 'Authentification requise.' }, { status: 401 });
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, plan_tier')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ message: 'Espace introuvable.' }, { status: 404 });
 
   const url = new URL(request.url);
@@ -205,11 +202,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: 'Saisissez un message d’au moins 2 caractères.' }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('*')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ message: 'Espace introuvable.' }, { status: 404 });
 
   const ws = workspace as WorkspaceRow;
@@ -407,11 +400,7 @@ export async function DELETE(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ message: 'Authentification requise.' }, { status: 401 });
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ message: 'Espace introuvable.' }, { status: 404 });
 
   const url = new URL(request.url);

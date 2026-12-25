@@ -105,16 +105,14 @@ export function InscriptionClient({
       });
       const json = (await res.json().catch(() => ({}))) as { redirectTo?: string };
       if (res.ok && json.redirectTo) {
-        router.push(json.redirectTo);
-        router.refresh();
+        window.location.assign(json.redirectTo);
         return;
       }
     } catch {
       // Fallback straight to checkout/start
     }
 
-    router.push(checkoutStartHref);
-    router.refresh();
+    window.location.assign(checkoutStartHref);
   };
 
   const handleOAuth = async (provider: 'google' | 'azure') => {

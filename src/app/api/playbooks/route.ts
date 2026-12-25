@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { getPlanLimits, type PlanTier } from '@/lib/plans';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const updatePlaybookSchema = z.object({
   id: z.string().uuid(),
@@ -34,11 +35,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, plan_tier, sender_name, reply_to_email')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   if (parsed.data.automation_mode === 'AUTO') {

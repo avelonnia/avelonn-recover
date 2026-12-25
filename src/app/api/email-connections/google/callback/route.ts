@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getAppUrl } from '@/lib/app-url';
 import { encryptSecret } from '@/lib/security/encryption';
 import { verifyScopedCookieValue } from '@/lib/security/reauth';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 export async function GET(request: NextRequest) {
   const appUrl = getAppUrl(request).replace(/\/+$/, '');
@@ -80,11 +81,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${appUrl}${returnTo}?email_error=oauth_failed`);
     }
 
-    const { data: workspace } = await supabase
-      .from('workspaces')
-      .select('id, company_name, sender_name')
-      .eq('owner_id', user.id)
-      .single();
+    const workspace = await fetchUserWorkspace(supabase, user.id);
     if (!workspace) {
       return NextResponse.redirect(`${appUrl}${returnTo}?email_error=oauth_failed`);
     }

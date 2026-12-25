@@ -42,11 +42,8 @@ export async function createStripeCheckoutForUser(params: {
   const interval: 'month' | 'year' =
     params.rawInterval === 'year' && isAnnualStripeConfigured() ? 'year' : 'month';
 
-  const { data: existingWs } = await supabase
-    .from('workspaces')
-    .select('id, stripe_customer_id, reply_to_email, plan_tier')
-    .eq('owner_id', user.id)
-    .maybeSingle();
+  const { fetchUserWorkspace } = await import('@/lib/supabase/workspace-resolver');
+  const existingWs = await fetchUserWorkspace(supabase, user.id);
 
   let workspace = existingWs;
   if (!workspace) {
@@ -61,10 +58,10 @@ export async function createStripeCheckoutForUser(params: {
     if (wsId) {
       const { data: fetched } = await supabase
         .from('workspaces')
-        .select('id, stripe_customer_id, reply_to_email, plan_tier')
+        .select('*')
         .eq('id', wsId)
         .maybeSingle();
-      workspace = fetched;
+      workspace = fetched as typeof workspace;
     }
   }
 

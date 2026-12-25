@@ -5,10 +5,17 @@ import { OnboardingWizard } from '@/components/onboarding/OnboardingWizard';
 
 export const dynamic = 'force-dynamic';
 
-export default async function OnboardingPage() {
+export default async function OnboardingPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ reconfigure?: string; edit?: string }>;
+}) {
   if (!isSupabaseConfigured()) {
     redirect('/connexion');
   }
+
+  const sp = searchParams ? await searchParams : undefined;
+  const isReconfigure = sp?.reconfigure === '1' || sp?.edit === '1';
 
   const supabase = await createClient();
   const {
@@ -25,15 +32,11 @@ export default async function OnboardingPage() {
     redirect('/tarifs?notice=subscription_required');
   }
 
-  if (routing.onboardingCompleted) {
+  if (routing.onboardingCompleted && !isReconfigure) {
     redirect('/dashboard');
   }
 
-  const { data: existingWs } = await supabase
-    .from('workspaces')
-    .select('id, company_name, reply_to_email, siren_siret, vat_number, bank_iban, bank_bic, signature_text')
-    .eq('owner_id', user.id)
-    .maybeSingle();
+  const existingWs = routing.workspace;
 
   const emailPrefix = user.email?.split('@')[0] ?? '';
   const rawCompany = existingWs?.company_name?.trim() ?? '';

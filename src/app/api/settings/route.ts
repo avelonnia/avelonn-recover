@@ -106,18 +106,18 @@ export async function PATCH(request: Request) {
     payload.bank_bic = cleanBic;
   }
 
+  const { fetchUserWorkspace } = await import('@/lib/supabase/workspace-resolver');
+  const currentWs = await fetchUserWorkspace(supabase, user.id);
+  if (!currentWs) {
+    return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+  }
+
   // Enforce recent re-authentication when modifying IBAN/BIC
   if (payload.bank_iban !== undefined || payload.bank_bic !== undefined) {
-    const { data: currentWs } = await supabase
-      .from('workspaces')
-      .select('bank_iban, bank_bic')
-      .eq('owner_id', user.id)
-      .maybeSingle();
-
     const ibanChanged =
-      payload.bank_iban !== undefined && (payload.bank_iban ?? null) !== (currentWs?.bank_iban ?? null);
+      payload.bank_iban !== undefined && (payload.bank_iban ?? null) !== (currentWs.bank_iban ?? null);
     const bicChanged =
-      payload.bank_bic !== undefined && (payload.bank_bic ?? null) !== (currentWs?.bank_bic ?? null);
+      payload.bank_bic !== undefined && (payload.bank_bic ?? null) !== (currentWs.bank_bic ?? null);
 
     if (ibanChanged || bicChanged) {
       const { hasRecentReauthCookie } = await import('@/lib/security/reauth');
@@ -152,12 +152,34 @@ export async function PATCH(request: Request) {
   const { data, error } = await supabase
     .from('workspaces')
     .update(payload)
-    .eq('owner_id', user.id)
+    .eq('id', currentWs.id)
     .select('*')
-    .single();
+    .maybeSingle();
 
   if (error || !data) {
-    return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
+    // Fallback removing newer optional columns that might be absent in legacy remote schemas
+    const corePayload = { ...payload };
+    delete corePayload.brand_primary_color;
+    delete corePayload.brand_secondary_color;
+    delete corePayload.brand_surface_style;
+    delete corePayload.theme_mode;
+    delete corePayload.require_otp_new_device;
+    delete corePayload.onboarding_checklist_dismissed;
+    delete corePayload.holiday_pause_start;
+    delete corePayload.holiday_pause_end;
+
+    const retry = await supabase
+      .from('workspaces')
+      .update(corePayload)
+      .eq('id', currentWs.id)
+      .select('*')
+      .maybeSingle();
+
+    if (retry.error || !retry.data) {
+      console.error('[api/settings] update failed:', error?.message, retry.error?.message);
+      return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true, workspace: retry.data });
   }
 
   return NextResponse.json({ ok: true, workspace: data });

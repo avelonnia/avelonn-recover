@@ -51,9 +51,9 @@ export async function proxy(request: NextRequest) {
   const isHttps = isHttpsRequest(request);
   const requestHeaders = new Headers(request.headers);
 
-  // Safety net: if Supabase OAuth ever falls back to Site URL (/?code=...), forward cleanly to /auth/callback
+  // Safety net: if Supabase OAuth ever falls back to Site URL (/?code=...) or /connexion?code=..., forward cleanly to /auth/callback
   if (
-    pathname === '/' &&
+    (pathname === '/' || pathname === '/connexion' || pathname === '/login') &&
     (request.nextUrl.searchParams.has('code') || request.nextUrl.searchParams.has('error_code'))
   ) {
     const cbUrl = new URL('/auth/callback', request.url);

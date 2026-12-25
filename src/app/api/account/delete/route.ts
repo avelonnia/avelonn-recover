@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
 import { hasRecentReauthCookie } from '@/lib/security/reauth';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 export async function DELETE() {
   const supabase = await createClient();
@@ -20,11 +21,7 @@ export async function DELETE() {
 
   const admin = createSupabaseAdmin();
 
-  const { data: workspace } = await admin
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .maybeSingle();
+  const workspace = await fetchUserWorkspace(admin, user.id);
 
   if (workspace) {
     const { data: files } = await admin.storage.from('recover-pdfs').list(workspace.id);

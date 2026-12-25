@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { encryptSecret } from '@/lib/security/encryption';
 import { hasRecentReauthCookie } from '@/lib/security/reauth';
 import { loadWorkspaceEmailConnections, toPublicEmailConnection } from '@/lib/email/connections';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const mailboxSchema = z.object({
   id: z.string().uuid().optional().nullable(),
@@ -38,11 +39,7 @@ export async function GET() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, company_name, sender_name, reply_to_email')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const connections = await loadWorkspaceEmailConnections(supabase, workspace);
@@ -73,11 +70,7 @@ async function upsertMailbox(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', message: 'Vérifiez les champs saisis.' }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, company_name, sender_name, reply_to_email')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const d = parsed.data;
@@ -232,11 +225,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR' }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, company_name, sender_name, reply_to_email')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   await supabase
@@ -271,11 +260,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'INVALID_ID' }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, company_name, sender_name, reply_to_email')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   await supabase

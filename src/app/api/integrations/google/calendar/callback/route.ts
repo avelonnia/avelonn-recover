@@ -4,6 +4,7 @@ import { getAppUrl } from '@/lib/app-url';
 import { decryptSecret, encryptSecret } from '@/lib/security/encryption';
 import { verifyScopedCookieValue } from '@/lib/security/reauth';
 import { getGoogleCalendarOAuthConfig } from '@/lib/calendar/google';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 export async function GET(request: NextRequest) {
   const appUrl = getAppUrl(request).replace(/\/+$/, '');
@@ -80,11 +81,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${appUrl}${returnTo}?calendar_error=oauth_failed`);
     }
 
-    const { data: workspace } = await supabase
-      .from('workspaces')
-      .select('id')
-      .eq('owner_id', user.id)
-      .single();
+    const workspace = await fetchUserWorkspace(supabase, user.id);
     if (!workspace) {
       return NextResponse.redirect(`${appUrl}${returnTo}?calendar_error=oauth_failed`);
     }

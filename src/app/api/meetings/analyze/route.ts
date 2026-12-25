@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getEffectivePlanLimits, isTrialExpired, type PlanTier } from '@/config/plans';
 import { addDaysISO, todayInTimezoneISO } from '@/lib/billing/dates';
 import type { ContactRelationTone, MeetingType, WorkspaceRow } from '@/lib/types';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const analyzeSchema = z.object({
   meetingType: z.enum(['CALL', 'VIDEO', 'IN_PERSON', 'EVENT']).default('CALL'),
@@ -217,11 +218,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: 'Saisissez au moins quelques mots de compte-rendu.' }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('*')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) {
     return NextResponse.json({ message: 'Espace introuvable.' }, { status: 404 });
   }

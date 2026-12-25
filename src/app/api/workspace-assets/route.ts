@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const ALLOWED_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -15,11 +16,7 @@ export async function GET(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, document_branding')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const branding = (workspace.document_branding ?? {}) as Record<string, unknown>;
@@ -40,11 +37,7 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, document_branding')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   let formData: FormData;
@@ -90,7 +83,7 @@ export async function POST(request: Request) {
 
   const currentBranding =
     workspace.document_branding && typeof workspace.document_branding === 'object'
-      ? (workspace.document_branding as Record<string, unknown>)
+      ? (workspace.document_branding as unknown as Record<string, unknown>)
       : {};
   const nextBranding = {
     ...currentBranding,
@@ -124,16 +117,12 @@ export async function DELETE(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, document_branding')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const currentBranding =
     workspace.document_branding && typeof workspace.document_branding === 'object'
-      ? (workspace.document_branding as Record<string, unknown>)
+      ? (workspace.document_branding as unknown as Record<string, unknown>)
       : {};
   const field = kind === 'signature' ? 'signature_path' : 'logo_path';
   const existingPath = currentBranding[field];

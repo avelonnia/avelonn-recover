@@ -1,8 +1,11 @@
-import { NextResponse } from 'next/server';
+import { createServerClient } from '@supabase/ssr';
+import { NextResponse, type NextRequest } from 'next/server';
 import type Stripe from 'stripe';
-import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { isSupabaseConfigured } from '@/lib/supabase/server';
 import { createSupabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase/admin';
 import { ensureWorkspaceBootstrapped } from '@/lib/supabase/bootstrap';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
+import { resolveSupabasePublicKey, resolveSupabasePublicUrl } from '@/lib/supabase/env';
 import { getStripeClient } from '@/lib/stripe';
 import { getAppUrl } from '@/lib/app-url';
 import { normalizePlanTier } from '@/lib/plans';
@@ -13,16 +16,50 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const sessionId = url.searchParams.get('session_id')?.trim() || '';
   const appUrl = getAppUrl(request);
+  const isHttps =
+    request.headers.get('x-forwarded-proto') === 'https' ||
+    url.protocol === 'https:';
 
   if (!isSupabaseConfigured()) {
     return NextResponse.redirect(new URL('/connexion', appUrl));
   }
 
-  const supabase = await createClient();
+  const cookiesToApply: Array<{
+    name: string;
+    value: string;
+    options?: Parameters<NextResponse['cookies']['set']>[2];
+  }> = [];
+
+  const supabase = createServerClient(
+    resolveSupabasePublicUrl(),
+    resolveSupabasePublicKey(),
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            request.cookies.set(name, value);
+            cookiesToApply.push({
+              name,
+              value,
+              options: {
+                ...options,
+                sameSite: options?.sameSite ?? 'lax',
+                secure: options?.secure ?? isHttps,
+              },
+            });
+          });
+        },
+      },
+    }
+  );
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -31,11 +68,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL('/connexion', appUrl));
   }
 
-  const { data: existingWs } = await supabase
-    .from('workspaces')
-    .select('id, onboarding_completed')
-    .eq('owner_id', user.id)
-    .maybeSingle();
+  const existingWs = await fetchUserWorkspace(supabase, user.id);
 
   const existingOnboardingCompleted = Boolean(existingWs?.onboarding_completed);
 
@@ -181,6 +214,9 @@ export async function GET(request: Request) {
   });
 
   const res = NextResponse.redirect(new URL(destination, appUrl));
+  for (const c of cookiesToApply) {
+    res.cookies.set(c.name, c.value, c.options);
+  }
   res.cookies.delete(PENDING_PLAN_COOKIE);
   res.cookies.delete('avelonn_demo');
   res.cookies.delete('avelonn_demo_email');

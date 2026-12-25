@@ -19,12 +19,15 @@ export async function POST() {
   }
 
   const newSecret = `whsec_${randomBytes(24).toString('hex')}`;
+  const { fetchUserWorkspace } = await import('@/lib/supabase/workspace-resolver');
+  const workspace = await fetchUserWorkspace(supabase, user.id);
+  if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
   const { data, error } = await supabase
     .from('workspaces')
     .update({ inbound_webhook_secret: newSecret })
-    .eq('owner_id', user.id)
+    .eq('id', workspace.id)
     .select('inbound_webhook_secret')
-    .single();
+    .maybeSingle();
 
   if (error || !data) {
     return NextResponse.json({ error: 'REGENERATE_FAILED' }, { status: 500 });

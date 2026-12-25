@@ -8,12 +8,22 @@ export function isValidISODate(value: string | null | undefined): value is strin
 }
 
 export function todayInTimezoneISO(timezone: string, now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+  const safeTz = timezone?.trim() || 'Europe/Paris';
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: safeTz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+  } catch {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Paris',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+  }
 }
 
 export function isWeekdayISO(isoDate: string): boolean {

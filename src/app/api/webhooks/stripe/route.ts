@@ -82,21 +82,27 @@ export async function POST(request: Request) {
         .maybeSingle();
       if (wsByRefId?.id) return wsByRefId.id;
 
-      const { data: wsByRefOwner } = await admin
+      const { data: wsByRefOwners } = await admin
         .from('workspaces')
-        .select('id')
+        .select('*')
         .eq('owner_id', candidates.clientRefId)
-        .maybeSingle();
-      if (wsByRefOwner?.id) return wsByRefOwner.id;
+        .order('created_at', { ascending: true })
+        .limit(20);
+      const { pickCanonicalWorkspace } = await import('@/lib/supabase/workspace-resolver');
+      const refCanonical = pickCanonicalWorkspace((wsByRefOwners ?? []) as import('@/lib/types').WorkspaceRow[]);
+      if (refCanonical?.id) return refCanonical.id;
     }
 
     if (candidates.userId) {
-      const { data: wsByOwner } = await admin
+      const { data: wsByOwners } = await admin
         .from('workspaces')
-        .select('id')
+        .select('*')
         .eq('owner_id', candidates.userId)
-        .maybeSingle();
-      if (wsByOwner?.id) return wsByOwner.id;
+        .order('created_at', { ascending: true })
+        .limit(20);
+      const { pickCanonicalWorkspace } = await import('@/lib/supabase/workspace-resolver');
+      const ownerCanonical = pickCanonicalWorkspace((wsByOwners ?? []) as import('@/lib/types').WorkspaceRow[]);
+      if (ownerCanonical?.id) return ownerCanonical.id;
     }
 
     if (candidates.customerId) {

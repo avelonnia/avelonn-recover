@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createSupabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase/admin';
 import { isOwnerAdminEmail } from '@/lib/auth/owner';
 import { ensureWorkspaceBootstrapped } from '@/lib/supabase/bootstrap';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 import { getStripeClient } from '@/lib/stripe';
 import { normalizePlanTier } from '@/lib/plans';
 import type { WorkspaceRow } from '@/lib/types';
@@ -311,27 +312,7 @@ export async function getWorkspaceRoutingState(
   const adminClient = isSupabaseAdminConfigured() ? createSupabaseAdmin() : null;
   const writer = adminClient ?? supabase;
 
-  let workspace: WorkspaceRow | null = null;
-  const { data: ssrWs, error: ssrErr } = await supabase
-    .from('workspaces')
-    .select('*')
-    .eq('owner_id', user.id)
-    .maybeSingle();
-
-  if (!ssrErr && ssrWs) {
-    workspace = ssrWs as WorkspaceRow;
-  } else if (adminClient) {
-    try {
-      const { data: adminWs } = await adminClient
-        .from('workspaces')
-        .select('*')
-        .eq('owner_id', user.id)
-        .maybeSingle();
-      if (adminWs) workspace = adminWs as WorkspaceRow;
-    } catch {
-      // Ignore fallback lookup error
-    }
-  }
+  let workspace = await fetchUserWorkspace(supabase, user.id);
 
   if (isOwner) {
     if (!workspace) {
@@ -349,7 +330,7 @@ export async function getWorkspaceRoutingState(
       });
       if (wsId) {
         try {
-          await writer
+          const { error: ownerUpdErr } = await writer
             .from('workspaces')
             .update({
               plan_tier: 'PRO',
@@ -358,17 +339,19 @@ export async function getWorkspaceRoutingState(
               onboarding_completed: true,
             })
             .eq('id', wsId);
+          if (ownerUpdErr) {
+            await writer
+              .from('workspaces')
+              .update({
+                plan_tier: 'PRO',
+                stripe_subscription_status: 'active',
+              })
+              .eq('id', wsId);
+          }
         } catch {
           // Non-blocking owner update
         }
-        const { data: createdWs } = await writer
-          .from('workspaces')
-          .select('*')
-          .eq('id', wsId)
-          .maybeSingle();
-        if (createdWs) {
-          workspace = createdWs as WorkspaceRow;
-        }
+        workspace = await fetchUserWorkspace(writer, user.id);
       }
     }
 
@@ -387,7 +370,7 @@ export async function getWorkspaceRoutingState(
       };
       if (adminClient) {
         try {
-          await adminClient
+          const { error: ownerUpdErr } = await adminClient
             .from('workspaces')
             .update({
               plan_tier: 'PRO',
@@ -396,6 +379,15 @@ export async function getWorkspaceRoutingState(
               onboarding_completed: true,
             })
             .eq('id', workspace.id);
+          if (ownerUpdErr) {
+            await adminClient
+              .from('workspaces')
+              .update({
+                plan_tier: 'PRO',
+                stripe_subscription_status: 'active',
+              })
+              .eq('id', workspace.id);
+          }
         } catch {
           // Keep in-memory elevation
         }

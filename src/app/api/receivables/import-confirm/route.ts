@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { isValidISODate, todayInTimezoneISO } from '@/lib/billing/dates';
 import { DOC_TYPE_TO_PLAYBOOK } from '@/lib/i18n';
 import { getEffectivePlanLimits, type PlanTier } from '@/lib/plans';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const itemSchema = z.object({
   docType: z.enum(['INVOICE', 'QUOTE', 'LEAD', 'CALL_FOLLOWUP', 'REACTIVATION']),
@@ -47,11 +48,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id, reminder_timezone, plan_tier')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const limits = getEffectivePlanLimits((workspace.plan_tier as PlanTier) ?? 'TRIAL', user.email);

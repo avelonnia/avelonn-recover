@@ -8,6 +8,7 @@ import { todayInTimezoneISO } from '@/lib/billing/dates';
 import { renderReminderEmail } from '@/lib/recover/templates';
 import { sendWorkspaceEmail } from '@/lib/recover/email-sender';
 import type { DocType } from '@/lib/recover/default-templates';
+import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const testEmailSchema = z.object({
   ruleId: z.string().uuid(),
@@ -37,11 +38,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('*')
-    .eq('owner_id', user.id)
-    .single();
+  const workspace = await fetchUserWorkspace(supabase, user.id);
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const { data: rule } = await supabase
