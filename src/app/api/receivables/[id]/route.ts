@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { getServerEnv } from '@/lib/env';
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { addDaysISO, todayInTimezoneISO } from '@/lib/billing/dates';
@@ -9,7 +9,7 @@ import { evaluateSendGuards } from '@/lib/recover/guards';
 import { renderReminderEmail } from '@/lib/recover/templates';
 import { signUnsubscribeToken } from '@/lib/security/tokens';
 import { sendWorkspaceEmail } from '@/lib/recover/email-sender';
-import { getPlanLimits, isTrialExpired, type PlanTier } from '@/lib/plans';
+import { getEffectivePlanLimits, isTrialExpired, type PlanTier } from '@/config/plans';
 import type { PlaybookType } from '@/lib/recover/default-templates';
 import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
@@ -78,22 +78,70 @@ export async function PATCH(
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+  const db = getBestDbClient(supabase);
 
   if (parsed.data.action === 'RESOLVE') {
-    const { data, error } = await supabase.rpc('resolve_receivable', {
+    const rpcRes = await supabase.rpc('resolve_receivable', {
       p_receivable_id: id,
       p_new_status: parsed.data.newStatus,
     });
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+    if (!rpcRes.error && rpcRes.data) {
+      return NextResponse.json({ ok: true, receivable: rpcRes.data });
     }
-    return NextResponse.json({ ok: true, receivable: data });
+
+    // Fallback when RPC is absent or blocked by legacy RLS
+    const { data: current } = await db
+      .from('receivables')
+      .select('id, total_cents, last_contacted_at')
+      .eq('id', id)
+      .eq('workspace_id', workspace.id)
+      .maybeSingle();
+    if (!current) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+
+    const nowIso = new Date().toISOString();
+    const isResolvedPaid = parsed.data.newStatus === 'PAID';
+    const isRecovered =
+      (isResolvedPaid || parsed.data.newStatus === 'WON' || parsed.data.newStatus === 'CONVERTED') &&
+      Boolean(current.last_contacted_at);
+
+    const patch: Record<string, unknown> = {
+      status: parsed.data.newStatus,
+      reminders_paused: true,
+    };
+    if (isResolvedPaid) {
+      patch.paid_at = nowIso;
+      patch.amount_paid_cents = current.total_cents;
+    }
+    if (isRecovered) {
+      patch.recovered_by_avelonn = true;
+    }
+
+    const { data: updated, error: updErr } = await db
+      .from('receivables')
+      .update(patch)
+      .eq('id', id)
+      .eq('workspace_id', workspace.id)
+      .select('*')
+      .maybeSingle();
+
+    if (updErr || !updated) {
+      return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
+    }
+
+    await db
+      .from('reminder_logs')
+      .update({ status: 'CANCELLED', skip_reason: 'RESOLVED_BY_USER' })
+      .eq('receivable_id', id)
+      .eq('workspace_id', workspace.id)
+      .in('status', ['DRAFT_REVIEW', 'QUEUED']);
+
+    return NextResponse.json({ ok: true, receivable: updated });
   }
 
   if (parsed.data.action === 'RESTORE_STATUS') {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('receivables')
       .update({
         status: parsed.data.previousStatus,
@@ -103,48 +151,48 @@ export async function PATCH(
       .eq('id', id)
       .eq('workspace_id', workspace.id)
       .select('*')
-      .single();
-    if (error) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
+      .maybeSingle();
+    if (error || !data) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
     return NextResponse.json({ ok: true, receivable: data });
   }
 
   if (parsed.data.action === 'SNOOZE') {
     const todayISO = todayInTimezoneISO(workspace.reminder_timezone);
     const snoozedUntil = addDaysISO(todayISO, parsed.data.days);
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('receivables')
       .update({ snoozed_until: snoozedUntil, status: 'SNOOZED' })
       .eq('id', id)
       .eq('workspace_id', workspace.id)
       .select('*')
-      .single();
-    if (error) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
+      .maybeSingle();
+    if (error || !data) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
     return NextResponse.json({ ok: true, receivable: data });
   }
 
   if (parsed.data.action === 'TOGGLE_PAUSE') {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('receivables')
       .update({ reminders_paused: parsed.data.paused })
       .eq('id', id)
       .eq('workspace_id', workspace.id)
       .select('*')
-      .single();
-    if (error) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
+      .maybeSingle();
+    if (error || !data) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
     return NextResponse.json({ ok: true, receivable: data });
   }
 
   if (parsed.data.action === 'CALL_DONE') {
-    const { data: rec } = await supabase
+    const { data: rec } = await db
       .from('receivables')
       .select('id, doc_type, due_date')
       .eq('id', id)
       .eq('workspace_id', workspace.id)
-      .single();
+      .maybeSingle();
     if (!rec) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
     const todayISO = todayInTimezoneISO(workspace.reminder_timezone);
     const nextStatus = rec.doc_type === 'INVOICE' && rec.due_date < todayISO ? 'OVERDUE' : 'PENDING';
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('receivables')
       .update({
         status: nextStatus,
@@ -155,21 +203,21 @@ export async function PATCH(
       .eq('id', id)
       .eq('workspace_id', workspace.id)
       .select('*')
-      .single();
-    if (error) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
+      .maybeSingle();
+    if (error || !data) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
     return NextResponse.json({ ok: true, receivable: data });
   }
 
   if (parsed.data.action === 'PREPARE_FIRST_DRAFT') {
-    const { data: rec } = await supabase
+    const { data: rec } = await db
       .from('receivables')
       .select('*, contacts(*)')
       .eq('id', id)
       .eq('workspace_id', workspace.id)
-      .single();
+      .maybeSingle();
     if (!rec || !rec.contacts) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
     const contact = Array.isArray(rec.contacts) ? rec.contacts[0] : rec.contacts;
-    const { data: rule } = await supabase
+    const { data: rule } = await db
       .from('reminder_rules')
       .select('*')
       .eq('workspace_id', workspace.id)
@@ -214,8 +262,7 @@ export async function PATCH(
     });
     if (!rendered.ok) return NextResponse.json({ error: rendered.reason }, { status: 400 });
 
-    const admin = createSupabaseAdmin();
-    const { data: draftLog, error: logErr } = await admin
+    const { data: draftLog, error: logErr } = await db
       .from('reminder_logs')
       .insert({
         workspace_id: workspace.id,
@@ -232,50 +279,73 @@ export async function PATCH(
         status: 'DRAFT_REVIEW',
       })
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (logErr || !draftLog) return NextResponse.json({ error: 'DRAFT_CREATE_FAILED' }, { status: 500 });
     return NextResponse.json({ ok: true, draftLog });
   }
 
   if (parsed.data.action === 'MARK_EXTERNAL_SENT') {
-    const { data: rec } = await supabase
+    const { data: rec } = await db
       .from('receivables')
       .select('id, doc_number, contacts(*)')
       .eq('id', id)
       .eq('workspace_id', workspace.id)
-      .single();
+      .maybeSingle();
     if (!rec || !rec.contacts) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
     const contact = Array.isArray(rec.contacts) ? rec.contacts[0] : rec.contacts;
     const nowIso = new Date().toISOString();
-    const admin = createSupabaseAdmin();
+    const cycleKey = `EXTERNAL_${Date.now()}`;
+    const subjectRendered = parsed.data.subjectOverride?.trim() || `Relance externe — ${rec.doc_number}`;
+    const bodyRendered = parsed.data.bodyOverride?.trim() || null;
 
-    const { error: insertErr } = await admin.from('reminder_logs').insert({
+    let insertRes = await db.from('reminder_logs').insert({
       workspace_id: workspace.id,
       receivable_id: rec.id,
       rule_id: parsed.data.ruleId ?? null,
       delivery_method: 'EXTERNAL_MANUAL',
-      cycle_key: `EXTERNAL_${Date.now()}`,
+      cycle_key: cycleKey,
       trigger_type: 'EXTERNAL_MANUAL',
       recipient_email: contact.email_primary,
       cc_emails: contact.email_cc ?? [],
       bcc_emails: [],
-      subject_rendered: parsed.data.subjectOverride?.trim() || `Relance externe — ${rec.doc_number}`,
-      body_rendered: parsed.data.bodyOverride?.trim() || null,
+      subject_rendered: subjectRendered,
+      body_rendered: bodyRendered,
       status: 'SENT',
       approved_at: nowIso,
       approved_by: user.id,
       sent_at: nowIso,
     });
 
-    if (insertErr) {
+    if (insertRes.error) {
+      // Fallback for v1 CHECK (trigger_type IN ('AUTO','MANUAL','TEST')) and without delivery_method column
+      insertRes = await db.from('reminder_logs').insert({
+        workspace_id: workspace.id,
+        receivable_id: rec.id,
+        rule_id: parsed.data.ruleId ?? null,
+        cycle_key: cycleKey,
+        trigger_type: 'MANUAL',
+        recipient_email: contact.email_primary,
+        cc_emails: contact.email_cc ?? [],
+        bcc_emails: [],
+        subject_rendered: subjectRendered,
+        body_rendered: bodyRendered,
+        status: 'SENT',
+        approved_at: nowIso,
+        approved_by: user.id,
+        sent_at: nowIso,
+      });
+    }
+
+    if (insertRes.error) {
       return NextResponse.json({ error: 'MARK_EXTERNAL_FAILED' }, { status: 500 });
     }
 
-    await admin
+    await db
       .from('receivables')
       .update({ last_contacted_at: nowIso })
-      .eq('id', rec.id);
+      .eq('id', rec.id)
+      .eq('workspace_id', workspace.id);
 
     return NextResponse.json({ ok: true, markedExternal: true, sentAt: nowIso });
   }
@@ -283,12 +353,16 @@ export async function PATCH(
   // MANUAL_SEND
   const planTier = (workspace.plan_tier as PlanTier) ?? 'TRIAL';
   if (
-    isTrialExpired({
-      plan_tier: planTier,
-      stripe_subscription_status: workspace.stripe_subscription_status,
-      trial_ends_at: workspace.trial_ends_at,
-      trial_started_at: workspace.trial_started_at,
-    })
+    isTrialExpired(
+      {
+        plan_tier: planTier,
+        stripe_subscription_status: workspace.stripe_subscription_status,
+        trial_ends_at: workspace.trial_ends_at,
+        trial_started_at: workspace.trial_started_at,
+      },
+      Date.now(),
+      user.email
+    )
   ) {
     return NextResponse.json(
       { error: 'TRIAL_EXPIRED', message: 'Votre essai gratuit est terminé. Choisissez Standard ou Pro pour envoyer de nouvelles relances.' },
@@ -299,10 +373,9 @@ export async function PATCH(
   const rl = await checkRateLimit('manual-send', user.id, 30, '10 m');
   if (!rl.allowed) return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429 });
 
-  const admin = createSupabaseAdmin();
-  const limits = getPlanLimits(planTier);
+  const limits = getEffectivePlanLimits(planTier, user.email);
   if (limits.maxSentEmails !== null) {
-    const { count } = await admin
+    const { count } = await db
       .from('reminder_logs')
       .select('id', { count: 'exact', head: true })
       .eq('workspace_id', workspace.id)
@@ -316,26 +389,26 @@ export async function PATCH(
     }
   }
 
-  const { data: rec } = await supabase
+  const { data: rec } = await db
     .from('receivables')
     .select('*, contacts(*)')
     .eq('id', id)
     .eq('workspace_id', workspace.id)
-    .single();
+    .maybeSingle();
   if (!rec || !rec.contacts) {
     return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
   }
 
   const contact = Array.isArray(rec.contacts) ? rec.contacts[0] : rec.contacts;
-  const { data: playbook } = await supabase
+  const { data: playbook } = await db
     .from('playbooks')
     .select('*')
     .eq('id', rec.playbook_id)
     .maybeSingle();
 
   const { data: rule } = parsed.data.ruleId
-    ? await supabase.from('reminder_rules').select('*').eq('id', parsed.data.ruleId).eq('workspace_id', workspace.id).maybeSingle()
-    : await supabase
+    ? await db.from('reminder_rules').select('*').eq('id', parsed.data.ruleId).eq('workspace_id', workspace.id).maybeSingle()
+    : await db
         .from('reminder_rules')
         .select('*')
         .eq('workspace_id', workspace.id)
@@ -426,7 +499,7 @@ export async function PATCH(
 
   const sendRes = await sendWorkspaceEmail({
     workspaceId: workspace.id,
-    admin,
+    admin: db,
     emailConnectionId: resolvedConnId,
     senderLabel: rule?.sender_name_override || workspace.sender_name || workspace.company_name,
     replyTo: rule?.reply_to_override || workspace.reply_to_email,
@@ -443,7 +516,7 @@ export async function PATCH(
   const nowIso = new Date().toISOString();
 
   if (!sendRes.ok) {
-    await admin.from('reminder_logs').insert({
+    const failLog = await db.from('reminder_logs').insert({
       workspace_id: workspace.id,
       receivable_id: rec.id,
       rule_id: rule?.id ?? null,
@@ -456,10 +529,24 @@ export async function PATCH(
       status: 'FAILED',
       error_message: `RESEND_${sendRes.status}`,
     });
+    if (failLog.error) {
+      await db.from('reminder_logs').insert({
+        workspace_id: workspace.id,
+        receivable_id: rec.id,
+        rule_id: rule?.id ?? null,
+        cycle_key: cycleKey,
+        trigger_type: 'MANUAL',
+        recipient_email: contact.email_primary,
+        subject_rendered: rendered.subject,
+        body_rendered: rendered.text,
+        status: 'FAILED',
+        error_message: `RESEND_${sendRes.status}`,
+      });
+    }
     return NextResponse.json({ error: `RESEND_${sendRes.status}` }, { status: 502 });
   }
 
-  await admin.from('reminder_logs').insert({
+  const okLog = await db.from('reminder_logs').insert({
     workspace_id: workspace.id,
     receivable_id: rec.id,
     rule_id: rule?.id ?? null,
@@ -478,11 +565,31 @@ export async function PATCH(
     approved_by: user.id,
     sent_at: nowIso,
   });
+  if (okLog.error) {
+    await db.from('reminder_logs').insert({
+      workspace_id: workspace.id,
+      receivable_id: rec.id,
+      rule_id: rule?.id ?? null,
+      cycle_key: cycleKey,
+      trigger_type: 'MANUAL',
+      recipient_email: contact.email_primary,
+      cc_emails: ccList,
+      bcc_emails: bccList,
+      subject_rendered: rendered.subject,
+      body_rendered: rendered.text,
+      resend_message_id: sendRes.id,
+      status: 'SENT',
+      approved_at: nowIso,
+      approved_by: user.id,
+      sent_at: nowIso,
+    });
+  }
 
-  await admin
+  await db
     .from('receivables')
     .update({ last_contacted_at: nowIso })
-    .eq('id', rec.id);
+    .eq('id', rec.id)
+    .eq('workspace_id', workspace.id);
 
   return NextResponse.json({ ok: true, resendId: sendRes.id });
 }

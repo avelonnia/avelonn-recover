@@ -182,10 +182,13 @@ export function AppShell({
   const handleSignOut = async () => {
     clearPublishedBrandTheme(demoActive);
     if (demoActive) {
-      await fetch('/api/demo/exit', { method: 'POST' });
-    } else if (isSupabaseClientConfigured()) {
-      const supabase = createClient();
-      await supabase.auth.signOut();
+      await fetch('/api/demo/exit', { method: 'POST' }).catch(() => undefined);
+    } else {
+      if (isSupabaseClientConfigured()) {
+        const supabase = createClient();
+        await supabase.auth.signOut().catch(() => undefined);
+      }
+      await fetch('/api/auth/signout', { method: 'POST' }).catch(() => undefined);
     }
     router.push('/connexion');
     router.refresh();
@@ -264,7 +267,7 @@ export function AppShell({
         <LayoutGroup id="sidebar-active-nav">
           <nav className="space-y-0.5">
             {navItems.map((item) => {
-              const targetHref = demoActive && item.href === '/dashboard' ? '/demo' : item.href;
+              const targetHref = demoActive ? '/demo' : item.href;
               const active =
                 pathname === targetHref ||
                 pathname.startsWith(`${targetHref}/`) ||
@@ -274,6 +277,7 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={targetHref}
+                  prefetch={!demoActive}
                   onClick={(e) => {
                     setMobileOpen(false);
                     if (demoActive && item.href !== '/dashboard') {
@@ -316,7 +320,8 @@ export function AppShell({
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  href={demoActive ? '/demo' : item.href}
+                  prefetch={!demoActive}
                   onClick={(e) => {
                     setMobileOpen(false);
                     if (demoActive) {
@@ -382,12 +387,16 @@ export function AppShell({
           workspace.plan_tier === 'TRIAL' &&
           (() => {
             const daysLeft = getTrialDaysRemaining(workspace.trial_ends_at, workspace.trial_started_at);
-            const expired = isTrialExpired({
-              plan_tier: workspace.plan_tier,
-              stripe_subscription_status: workspace.stripe_subscription_status,
-              trial_ends_at: workspace.trial_ends_at,
-              trial_started_at: workspace.trial_started_at,
-            });
+            const expired = isTrialExpired(
+              {
+                plan_tier: workspace.plan_tier,
+                stripe_subscription_status: workspace.stripe_subscription_status,
+                trial_ends_at: workspace.trial_ends_at,
+                trial_started_at: workspace.trial_started_at,
+              },
+              Date.now(),
+              userEmail
+            );
             return (
               <div className="rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
                 <div className="flex items-center justify-between text-xs font-bold text-[var(--ink-primary)]">

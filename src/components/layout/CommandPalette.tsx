@@ -23,7 +23,6 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { createClient, isSupabaseClientConfigured } from '@/lib/supabase/client';
 import { buildDemoDataset } from '@/lib/demo-data';
 import { formatMoney } from '@/lib/billing/money';
 import type { WorkspaceRow } from '@/lib/types';
@@ -109,61 +108,24 @@ export function CommandPalette({
         return;
       }
 
-      if (!isSupabaseClientConfigured()) {
-        setLoadedOnce(true);
-        return;
-      }
-
       setLoadingRecords(true);
       try {
-        const supabase = createClient();
-        const [{ data: contacts }, { data: recs }, { data: qdocs }] = await Promise.all([
-          supabase
-            .from('contacts')
-            .select('id, display_name, email_primary')
-            .eq('workspace_id', workspace.id)
-            .limit(40),
-          supabase
-            .from('receivables')
-            .select('id, doc_number, balance_due_cents, currency, contacts(display_name)')
-            .eq('workspace_id', workspace.id)
-            .order('due_date', { ascending: true })
-            .limit(40),
-          supabase
-            .from('quick_documents')
-            .select('id, doc_number, temp_reference, client_name, total_cents')
-            .eq('workspace_id', workspace.id)
-            .order('created_at', { ascending: false })
-            .limit(30),
-        ]);
-
+        const res = await fetch('/api/search');
+        if (!res.ok) {
+          if (!cancelled) setLoadedOnce(true);
+          return;
+        }
+        const data = (await res.json()) as Partial<SearchCache>;
         if (!cancelled) {
           setRecords({
-            clients: (contacts ?? []).map((c) => ({
-              id: c.id as string,
-              name: (c.display_name as string) || 'Client',
-              email: (c.email_primary as string) || '',
-            })),
-            receivables: (recs ?? []).map((r) => {
-              const raw = r.contacts as { display_name?: string } | Array<{ display_name?: string }> | null;
-              const cName = Array.isArray(raw) ? raw[0]?.display_name : raw?.display_name;
-              return {
-                id: r.id as string,
-                docNumber: (r.doc_number as string) || '',
-                clientName: cName || 'Client',
-                amountCents: Number(r.balance_due_cents ?? 0),
-                currency: (r.currency as string) || 'EUR',
-              };
-            }),
-            quickDocs: (qdocs ?? []).map((d) => ({
-              id: d.id as string,
-              docNumber: (d.doc_number as string) || (d.temp_reference as string) || 'Brouillon',
-              clientName: (d.client_name as string) || 'Client',
-              totalTtcCents: Number(d.total_cents ?? 0),
-            })),
+            clients: Array.isArray(data.clients) ? data.clients : [],
+            receivables: Array.isArray(data.receivables) ? data.receivables : [],
+            quickDocs: Array.isArray(data.quickDocs) ? data.quickDocs : [],
           });
           setLoadedOnce(true);
         }
+      } catch {
+        if (!cancelled) setLoadedOnce(true);
       } finally {
         if (!cancelled) setLoadingRecords(false);
       }

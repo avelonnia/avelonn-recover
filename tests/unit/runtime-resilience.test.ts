@@ -106,6 +106,35 @@ describe('Supabase env validation and pairing', () => {
     expect(resolveSupabasePublicUrl()).toBe(`https://${refB}.supabase.co`);
     expect(resolveSupabasePublicKey()).toBe(anonB);
   });
+
+  it('supports browser overrides and window.__AVELONN_SUPABASE__ even when NEXT_PUBLIC_SUPABASE_URL is placeholder', async () => {
+    const { isSupabaseClientConfigured } = await import('@/lib/supabase/client');
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_ANON_KEY;
+    delete process.env.SUPABASE_PUBLISHABLE_KEY;
+    delete process.env.SUPABASE_PROJECT_REF;
+
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://xxxx.supabase.co';
+    const serverUrl = `https://${refA}.supabase.co`;
+
+    expect(isSupabaseClientConfigured(serverUrl, anonA)).toBe(true);
+    expect(resolveSupabasePublicKey(anonA, serverUrl)).toBe(anonA);
+    expect(isSupabaseClientConfigured()).toBe(false);
+
+    const g = globalThis as { window?: { __AVELONN_SUPABASE__?: { url?: string; key?: string } } };
+    const prevWindow = g.window;
+    g.window = { __AVELONN_SUPABASE__: { url: serverUrl, key: FAKE_SB_PUBLISHABLE } };
+    try {
+      expect(isSupabaseClientConfigured()).toBe(true);
+      expect(resolveSupabasePublicUrl()).toBe(serverUrl);
+      expect(resolveSupabasePublicKey()).toBe(FAKE_SB_PUBLISHABLE);
+    } finally {
+      g.window = prevWindow;
+    }
+  });
 });
 
 describe('AI provider resolution', () => {

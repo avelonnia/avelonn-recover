@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 export async function GET() {
@@ -10,27 +11,32 @@ export async function GET() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ settings: null, bookings: [] });
 
-  const [{ data: settings }, { data: bookings }] = await Promise.all([
-    supabase
-      .from('booking_settings')
-      .select('*')
-      .eq('workspace_id', workspace.id)
-      .maybeSingle(),
-    supabase
-      .from('bookings')
-      .select('id, workspace_id, guest_name, guest_email, guest_phone, reason, starts_at, ends_at, status, created_at')
-      .eq('workspace_id', workspace.id)
-      .order('starts_at', { ascending: true })
-      .limit(100),
-  ]);
+  const db = getBestDbClient(supabase);
+  try {
+    const [{ data: settings }, { data: bookings }] = await Promise.all([
+      db
+        .from('booking_settings')
+        .select('*')
+        .eq('workspace_id', workspace.id)
+        .maybeSingle(),
+      db
+        .from('bookings')
+        .select('id, workspace_id, guest_name, guest_email, guest_phone, reason, starts_at, ends_at, status, created_at')
+        .eq('workspace_id', workspace.id)
+        .order('starts_at', { ascending: true })
+        .limit(100),
+    ]);
 
-  return NextResponse.json({
-    settings,
-    bookings: bookings ?? [],
-  });
+    return NextResponse.json({
+      settings,
+      bookings: bookings ?? [],
+    });
+  } catch {
+    return NextResponse.json({ settings: null, bookings: [] });
+  }
 }
 
 const patchSchema = z.object({
@@ -73,24 +79,41 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
-  const { data: updated, error } = await supabase
+  const db = getBestDbClient(supabase);
+  const { data: existing } = await db
     .from('booking_settings')
-    .upsert(
-      {
-        workspace_id: workspace.id,
-        ...parsed.data,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'workspace_id' }
-    )
-    .select('*')
-    .single();
+    .select('id')
+    .eq('workspace_id', workspace.id)
+    .limit(1)
+    .maybeSingle();
 
-  if (error) {
-    const msg = error.message.includes('duplicate')
+  const payload = {
+    ...parsed.data,
+    updated_at: new Date().toISOString(),
+  };
+
+  const { data: updated, error } = existing?.id
+    ? await db
+        .from('booking_settings')
+        .update(payload)
+        .eq('id', existing.id)
+        .eq('workspace_id', workspace.id)
+        .select('*')
+        .maybeSingle()
+    : await db
+        .from('booking_settings')
+        .insert({
+          workspace_id: workspace.id,
+          ...payload,
+        })
+        .select('*')
+        .maybeSingle();
+
+  if (error || !updated) {
+    const msg = error?.message?.includes('duplicate')
       ? 'Ce lien personnalisé est déjà utilisé par un autre espace.'
       : 'Impossible d’enregistrer les paramètres de rendez-vous.';
     return NextResponse.json({ error: 'SAVE_FAILED', message: msg }, { status: 409 });

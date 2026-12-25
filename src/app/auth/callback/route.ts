@@ -116,10 +116,19 @@ export async function GET(request: NextRequest) {
     const rawPendingPlan = request.cookies.get(PENDING_PLAN_COOKIE)?.value ?? null;
     const effectivePendingPlan = authOrigin === 'login' ? null : rawPendingPlan;
 
-    const destination = await resolvePostAuthRedirect(user.id, effectivePendingPlan, {
-      supabase,
-      userEmail: user.email,
-    });
+    const rawNext = url.searchParams.get('next')?.trim() ?? '';
+    const isSafeNext =
+      rawNext.startsWith('/') &&
+      !rawNext.startsWith('//') &&
+      !rawNext.startsWith('/api/') &&
+      !rawNext.includes('\\');
+
+    const destination = isSafeNext
+      ? rawNext
+      : await resolvePostAuthRedirect(user.id, effectivePendingPlan, {
+          supabase,
+          userEmail: user.email,
+        });
 
     const res = NextResponse.redirect(new URL(destination, appUrl));
     for (const c of cookiesToApply) {

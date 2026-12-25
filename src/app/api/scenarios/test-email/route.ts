@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { getServerEnv } from '@/lib/env';
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { todayInTimezoneISO } from '@/lib/billing/dates';
@@ -38,15 +38,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+  const db = getBestDbClient(supabase);
 
-  const { data: rule } = await supabase
+  const { data: rule } = await db
     .from('reminder_rules')
     .select('*')
     .eq('id', parsed.data.ruleId)
     .eq('workspace_id', workspace.id)
-    .single();
+    .maybeSingle();
   if (!rule) return NextResponse.json({ error: 'RULE_NOT_FOUND' }, { status: 404 });
 
   let contactFirstName: string | null = 'Camille';
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
   let contextNote: string | null = 'Point de cadrage validé lors de notre échange.';
 
   if (parsed.data.receivableId) {
-    const { data: rec } = await supabase
+    const { data: rec } = await db
       .from('receivables')
       .select('*, contacts(*)')
       .eq('id', parsed.data.receivableId)
@@ -112,21 +113,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: rendered.reason }, { status: 400 });
   }
 
-  const admin = createSupabaseAdmin();
   let resolvedConnId = parsed.data.emailConnectionId ?? rule.email_connection_id ?? null;
   if (!resolvedConnId && rule.playbook_id) {
-    const { data: pb } = await admin
-      .from('playbooks')
-      .select('email_connection_id')
-      .eq('id', rule.playbook_id)
-      .maybeSingle();
-    resolvedConnId = pb?.email_connection_id ?? null;
+    try {
+      const { data: pb } = await db
+        .from('playbooks')
+        .select('email_connection_id')
+        .eq('id', rule.playbook_id)
+        .eq('workspace_id', workspace.id)
+        .maybeSingle();
+      resolvedConnId = pb?.email_connection_id ?? null;
+    } catch {
+      resolvedConnId = null;
+    }
   }
 
   const targetEmail = parsed.data.recipientEmail ?? user.email ?? workspace.reply_to_email;
   const sendRes = await sendWorkspaceEmail({
     workspaceId: workspace.id,
-    admin,
+    admin: db,
     emailConnectionId: resolvedConnId,
     senderLabel: rule.sender_name_override || workspace.sender_name || workspace.company_name,
     replyTo: rule.reply_to_override || workspace.reply_to_email,
@@ -136,13 +141,14 @@ export async function POST(request: Request) {
     html: rendered.html,
   });
 
-  await admin.from('reminder_logs').insert({
+  const cycleKey = `TEST_${rule.cycle_key}_${Date.now()}`;
+  const logRes = await db.from('reminder_logs').insert({
     workspace_id: workspace.id,
     receivable_id: null,
     rule_id: rule.id,
     email_connection_id: sendRes.ok ? sendRes.emailConnectionId : resolvedConnId,
     delivery_method: sendRes.ok ? sendRes.channelUsed : 'PLATFORM',
-    cycle_key: `TEST_${rule.cycle_key}_${Date.now()}`,
+    cycle_key: cycleKey,
     trigger_type: 'TEST',
     recipient_email: targetEmail,
     subject_rendered: `[TEST] ${rendered.subject}`,
@@ -152,6 +158,22 @@ export async function POST(request: Request) {
     error_message: sendRes.ok ? null : `RESEND_${sendRes.status}`,
     sent_at: sendRes.ok ? new Date().toISOString() : null,
   });
+  if (logRes.error) {
+    await db.from('reminder_logs').insert({
+      workspace_id: workspace.id,
+      receivable_id: null,
+      rule_id: rule.id,
+      cycle_key: cycleKey,
+      trigger_type: 'TEST',
+      recipient_email: targetEmail,
+      subject_rendered: `[TEST] ${rendered.subject}`,
+      body_rendered: rendered.text,
+      resend_message_id: sendRes.ok ? sendRes.id : null,
+      status: sendRes.ok ? 'SENT' : 'FAILED',
+      error_message: sendRes.ok ? null : `RESEND_${sendRes.status}`,
+      sent_at: sendRes.ok ? new Date().toISOString() : null,
+    });
+  }
 
   if (!sendRes.ok) {
     return NextResponse.json({ error: `RESEND_${sendRes.status}` }, { status: 502 });

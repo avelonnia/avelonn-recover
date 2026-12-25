@@ -419,15 +419,52 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+  const db = getBestDbClient(supabase);
 
-  const { data: docRaw } = await supabase
+  const safeResolveReceivable = async (
+    receivableId: string,
+    newStatus: 'CONVERTED' | 'ARCHIVED' | 'PAID' | 'WON' | 'LOST'
+  ) => {
+    const rpcRes = await supabase.rpc('resolve_receivable', {
+      p_receivable_id: receivableId,
+      p_new_status: newStatus,
+    });
+    if (!rpcRes.error) return;
+    const patch: Record<string, unknown> = { status: newStatus, reminders_paused: true };
+    if (newStatus === 'PAID') {
+      const { data: cur } = await db
+        .from('receivables')
+        .select('total_cents, last_contacted_at')
+        .eq('id', receivableId)
+        .eq('workspace_id', workspace.id)
+        .maybeSingle();
+      patch.paid_at = new Date().toISOString();
+      if (cur) {
+        patch.amount_paid_cents = cur.total_cents;
+        if (cur.last_contacted_at) patch.recovered_by_avelonn = true;
+      }
+    }
+    await db
+      .from('receivables')
+      .update(patch)
+      .eq('id', receivableId)
+      .eq('workspace_id', workspace.id);
+    await db
+      .from('reminder_logs')
+      .update({ status: 'CANCELLED', skip_reason: 'RESOLVED_BY_USER' })
+      .eq('receivable_id', receivableId)
+      .eq('workspace_id', workspace.id)
+      .in('status', ['DRAFT_REVIEW', 'QUEUED']);
+  };
+
+  const { data: docRaw } = await db
     .from('quick_documents')
     .select('*')
     .eq('id', parsed.data.docId)
     .eq('workspace_id', workspace.id)
-    .single();
+    .maybeSingle();
   if (!docRaw) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
 
   const doc = docRaw as QuickDocumentRow;
@@ -444,7 +481,7 @@ export async function PATCH(request: Request) {
     const issueDate = isValidISODate(p.issueDate) ? p.issueDate : doc.issue_date;
     const dueDate = isValidISODate(p.dueDate) ? p.dueDate : doc.due_date ?? addDaysISO(issueDate, 30);
 
-    const { data: updated, error } = await supabase
+    const { data: updated, error } = await db
       .from('quick_documents')
       .update({
         currency: p.currency,
@@ -466,8 +503,9 @@ export async function PATCH(request: Request) {
         notes: p.notes || null,
       })
       .eq('id', doc.id)
+      .eq('workspace_id', workspace.id)
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (error || !updated) {
       return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
@@ -480,15 +518,16 @@ export async function PATCH(request: Request) {
     let docNumber = doc.doc_number;
     if (!docNumber) {
       const issueYear = Number(doc.issue_date.slice(0, 4)) || new Date().getUTCFullYear();
-      const { data: seqNum, error: seqErr } = await supabase.rpc('next_document_number', {
+      const { data: seqNum, error: seqErr } = await db.rpc('next_document_number', {
         p_workspace_id: workspace.id,
         p_doc_kind: normalizedKind,
         p_year: issueYear,
       });
       if (seqErr || !seqNum) {
-        return NextResponse.json({ error: 'NUMBERING_FAILED' }, { status: 500 });
+        docNumber = await computeFallbackDocumentNumber(db, workspace.id, normalizedKind, issueYear);
+      } else {
+        docNumber = String(seqNum);
       }
-      docNumber = String(seqNum);
     }
 
     let linkedReceivableId = doc.linked_receivable_id;
@@ -496,7 +535,7 @@ export async function PATCH(request: Request) {
       let contactId = doc.contact_id;
       if (!contactId && doc.client_email && doc.client_name) {
         contactId = await upsertContactForDoc(
-          supabase,
+          db,
           workspace.id,
           workspace.country_code,
           workspace.default_locale,
@@ -508,7 +547,7 @@ export async function PATCH(request: Request) {
         );
       }
       if (contactId) {
-        linkedReceivableId = await createLinkedReceivable(supabase, {
+        linkedReceivableId = await createLinkedReceivable(db, {
           workspaceId: workspace.id,
           contactId,
           docKind: normalizedKind,
@@ -542,12 +581,13 @@ export async function PATCH(request: Request) {
       updateFields.is_locked = true;
     }
 
-    const { data: updated, error } = await supabase
+    const { data: updated, error } = await db
       .from('quick_documents')
       .update(updateFields)
       .eq('id', doc.id)
+      .eq('workspace_id', workspace.id)
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (error || !updated) {
       return NextResponse.json({ error: 'ISSUE_FAILED' }, { status: 500 });
@@ -560,7 +600,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'ONLY_QUOTE_CAN_CONVERT' }, { status: 400 });
     }
 
-    const { data: draftInvoice, error: invErr } = await supabase
+    const { data: draftInvoice, error: invErr } = await db
       .from('quick_documents')
       .insert({
         workspace_id: workspace.id,
@@ -592,24 +632,22 @@ export async function PATCH(request: Request) {
         source_quote_id: doc.id,
       })
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (invErr || !draftInvoice) {
       return NextResponse.json({ error: 'CONVERT_FAILED' }, { status: 500 });
     }
 
-    const { data: updatedQuote } = await supabase
+    const { data: updatedQuote } = await db
       .from('quick_documents')
       .update({ status: 'CONVERTED' })
       .eq('id', doc.id)
+      .eq('workspace_id', workspace.id)
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (doc.linked_receivable_id) {
-      await supabase.rpc('resolve_receivable', {
-        p_receivable_id: doc.linked_receivable_id,
-        p_new_status: 'CONVERTED',
-      });
+      await safeResolveReceivable(doc.linked_receivable_id, 'CONVERTED');
     }
 
     return NextResponse.json({ ok: true, doc: updatedQuote ?? doc, newDoc: draftInvoice });
@@ -624,17 +662,17 @@ export async function PATCH(request: Request) {
     }
 
     const creditYear = Number(todayISO.slice(0, 4)) || new Date().getUTCFullYear();
-    const { data: seqNum, error: seqErr } = await supabase.rpc('next_document_number', {
+    const { data: seqNum, error: seqErr } = await db.rpc('next_document_number', {
       p_workspace_id: workspace.id,
       p_doc_kind: 'CREDIT_NOTE',
       p_year: creditYear,
     });
-    if (seqErr || !seqNum) {
-      return NextResponse.json({ error: 'NUMBERING_FAILED' }, { status: 500 });
-    }
+    const creditNumber =
+      seqErr || !seqNum
+        ? await computeFallbackDocumentNumber(db, workspace.id, 'CREDIT_NOTE', creditYear)
+        : String(seqNum);
 
-    const creditNumber = String(seqNum);
-    const { data: creditDoc, error: creditErr } = await supabase
+    const { data: creditDoc, error: creditErr } = await db
       .from('quick_documents')
       .insert({
         workspace_id: workspace.id,
@@ -666,24 +704,22 @@ export async function PATCH(request: Request) {
         credited_invoice_id: doc.id,
       })
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (creditErr || !creditDoc) {
       return NextResponse.json({ error: 'CREDIT_NOTE_CREATE_FAILED' }, { status: 500 });
     }
 
-    const { data: updatedInvoice } = await supabase
+    const { data: updatedInvoice } = await db
       .from('quick_documents')
       .update({ status: 'CREDITED' })
       .eq('id', doc.id)
+      .eq('workspace_id', workspace.id)
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (doc.linked_receivable_id) {
-      await supabase.rpc('resolve_receivable', {
-        p_receivable_id: doc.linked_receivable_id,
-        p_new_status: 'ARCHIVED',
-      });
+      await safeResolveReceivable(doc.linked_receivable_id, 'ARCHIVED');
     }
 
     return NextResponse.json({ ok: true, doc: updatedInvoice ?? doc, newDoc: creditDoc });
@@ -721,7 +757,7 @@ export async function PATCH(request: Request) {
       note: parsed.data.note,
     };
 
-    const { data: updated, error } = await supabase
+    const { data: updated, error } = await db
       .from('quick_documents')
       .update({
         amount_paid_cents: nextPaid,
@@ -729,8 +765,9 @@ export async function PATCH(request: Request) {
         status: isNowFull ? 'PAID' : 'PARTIALLY_PAID',
       })
       .eq('id', doc.id)
+      .eq('workspace_id', workspace.id)
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (error || !updated) {
       return NextResponse.json({ error: 'PAYMENT_UPDATE_FAILED' }, { status: 500 });
@@ -738,12 +775,9 @@ export async function PATCH(request: Request) {
 
     if (doc.linked_receivable_id) {
       if (isNowFull) {
-        await supabase.rpc('resolve_receivable', {
-          p_receivable_id: doc.linked_receivable_id,
-          p_new_status: 'PAID',
-        });
+        await safeResolveReceivable(doc.linked_receivable_id, 'PAID');
       } else {
-        await supabase
+        await db
           .from('receivables')
           .update({ amount_paid_cents: nextPaid })
           .eq('id', doc.linked_receivable_id)
@@ -758,12 +792,13 @@ export async function PATCH(request: Request) {
     if (doc.doc_kind !== 'QUOTE') {
       return NextResponse.json({ error: 'ONLY_QUOTE' }, { status: 400 });
     }
-    const { data: updated, error } = await supabase
+    const { data: updated, error } = await db
       .from('quick_documents')
       .update({ status: parsed.data.status })
       .eq('id', doc.id)
+      .eq('workspace_id', workspace.id)
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (error || !updated) {
       return NextResponse.json({ error: 'STATUS_UPDATE_FAILED' }, { status: 500 });
@@ -771,15 +806,9 @@ export async function PATCH(request: Request) {
 
     if (doc.linked_receivable_id) {
       if (parsed.data.status === 'ACCEPTED') {
-        await supabase.rpc('resolve_receivable', {
-          p_receivable_id: doc.linked_receivable_id,
-          p_new_status: 'WON',
-        });
+        await safeResolveReceivable(doc.linked_receivable_id, 'WON');
       } else if (parsed.data.status === 'DECLINED' || parsed.data.status === 'EXPIRED') {
-        await supabase.rpc('resolve_receivable', {
-          p_receivable_id: doc.linked_receivable_id,
-          p_new_status: 'LOST',
-        });
+        await safeResolveReceivable(doc.linked_receivable_id, 'LOST');
       }
     }
 
@@ -800,22 +829,23 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'INVALID_ID' }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+  const db = getBestDbClient(supabase);
 
-  const { data: doc } = await supabase
+  const { data: doc } = await db
     .from('quick_documents')
     .select('id, is_locked')
     .eq('id', docId)
     .eq('workspace_id', workspace.id)
-    .single();
+    .maybeSingle();
 
   if (!doc) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
   if (doc.is_locked) {
     return NextResponse.json({ error: 'LOCKED_DOCUMENT_CANNOT_BE_DELETED' }, { status: 400 });
   }
 
-  const { error } = await supabase
+  const { error } = await db
     .from('quick_documents')
     .delete()
     .eq('id', docId)

@@ -13,7 +13,9 @@ import { BrandLockup } from '@/components/ui/BrandLogo';
 import {
   GoogleLogo,
   MicrosoftLogo,
+  PRIMARY_PROD_ORIGIN,
   getClientRedirectOrigin,
+  isVercelPreviewHashHost,
   normalizePhoneNumber,
   setAuthOriginBrowserCookie,
   setPendingPlanBrowserCookie,
@@ -67,17 +69,53 @@ export function InscriptionClient({
     if (typeof document !== 'undefined' && document.cookie.includes('avelonn_demo=')) {
       void fetch('/api/demo/exit', { method: 'POST' }).catch(() => undefined);
     }
-  }, [pendingValue]);
+
+    let cancelled = false;
+    if (
+      typeof window !== 'undefined' &&
+      supabaseReady &&
+      !isVercelPreviewHashHost(window.location.hostname)
+    ) {
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get('auto_oauth') === 'google') {
+        void Promise.resolve().then(async () => {
+          if (cancelled) return;
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete('auto_oauth');
+          window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
+          setOauthLoading('google');
+          try {
+            const supabase = createClient(supabaseUrl, supabaseAnonKey);
+            const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+              provider: 'google',
+              options: { redirectTo: `${getClientRedirectOrigin()}/auth/callback` },
+            });
+            if (!cancelled && oauthErr) {
+              setError('La connexion externe est momentanément indisponible. Utilisez votre email professionnel.');
+              setOauthLoading(null);
+            }
+          } catch {
+            if (!cancelled) {
+              setError('La connexion externe est momentanément indisponible. Réessayez dans quelques instants.');
+              setOauthLoading(null);
+            }
+          }
+        });
+      }
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingValue, supabaseReady, supabaseUrl, supabaseAnonKey]);
 
   const handleSignOutUnpaid = async () => {
-    if (!supabaseReady) {
-      setUnpaidEmail(null);
-      return;
-    }
     setSigningOut(true);
     try {
-      const supabase = createClient(supabaseUrl, supabaseAnonKey);
-      await supabase.auth.signOut();
+      if (supabaseReady) {
+        const supabase = createClient(supabaseUrl, supabaseAnonKey);
+        await supabase.auth.signOut();
+      }
+      await fetch('/api/auth/signout', { method: 'POST' }).catch(() => undefined);
       setUnpaidEmail(null);
       setError(null);
       setInfo('Vous pouvez créer votre compte avec une autre adresse email.');
@@ -118,6 +156,19 @@ export function InscriptionClient({
   const handleOAuth = async (provider: 'google' | 'azure') => {
     setError(null);
     setInfo(null);
+
+    if (
+      provider === 'google' &&
+      typeof window !== 'undefined' &&
+      isVercelPreviewHashHost(window.location.hostname)
+    ) {
+      setOauthLoading('google');
+      const intervalQuery = interval === 'year' ? '&interval=year' : '';
+      window.location.assign(
+        `${PRIMARY_PROD_ORIGIN}/inscription?plan=${selectedPlan}${intervalQuery}&auto_oauth=google`
+      );
+      return;
+    }
 
     if (!supabaseReady) {
       setError('La connexion Google / Microsoft n’est pas encore activée sur cet environnement.');

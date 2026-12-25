@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const ALLOWED_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const MAX_BYTES = 2 * 1024 * 1024;
+const BUCKET_NAME = 'workspace-assets';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const branding = (workspace.document_branding ?? {}) as Record<string, unknown>;
@@ -25,8 +26,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ url: null });
   }
 
-  const admin = createSupabaseAdmin();
-  const { data: signed } = await admin.storage.from('workspace-assets').createSignedUrl(path, 3600);
+  const db = getBestDbClient(supabase);
+  const { data: signed } = await db.storage.from(BUCKET_NAME).createSignedUrl(path, 3600);
   return NextResponse.json({ url: signed?.signedUrl ?? null, path });
 }
 
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   let formData: FormData;
@@ -70,14 +71,28 @@ export async function POST(request: Request) {
   const storagePath = `${workspace.id}/${kind}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
 
-  const admin = createSupabaseAdmin();
-  const { error: uploadErr } = await admin.storage.from('workspace-assets').upload(storagePath, buffer, {
+  const db = getBestDbClient(supabase);
+  let uploadRes = await db.storage.from(BUCKET_NAME).upload(storagePath, buffer, {
     contentType: file.type,
     upsert: true,
   });
 
-  if (uploadErr) {
-    console.error('[workspace-assets] upload failed', uploadErr.message);
+  if (uploadRes.error) {
+    // Auto-create private bucket if missing in remote Supabase, then retry once
+    await db.storage
+      .createBucket(BUCKET_NAME, {
+        public: false,
+        fileSizeLimit: MAX_BYTES,
+      })
+      .catch(() => undefined);
+    uploadRes = await db.storage.from(BUCKET_NAME).upload(storagePath, buffer, {
+      contentType: file.type,
+      upsert: true,
+    });
+  }
+
+  if (uploadRes.error) {
+    console.error('[workspace-assets] upload failed', uploadRes.error.message);
     return NextResponse.json({ error: 'UPLOAD_FAILED' }, { status: 500 });
   }
 
@@ -90,13 +105,13 @@ export async function POST(request: Request) {
     [kind === 'signature' ? 'signature_path' : 'logo_path']: storagePath,
   };
 
-  await admin
+  await db
     .from('workspaces')
     .update({ document_branding: nextBranding })
     .eq('id', workspace.id);
 
-  const { data: signed } = await admin.storage
-    .from('workspace-assets')
+  const { data: signed } = await db.storage
+    .from(BUCKET_NAME)
     .createSignedUrl(storagePath, 3600);
 
   return NextResponse.json({
@@ -117,7 +132,7 @@ export async function DELETE(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const currentBranding =
@@ -127,13 +142,13 @@ export async function DELETE(request: Request) {
   const field = kind === 'signature' ? 'signature_path' : 'logo_path';
   const existingPath = currentBranding[field];
 
-  const admin = createSupabaseAdmin();
+  const db = getBestDbClient(supabase);
   if (typeof existingPath === 'string' && existingPath.startsWith(`${workspace.id}/`)) {
-    await admin.storage.from('workspace-assets').remove([existingPath]);
+    await db.storage.from(BUCKET_NAME).remove([existingPath]);
   }
 
   const nextBranding = { ...currentBranding, [field]: null };
-  await admin
+  await db
     .from('workspaces')
     .update({ document_branding: nextBranding })
     .eq('id', workspace.id);

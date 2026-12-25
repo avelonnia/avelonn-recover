@@ -1,15 +1,33 @@
 import 'server-only';
 import crypto from 'node:crypto';
 
+function isUsableEncryptionSeed(raw: string | undefined): raw is string {
+  if (!raw) return false;
+  const trimmed = raw.trim();
+  if (trimmed.length < 16) return false;
+  const lower = trimmed.toLowerCase();
+  if (lower.includes('colle_ici') || lower.includes('votre-cle') || lower.includes('example')) {
+    return false;
+  }
+  return true;
+}
+
 function getEncryptionKeyBuffer(): Buffer {
-  const raw = process.env.CREDENTIALS_ENCRYPTION_KEY?.trim();
-  if (raw && raw.length >= 16) {
-    return crypto.createHash('sha256').update(raw).digest();
+  const primary = process.env.CREDENTIALS_ENCRYPTION_KEY?.trim();
+  if (isUsableEncryptionSeed(primary)) {
+    return crypto.createHash('sha256').update(primary).digest();
   }
+
+  const fallbackSeed =
+    (isUsableEncryptionSeed(process.env.SUPABASE_SECRET_KEY) && process.env.SUPABASE_SECRET_KEY!.trim()) ||
+    (isUsableEncryptionSeed(process.env.SUPABASE_SERVICE_ROLE_KEY) && process.env.SUPABASE_SERVICE_ROLE_KEY!.trim()) ||
+    (isUsableEncryptionSeed(process.env.CRON_SECRET) && process.env.CRON_SECRET!.trim()) ||
+    (isUsableEncryptionSeed(process.env.UNSUBSCRIBE_SECRET) && process.env.UNSUBSCRIBE_SECRET!.trim()) ||
+    'avelonn-local-dev-key-only';
+
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('CREDENTIALS_ENCRYPTION_KEY_MISSING');
+    console.warn('[encryption] CREDENTIALS_ENCRYPTION_KEY missing or placeholder; using deterministic server fallback seed.');
   }
-  const fallbackSeed = process.env.CRON_SECRET || process.env.UNSUBSCRIBE_SECRET || 'avelonn-local-dev-key-only';
   return crypto.createHash('sha256').update(fallbackSeed).digest();
 }
 

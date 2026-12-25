@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, IBM_Plex_Mono } from 'next/font/google';
 import { MotionProvider } from '@/components/providers/MotionProvider';
+import { resolveSupabasePublicConfig } from '@/lib/supabase/env';
 import './globals.css';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -32,9 +33,21 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const publicSupabase = resolveSupabasePublicConfig();
+  const serializedConfig = JSON.stringify({
+    url: publicSupabase.url,
+    key: publicSupabase.key,
+  }).replace(/</g, '\\u003c');
+
   return (
     <html lang="fr" className={`${plusJakarta.variable} ${ibmPlexMono.variable}`}>
       <body className="min-h-screen bg-surface-frame text-text-primary antialiased">
+        <script
+          id="avelonn-public-config"
+          dangerouslySetInnerHTML={{
+            __html: `window.__AVELONN_SUPABASE__=${serializedConfig};`,
+          }}
+        />
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>

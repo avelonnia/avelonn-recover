@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { encryptSecret } from '@/lib/security/encryption';
 import { hasRecentReauthCookie } from '@/lib/security/reauth';
 import { loadWorkspaceEmailConnections, toPublicEmailConnection } from '@/lib/email/connections';
@@ -39,11 +40,20 @@ export async function GET() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
-  const connections = await loadWorkspaceEmailConnections(supabase, workspace);
-  const defaultConn = connections.find((c) => c.is_default) ?? connections[0] ?? toPublicEmailConnection(workspace.id, null, workspace.sender_name || workspace.company_name, workspace.reply_to_email);
+  const db = getBestDbClient(supabase);
+  const connections = await loadWorkspaceEmailConnections(db, workspace);
+  const defaultConn =
+    connections.find((c) => c.is_default) ??
+    connections[0] ??
+    toPublicEmailConnection(
+      workspace.id,
+      null,
+      workspace.sender_name || workspace.company_name,
+      workspace.reply_to_email
+    );
 
   return NextResponse.json({
     connections,
@@ -70,11 +80,10 @@ async function upsertMailbox(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', message: 'Vérifiez les champs saisis.' }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const d = parsed.data;
-  // Require recent reauth when adding/modifying an external SMTP/Custom Domain mailbox
   if (d.channelType !== 'PLATFORM') {
     const reauthed = await hasRecentReauthCookie(user.id);
     if (!reauthed) {
@@ -89,15 +98,22 @@ async function upsertMailbox(request: Request) {
     );
   }
 
-  let existing: { id: string; smtp_password_encrypted: string | null; status: string } | null = null;
+  const db = getBestDbClient(supabase);
+  let existing: { id: string; smtp_password_encrypted: string | null; status?: string } | null = null;
   if (d.id) {
-    const { data } = await supabase
+    const { data } = await db
       .from('email_connections')
-      .select('id, smtp_password_encrypted, status')
+      .select('*')
       .eq('id', d.id)
       .eq('workspace_id', workspace.id)
       .maybeSingle();
-    existing = data;
+    if (data) {
+      existing = {
+        id: String(data.id),
+        smtp_password_encrypted: (data.smtp_password_encrypted as string | null) ?? null,
+        status: data.status as string | undefined,
+      };
+    }
   }
 
   let encryptedPassword = existing?.smtp_password_encrypted ?? null;
@@ -120,17 +136,21 @@ async function upsertMailbox(request: Request) {
     );
   }
 
-  const { count: existingCount } = await supabase
+  const { count: existingCount } = await db
     .from('email_connections')
     .select('id', { count: 'exact', head: true })
     .eq('workspace_id', workspace.id);
 
   const shouldBeDefault = Boolean(d.isDefault) || (existingCount ?? 0) === 0;
   if (shouldBeDefault) {
-    await supabase
-      .from('email_connections')
-      .update({ is_default: false })
-      .eq('workspace_id', workspace.id);
+    try {
+      await db
+        .from('email_connections')
+        .update({ is_default: false })
+        .eq('workspace_id', workspace.id);
+    } catch {
+      // Ignore if is_default column is absent in legacy schema
+    }
   }
 
   const computedStatus =
@@ -142,7 +162,7 @@ async function upsertMailbox(request: Request) {
       ? 'CONNECTED'
       : 'TEST_REQUIRED';
 
-  const payload = {
+  const fullPayload = {
     workspace_id: workspace.id,
     label: (d.label || d.senderName || d.senderEmail || workspace.company_name).trim(),
     provider: d.provider || (d.channelType === 'SMTP' ? 'CUSTOM_SMTP' : d.channelType),
@@ -166,31 +186,58 @@ async function upsertMailbox(request: Request) {
     last_error: null,
   };
 
-  const query = existing
-    ? supabase
+  let savedRes = existing
+    ? await db
         .from('email_connections')
-        .update(payload)
+        .update(fullPayload)
         .eq('id', existing.id)
         .eq('workspace_id', workspace.id)
         .select('*')
-        .single()
-    : supabase.from('email_connections').insert(payload).select('*').single();
+        .maybeSingle()
+    : await db.from('email_connections').insert(fullPayload).select('*').maybeSingle();
 
-  const { data: saved, error } = await query;
-  if (error || !saved) {
-    console.error('[email-channel] upsert failed:', error?.message);
+  if (savedRes.error || !savedRes.data) {
+    // Fallback v3 without label, provider, is_default, status, imap_* columns
+    const v3Payload = {
+      workspace_id: workspace.id,
+      channel_type: d.channelType,
+      sender_name: d.senderName || workspace.sender_name || workspace.company_name,
+      sender_email: d.senderEmail || null,
+      reply_to_email: d.replyToEmail || d.senderEmail || workspace.reply_to_email,
+      smtp_host: d.smtpHost || null,
+      smtp_port: d.smtpPort ?? 465,
+      smtp_secure: d.smtpSecure !== false,
+      smtp_user: d.smtpUser || null,
+      smtp_password_encrypted: encryptedPassword,
+      custom_domain: d.customDomain?.toLowerCase() || null,
+      is_active: true,
+      last_error: null,
+    };
+    savedRes = existing
+      ? await db
+          .from('email_connections')
+          .update(v3Payload)
+          .eq('id', existing.id)
+          .eq('workspace_id', workspace.id)
+          .select('*')
+          .maybeSingle()
+      : await db.from('email_connections').insert(v3Payload).select('*').maybeSingle();
+  }
+
+  if (savedRes.error || !savedRes.data) {
+    console.error('[email-channel] upsert failed:', savedRes.error?.message);
     return NextResponse.json(
       { error: 'SAVE_FAILED', message: 'Enregistrement impossible pour le moment.' },
       { status: 500 }
     );
   }
 
-  const connections = await loadWorkspaceEmailConnections(supabase, workspace);
+  const connections = await loadWorkspaceEmailConnections(db, workspace);
   return NextResponse.json({
     ok: true,
     connection: toPublicEmailConnection(
       workspace.id,
-      saved,
+      savedRes.data as Record<string, unknown>,
       workspace.sender_name || workspace.company_name,
       workspace.reply_to_email
     ),
@@ -225,21 +272,26 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR' }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
-  await supabase
-    .from('email_connections')
-    .update({ is_default: false })
-    .eq('workspace_id', workspace.id);
+  const db = getBestDbClient(supabase);
+  try {
+    await db
+      .from('email_connections')
+      .update({ is_default: false })
+      .eq('workspace_id', workspace.id);
 
-  await supabase
-    .from('email_connections')
-    .update({ is_default: true })
-    .eq('id', parsed.data.id)
-    .eq('workspace_id', workspace.id);
+    await db
+      .from('email_connections')
+      .update({ is_default: true })
+      .eq('id', parsed.data.id)
+      .eq('workspace_id', workspace.id);
+  } catch {
+    // Non-blocking if is_default column is absent
+  }
 
-  const connections = await loadWorkspaceEmailConnections(supabase, workspace);
+  const connections = await loadWorkspaceEmailConnections(db, workspace);
   return NextResponse.json({ ok: true, connections });
 }
 
@@ -260,23 +312,28 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'INVALID_ID' }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
-  await supabase
+  const db = getBestDbClient(supabase);
+  await db
     .from('email_connections')
     .delete()
     .eq('id', id)
     .eq('workspace_id', workspace.id);
 
-  const remaining = await loadWorkspaceEmailConnections(supabase, workspace);
+  const remaining = await loadWorkspaceEmailConnections(db, workspace);
   if (remaining.length > 0 && !remaining.some((c) => c.is_default) && remaining[0].id) {
-    await supabase
-      .from('email_connections')
-      .update({ is_default: true })
-      .eq('id', remaining[0].id)
-      .eq('workspace_id', workspace.id);
-    remaining[0].is_default = true;
+    try {
+      await db
+        .from('email_connections')
+        .update({ is_default: true })
+        .eq('id', remaining[0].id)
+        .eq('workspace_id', workspace.id);
+      remaining[0].is_default = true;
+    } catch {
+      // Non-blocking
+    }
   }
 
   return NextResponse.json({ ok: true, connections: remaining });

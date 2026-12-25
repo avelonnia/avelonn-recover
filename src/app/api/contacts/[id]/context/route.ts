@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const contextSchema = z.object({
@@ -38,11 +39,12 @@ export async function PUT(
     return NextResponse.json({ error: 'VALIDATION_ERROR' }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
+  const db = getBestDbClient(supabase);
   const d = parsed.data;
-  const { data: updated, error } = await supabase
+  const primaryRes = await db
     .from('contacts')
     .update({
       relation_tone: d.relationTone,
@@ -54,11 +56,26 @@ export async function PUT(
     .eq('id', id)
     .eq('workspace_id', workspace.id)
     .select('*')
-    .single();
+    .maybeSingle();
 
-  if (error || !updated) {
+  if (!primaryRes.error && primaryRes.data) {
+    return NextResponse.json({ ok: true, contact: primaryRes.data });
+  }
+
+  // Fallback for v1 contacts table without v4 relational columns
+  const fallbackRes = await db
+    .from('contacts')
+    .update({
+      internal_notes: d.internalNotes?.trim() || null,
+    })
+    .eq('id', id)
+    .eq('workspace_id', workspace.id)
+    .select('*')
+    .maybeSingle();
+
+  if (fallbackRes.error || !fallbackRes.data) {
     return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, contact: updated });
+  return NextResponse.json({ ok: true, contact: fallbackRes.data });
 }

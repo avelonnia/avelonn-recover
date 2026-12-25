@@ -39,8 +39,10 @@ export async function POST(request: Request) {
     );
   }
 
+  const { getBestDbClient } = await import('@/lib/supabase/admin');
+  const db = getBestDbClient(supabase);
   const limits = getEffectivePlanLimits(tier, user.email);
-  const { data: existingFiles } = await supabase.storage
+  const { data: existingFiles } = await db.storage
     .from('recover-pdfs')
     .list(workspace.id, { limit: limits.maxExtractions + 5 });
   const currentMonthPrefix = new Date().toISOString().slice(0, 7);
@@ -80,12 +82,24 @@ export async function POST(request: Request) {
     : 'jpg';
   const storagePath = `${workspace.id}/${crypto.randomUUID()}.${ext}`;
 
-  const { error: uploadError } = await supabase.storage
+  let uploadRes = await db.storage
     .from('recover-pdfs')
     .upload(storagePath, bytes, { contentType: validation.mime, upsert: false });
 
-  if (uploadError) {
-    console.error('[vision-import] storage upload failed');
+  if (uploadRes.error) {
+    await db.storage
+      .createBucket('recover-pdfs', {
+        public: false,
+        fileSizeLimit: 10 * 1024 * 1024,
+      })
+      .catch(() => undefined);
+    uploadRes = await db.storage
+      .from('recover-pdfs')
+      .upload(storagePath, bytes, { contentType: validation.mime, upsert: false });
+  }
+
+  if (uploadRes.error) {
+    console.error('[vision-import] storage upload failed:', uploadRes.error.message);
     return NextResponse.json({ error: 'UPLOAD_FAILED' }, { status: 500 });
   }
 

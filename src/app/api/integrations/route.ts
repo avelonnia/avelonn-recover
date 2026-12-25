@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const upsertIntegrationSchema = z.object({
@@ -27,23 +28,41 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
-  const { data, error } = await supabase
+  const db = getBestDbClient(supabase);
+  const { data: existing } = await db
     .from('integrations')
-    .upsert(
-      {
-        workspace_id: workspace.id,
-        provider: parsed.data.provider,
-        display_name: parsed.data.display_name ?? parsed.data.provider,
-        status: parsed.data.status ?? 'ACTIVE',
-        config_json: parsed.data.config_json ?? {},
-      },
-      { onConflict: 'workspace_id,provider' }
-    )
-    .select('*')
-    .single();
+    .select('id')
+    .eq('workspace_id', workspace.id)
+    .eq('provider', parsed.data.provider)
+    .limit(1)
+    .maybeSingle();
+
+  const payload = {
+    display_name: parsed.data.display_name ?? parsed.data.provider,
+    status: parsed.data.status ?? 'ACTIVE',
+    config_json: parsed.data.config_json ?? {},
+  };
+
+  const { data, error } = existing?.id
+    ? await db
+        .from('integrations')
+        .update(payload)
+        .eq('id', existing.id)
+        .eq('workspace_id', workspace.id)
+        .select('*')
+        .maybeSingle()
+    : await db
+        .from('integrations')
+        .insert({
+          workspace_id: workspace.id,
+          provider: parsed.data.provider,
+          ...payload,
+        })
+        .select('*')
+        .maybeSingle();
 
   if (error || !data) {
     return NextResponse.json({ error: 'INTEGRATION_UPSERT_FAILED' }, { status: 500 });

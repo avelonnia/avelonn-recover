@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { ensureWorkspaceBootstrapped } from '@/lib/supabase/bootstrap';
-import { getWorkspaceRoutingState } from '@/lib/auth/post-auth-redirect';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import {
-  DEFAULT_CADENCE_BY_PLAYBOOK,
-  DEFAULT_REMINDER_TEMPLATES,
-  type PlaybookType,
-} from '@/lib/recover/default-templates';
+  ensureWorkspaceBootstrapped,
+  ensureWorkspaceDefaultsSeeded,
+} from '@/lib/supabase/bootstrap';
+import { getWorkspaceRoutingState } from '@/lib/auth/post-auth-redirect';
+import { DEFAULT_CADENCE_BY_PLAYBOOK, type PlaybookType } from '@/lib/recover/default-templates';
 
 const playbookPrefSchema = z.object({
   playbookType: z.enum([
@@ -62,6 +62,7 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
+  const db = getBestDbClient(supabase);
 
   const wsId = await ensureWorkspaceBootstrapped({
     userId: user.id,
@@ -94,22 +95,28 @@ export async function POST(request: Request) {
   if (input.bankBic !== undefined) optionalUpdate.bank_bic = input.bankBic.replace(/\s+/g, '').toUpperCase() || null;
   if (input.signatureText !== undefined) optionalUpdate.signature_text = input.signatureText || null;
 
-  const { error: profileUpdErr } = await supabase
+  const { error: profileUpdErr } = await db
     .from('workspaces')
     .update(optionalUpdate)
     .eq('id', wsId);
 
   if (profileUpdErr) {
-    // Fallback if onboarding_completed_at or optional columns are not yet present in remote schema
     const { onboarding_completed_at: _omit, ...fallbackUpdate } = optionalUpdate;
     void _omit;
-    await supabase
+    const { error: secondErr } = await db
       .from('workspaces')
       .update(fallbackUpdate)
       .eq('id', wsId);
+    if (secondErr) {
+      // 3rd tier: minimal flag for legacy schema missing v2 columns
+      await db
+        .from('workspaces')
+        .update({ onboarding_completed: true })
+        .eq('id', wsId);
+    }
   }
 
-  const { data: playbooks } = await supabase
+  const { data: playbooks } = await db
     .from('playbooks')
     .select('id, playbook_type')
     .eq('workspace_id', wsId);
@@ -124,22 +131,24 @@ export async function POST(request: Request) {
       const pbId = pbMap.get(pref.playbookType);
       if (pbId) {
         try {
-          const { error: pbUpdErr } = await supabase
+          const { error: pbUpdErr } = await db
             .from('playbooks')
             .update({
               is_enabled: pref.isEnabled,
               automation_mode: pref.automationMode,
               cadence_days: DEFAULT_CADENCE_BY_PLAYBOOK[pref.playbookType],
             })
-            .eq('id', pbId);
+            .eq('id', pbId)
+            .eq('workspace_id', wsId);
           if (pbUpdErr) {
-            await supabase
+            await db
               .from('playbooks')
               .update({
                 is_enabled: pref.isEnabled,
                 automation_mode: pref.automationMode,
               })
-              .eq('id', pbId);
+              .eq('id', pbId)
+              .eq('workspace_id', wsId);
           }
         } catch {
           // Non-blocking playbook preference save
@@ -148,43 +157,11 @@ export async function POST(request: Request) {
     }
   }
 
-  try {
-    const rulesToInsert = DEFAULT_REMINDER_TEMPLATES.map((tpl) => ({
-      workspace_id: wsId,
-      playbook_id: pbMap.get(tpl.playbookType) ?? null,
-      doc_type: tpl.docType,
-      name: tpl.name,
-      cycle_key: tpl.cycleKey,
-      offset_days: tpl.offsetDays,
-      tone: tpl.tone,
-      format_mode: tpl.formatMode,
-      include_payment_instructions: tpl.includePaymentInstructions,
-      include_late_notice: tpl.includeLateNotice,
-      include_unsubscribe_link: tpl.includeUnsubscribeLink,
-      subject_fr: tpl.subjectFr,
-      body_fr: tpl.bodyFr,
-      subject_en: tpl.subjectEn,
-      body_en: tpl.bodyEn,
-      is_active: true,
-      sort_order: tpl.sortOrder,
-    }));
-
-    const { error: rulesErr } = await supabase
-      .from('reminder_rules')
-      .upsert(rulesToInsert, { onConflict: 'workspace_id,cycle_key', ignoreDuplicates: true });
-
-    if (rulesErr) {
-      console.warn('[onboarding] seed rules skipped:', rulesErr.message);
-    }
-  } catch {
-    // Non-blocking reminder rules seed
-  }
+  await ensureWorkspaceDefaultsSeeded(db, wsId, input.companyName, input.replyToEmail);
 
   if (user.email) {
     try {
-      const { createSupabaseAdmin } = await import('@/lib/supabase/admin');
-      const admin = createSupabaseAdmin();
-      await admin
+      await db
         .from('demo_leads')
         .update({ converted_user_id: user.id })
         .ilike('email', user.email)

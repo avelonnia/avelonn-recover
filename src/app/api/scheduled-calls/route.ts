@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 export async function GET() {
@@ -10,17 +11,22 @@ export async function GET() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ calls: [] });
 
-  const { data: calls } = await supabase
-    .from('scheduled_calls')
-    .select('*')
-    .eq('workspace_id', workspace.id)
-    .order('starts_at', { ascending: true })
-    .limit(100);
+  const db = getBestDbClient(supabase);
+  try {
+    const { data: calls } = await db
+      .from('scheduled_calls')
+      .select('*')
+      .eq('workspace_id', workspace.id)
+      .order('starts_at', { ascending: true })
+      .limit(100);
 
-  return NextResponse.json({ calls: calls ?? [] });
+    return NextResponse.json({ calls: calls ?? [] });
+  } catch {
+    return NextResponse.json({ calls: [] });
+  }
 }
 
 const createCallSchema = z.object({
@@ -51,13 +57,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR' }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
+  const db = getBestDbClient(supabase);
   const starts = new Date(parsed.data.starts_at);
   const ends = new Date(starts.getTime() + parsed.data.duration_min * 60_000);
 
-  const { data: overlap } = await supabase
+  const { data: overlap } = await db
     .from('scheduled_calls')
     .select('id')
     .eq('workspace_id', workspace.id)
@@ -66,7 +73,7 @@ export async function POST(request: Request) {
     .gt('ends_at', starts.toISOString())
     .limit(1);
 
-  const { data: created, error } = await supabase
+  const { data: created, error } = await db
     .from('scheduled_calls')
     .insert({
       workspace_id: workspace.id,
@@ -80,10 +87,10 @@ export async function POST(request: Request) {
       note_id: parsed.data.note_id ?? null,
     })
     .select('*')
-    .single();
+    .maybeSingle();
 
-  if (error) {
-    console.error('[scheduled-calls] insert failed', error.message);
+  if (error || !created) {
+    console.error('[scheduled-calls] insert failed', error?.message);
     return NextResponse.json({ error: 'CREATE_FAILED' }, { status: 500 });
   }
 
@@ -117,9 +124,10 @@ export async function PATCH(request: Request) {
   const parsed = patchCallSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'VALIDATION_ERROR' }, { status: 400 });
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
+  const db = getBestDbClient(supabase);
   const patch: Record<string, unknown> = {};
   if (parsed.data.status) patch.status = parsed.data.status;
   if (parsed.data.outcome !== undefined) patch.outcome = parsed.data.outcome;
@@ -131,14 +139,14 @@ export async function PATCH(request: Request) {
     if (parsed.data.duration_min) patch.duration_min = parsed.data.duration_min;
   }
 
-  const { data: updated, error } = await supabase
+  const { data: updated, error } = await db
     .from('scheduled_calls')
     .update(patch)
     .eq('id', parsed.data.id)
     .eq('workspace_id', workspace.id)
     .select('*')
-    .single();
+    .maybeSingle();
 
-  if (error) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
+  if (error || !updated) return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
   return NextResponse.json({ call: updated });
 }

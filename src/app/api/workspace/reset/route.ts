@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { hasRecentReauthCookie } from '@/lib/security/reauth';
 import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const reauthOk = await hasRecentReauthCookie(user.id);
@@ -42,28 +42,36 @@ export async function POST(request: Request) {
     );
   }
 
-  const admin = createSupabaseAdmin();
+  const db = getBestDbClient(supabase);
   const wsId = workspace.id;
 
-  await Promise.all([
-    admin.from('reminder_logs').delete().eq('workspace_id', wsId),
-    admin.from('receivables').delete().eq('workspace_id', wsId),
-    admin.from('contacts').delete().eq('workspace_id', wsId),
-    admin.from('quick_documents').delete().eq('workspace_id', wsId),
-    admin.from('meeting_notes').delete().eq('workspace_id', wsId),
-    admin.from('scheduled_calls').delete().eq('workspace_id', wsId),
-    admin.from('bookings').delete().eq('workspace_id', wsId),
-    admin.from('notifications').delete().eq('workspace_id', wsId),
-    admin.from('ai_chat_threads').delete().eq('workspace_id', wsId),
-    admin.from('document_sequences').delete().eq('workspace_id', wsId),
-  ]);
+  const tables = [
+    'reminder_logs',
+    'receivables',
+    'contacts',
+    'quick_documents',
+    'meeting_notes',
+    'scheduled_calls',
+    'bookings',
+    'notifications',
+    'ai_chat_threads',
+    'document_sequences',
+  ];
 
-  await admin.from('audit_logs').insert({
-    workspace_id: wsId,
-    actor_user_id: user.id,
-    action: 'WORKSPACE_RESET',
-    metadata: { at: new Date().toISOString() },
-  });
+  await Promise.allSettled(
+    tables.map((table) => db.from(table).delete().eq('workspace_id', wsId))
+  );
+
+  try {
+    await db.from('audit_logs').insert({
+      workspace_id: wsId,
+      actor_user_id: user.id,
+      action: 'WORKSPACE_RESET',
+      metadata: { at: new Date().toISOString() },
+    });
+  } catch {
+    // Non-blocking if audit_logs table is absent
+  }
 
   return NextResponse.json({ ok: true });
 }

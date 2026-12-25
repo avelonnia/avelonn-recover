@@ -20,6 +20,7 @@ const PUBLIC_PREFIXES = [
   '/forgot-password',
   '/auth/callback',
   '/unsubscribe',
+  '/api/auth/signout',
   '/api/demo/',
   '/api/public/',
   '/api/unsubscribe',

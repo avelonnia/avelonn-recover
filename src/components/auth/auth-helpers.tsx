@@ -2,6 +2,11 @@
 
 export const PENDING_PLAN_COOKIE_NAME = 'avelonn_pending_plan';
 export const AUTH_ORIGIN_COOKIE_NAME = 'avelonn_auth_origin';
+export const PRIMARY_PROD_ORIGIN = 'https://avelonn-recover.vercel.app';
+
+export function isVercelPreviewHashHost(hostname: string): boolean {
+  return /^avelonn-recover-[a-z0-9]+-avelonnia\.vercel\.app$/i.test(hostname.trim());
+}
 
 export function normalizePhoneNumber(raw: string): string | null {
   const cleaned = raw.replace(/[\s().-]/g, '');

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { getServerEnv } from '@/lib/env';
 import { getAppUrl } from '@/lib/app-url';
 import { checkRateLimit } from '@/lib/security/rate-limit';
@@ -10,7 +10,7 @@ import { evaluateSendGuards } from '@/lib/recover/guards';
 import { renderReminderEmail } from '@/lib/recover/templates';
 import { signUnsubscribeToken } from '@/lib/security/tokens';
 import { sendWorkspaceEmail } from '@/lib/recover/email-sender';
-import { getPlanLimits, isTrialExpired, type PlanTier } from '@/lib/plans';
+import { getEffectivePlanLimits, isTrialExpired, type PlanTier } from '@/config/plans';
 import type { PlaybookType } from '@/lib/recover/default-templates';
 import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
@@ -56,12 +56,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+  const db = getBestDbClient(supabase);
 
   if ('action' in parsed.data && parsed.data.action === 'DISCARD') {
-    const admin = createSupabaseAdmin();
-    await admin
+    await db
       .from('reminder_logs')
       .update({ status: 'CANCELLED', skip_reason: 'IGNORED_BY_USER' })
       .eq('id', parsed.data.logId)
@@ -71,8 +71,7 @@ export async function POST(request: Request) {
   }
 
   if ('action' in parsed.data && parsed.data.action === 'MARK_EXTERNAL_SENT') {
-    const admin = createSupabaseAdmin();
-    const { data: draftLog } = await admin
+    const { data: draftLog } = await db
       .from('reminder_logs')
       .select('id, receivable_id, subject_rendered, body_rendered')
       .eq('id', parsed.data.logId)
@@ -85,7 +84,7 @@ export async function POST(request: Request) {
     }
 
     const nowIso = new Date().toISOString();
-    await admin
+    const updRes = await db
       .from('reminder_logs')
       .update({
         status: 'SENT',
@@ -97,13 +96,31 @@ export async function POST(request: Request) {
         approved_by: user.id,
         sent_at: nowIso,
       })
-      .eq('id', draftLog.id);
+      .eq('id', draftLog.id)
+      .eq('workspace_id', workspace.id);
+
+    if (updRes.error) {
+      await db
+        .from('reminder_logs')
+        .update({
+          status: 'SENT',
+          trigger_type: 'MANUAL',
+          subject_rendered: parsed.data.subjectOverride ?? draftLog.subject_rendered,
+          body_rendered: parsed.data.bodyOverride ?? draftLog.body_rendered,
+          approved_at: nowIso,
+          approved_by: user.id,
+          sent_at: nowIso,
+        })
+        .eq('id', draftLog.id)
+        .eq('workspace_id', workspace.id);
+    }
 
     if (draftLog.receivable_id) {
-      await admin
+      await db
         .from('receivables')
         .update({ last_contacted_at: nowIso })
-        .eq('id', draftLog.receivable_id);
+        .eq('id', draftLog.receivable_id)
+        .eq('workspace_id', workspace.id);
     }
 
     return NextResponse.json({ ok: true, markedExternal: true, sentAt: nowIso });
@@ -111,12 +128,16 @@ export async function POST(request: Request) {
 
   const planTier = (workspace.plan_tier as PlanTier) ?? 'TRIAL';
   if (
-    isTrialExpired({
-      plan_tier: planTier,
-      stripe_subscription_status: workspace.stripe_subscription_status,
-      trial_ends_at: workspace.trial_ends_at,
-      trial_started_at: workspace.trial_started_at,
-    })
+    isTrialExpired(
+      {
+        plan_tier: planTier,
+        stripe_subscription_status: workspace.stripe_subscription_status,
+        trial_ends_at: workspace.trial_ends_at,
+        trial_started_at: workspace.trial_started_at,
+      },
+      Date.now(),
+      user.email
+    )
   ) {
     return NextResponse.json(
       { error: 'TRIAL_EXPIRED', message: 'Votre essai gratuit est terminé. Choisissez Standard ou Pro pour envoyer de nouvelles relances.' },
@@ -129,12 +150,11 @@ export async function POST(request: Request) {
 
   const env = getServerEnv();
   const appUrl = getAppUrl(request);
-  const admin = createSupabaseAdmin();
   const todayISO = todayInTimezoneISO(workspace.reminder_timezone);
 
-  const limits = getPlanLimits(planTier);
+  const limits = getEffectivePlanLimits(planTier, user.email);
   if (limits.maxSentEmails !== null) {
-    const { count } = await admin
+    const { count } = await db
       .from('reminder_logs')
       .select('id', { count: 'exact', head: true })
       .eq('workspace_id', workspace.id)
@@ -152,7 +172,7 @@ export async function POST(request: Request) {
   const items = 'items' in parsed.data ? parsed.data.items : [];
 
   for (const entry of items) {
-    const { data: logRow } = await admin
+    const { data: logRow } = await db
       .from('reminder_logs')
       .select('*, receivables(*, contacts(*)), reminder_rules(*)')
       .eq('id', entry.logId)
@@ -174,7 +194,7 @@ export async function POST(request: Request) {
       continue;
     }
 
-    const { data: playbook } = await admin
+    const { data: playbook } = await db
       .from('playbooks')
       .select('*')
       .eq('id', rec.playbook_id)
@@ -205,10 +225,11 @@ export async function POST(request: Request) {
     });
 
     if (!guard.ok) {
-      await admin
+      await db
         .from('reminder_logs')
         .update({ status: 'SKIPPED', skip_reason: guard.reason })
-        .eq('id', logRow.id);
+        .eq('id', logRow.id)
+        .eq('workspace_id', workspace.id);
       results.push({ logId: entry.logId, status: 'SKIPPED', reason: guard.reason });
       continue;
     }
@@ -269,7 +290,7 @@ export async function POST(request: Request) {
 
     const sendRes = await sendWorkspaceEmail({
       workspaceId: workspace.id,
-      admin,
+      admin: db,
       emailConnectionId: resolvedConnId,
       senderLabel,
       replyTo,
@@ -285,15 +306,16 @@ export async function POST(request: Request) {
 
     const nowIso = new Date().toISOString();
     if (!sendRes.ok) {
-      await admin
+      await db
         .from('reminder_logs')
         .update({ status: 'FAILED', error_message: `RESEND_${sendRes.status}` })
-        .eq('id', logRow.id);
+        .eq('id', logRow.id)
+        .eq('workspace_id', workspace.id);
       results.push({ logId: entry.logId, status: 'FAILED', reason: `RESEND_${sendRes.status}` });
       continue;
     }
 
-    await admin
+    const okUpd = await db
       .from('reminder_logs')
       .update({
         subject_rendered: rendered.subject,
@@ -306,12 +328,30 @@ export async function POST(request: Request) {
         approved_by: user.id,
         sent_at: nowIso,
       })
-      .eq('id', logRow.id);
+      .eq('id', logRow.id)
+      .eq('workspace_id', workspace.id);
 
-    await admin
+    if (okUpd.error) {
+      await db
+        .from('reminder_logs')
+        .update({
+          subject_rendered: rendered.subject,
+          body_rendered: rendered.text,
+          resend_message_id: sendRes.id,
+          status: 'SENT',
+          approved_at: nowIso,
+          approved_by: user.id,
+          sent_at: nowIso,
+        })
+        .eq('id', logRow.id)
+        .eq('workspace_id', workspace.id);
+    }
+
+    await db
       .from('receivables')
       .update({ last_contacted_at: nowIso })
-      .eq('id', rec.id);
+      .eq('id', rec.id)
+      .eq('workspace_id', workspace.id);
 
     results.push({ logId: entry.logId, status: 'SENT' });
   }

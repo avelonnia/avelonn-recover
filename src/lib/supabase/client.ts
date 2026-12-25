@@ -1,13 +1,13 @@
 import { createBrowserClient } from '@supabase/ssr';
-import { resolveSupabasePublicKey, resolveSupabasePublicUrl } from '@/lib/supabase/env';
+import { resolveSupabasePublicConfig } from '@/lib/supabase/env';
 
 export function isSupabaseClientConfigured(overrideUrl?: string, overrideKey?: string): boolean {
-  return Boolean(resolveSupabasePublicUrl(overrideUrl) && resolveSupabasePublicKey(overrideKey));
+  const { url, key } = resolveSupabasePublicConfig(overrideUrl, overrideKey);
+  return Boolean(url && key);
 }
 
 export function createClient(overrideUrl?: string, overrideKey?: string) {
-  const url = resolveSupabasePublicUrl(overrideUrl);
-  const key = resolveSupabasePublicKey(overrideKey);
+  const { url, key } = resolveSupabasePublicConfig(overrideUrl, overrideKey);
   if (!url || !key) {
     throw new Error('Supabase public environment variables are not configured.');
   }

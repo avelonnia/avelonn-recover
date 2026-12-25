@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import nodemailer from 'nodemailer';
 import { createClient } from '@/lib/supabase/server';
-import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { decryptSecret } from '@/lib/security/encryption';
 import { sendViaResend } from '@/lib/recover/resend-sender';
@@ -37,18 +37,19 @@ export async function POST(request: Request) {
   }
   const parsed = testSchema.safeParse(body);
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
-  const admin = createSupabaseAdmin();
-  const { data: allConns } = await admin
+  const db = getBestDbClient(supabase);
+  const { data: allConns } = await db
     .from('email_connections')
     .select('*')
     .eq('workspace_id', workspace.id)
-    .order('is_default', { ascending: false })
     .order('created_at', { ascending: true });
 
-  const conns = (allConns ?? []) as Array<Record<string, unknown>>;
+  const conns = ((allConns ?? []) as Array<Record<string, unknown>>).sort(
+    (a, b) => Number(Boolean(b.is_default)) - Number(Boolean(a.is_default))
+  );
   const targetConnId = parsed.success ? parsed.data.connectionId : null;
   const conn =
     (targetConnId ? conns.find((c) => c.id === targetConnId) : undefined) ??
@@ -98,14 +99,23 @@ export async function POST(request: Request) {
         text: `Bonjour,\n\nCet email confirme que votre boîte (${String(conn.sender_email)}) est connectée et prête à envoyer vos relances depuis Avelonn Recover.\n`,
       });
 
-      await admin
+      const testedAt = new Date().toISOString();
+      const { error: updErr } = await db
         .from('email_connections')
         .update({
           status: 'CONNECTED',
-          last_tested_at: new Date().toISOString(),
+          last_tested_at: testedAt,
           last_error: null,
         })
-        .eq('id', conn.id);
+        .eq('id', conn.id)
+        .eq('workspace_id', workspace.id);
+      if (updErr) {
+        await db
+          .from('email_connections')
+          .update({ last_tested_at: testedAt, last_error: null })
+          .eq('id', conn.id)
+          .eq('workspace_id', workspace.id);
+      }
 
       return NextResponse.json({
         ok: true,
@@ -119,13 +129,21 @@ export async function POST(request: Request) {
       console.error('[email-channel/test] smtp failed:', rawMsg);
       const friendlyMsg = translateSmtpErrorFR(rawMsg);
 
-      await admin
+      const { error: errUpd } = await db
         .from('email_connections')
         .update({
           status: 'ERROR',
           last_error: friendlyMsg,
         })
-        .eq('id', conn.id);
+        .eq('id', conn.id)
+        .eq('workspace_id', workspace.id);
+      if (errUpd) {
+        await db
+          .from('email_connections')
+          .update({ last_error: friendlyMsg })
+          .eq('id', conn.id)
+          .eq('workspace_id', workspace.id);
+      }
 
       return NextResponse.json(
         { error: 'SMTP_TEST_FAILED', message: friendlyMsg },
@@ -134,7 +152,6 @@ export async function POST(request: Request) {
     }
   }
 
-  // Test OAuth / Custom Domain / Platform via Resend or OAuth sender
   const res = await sendViaResend({
     senderLabel: String(conn?.sender_name || workspace.sender_name || workspace.company_name),
     replyTo: String(conn?.reply_to_email || workspace.reply_to_email),
@@ -152,14 +169,23 @@ export async function POST(request: Request) {
   }
 
   if (conn?.id) {
-    await admin
+    const testedAt = new Date().toISOString();
+    const { error: updErr } = await db
       .from('email_connections')
       .update({
         status: conn.channel_type === 'PLATFORM' ? 'UNCONFIGURED' : 'CONNECTED',
-        last_tested_at: new Date().toISOString(),
+        last_tested_at: testedAt,
         last_error: null,
       })
-      .eq('id', conn.id);
+      .eq('id', conn.id)
+      .eq('workspace_id', workspace.id);
+    if (updErr) {
+      await db
+        .from('email_connections')
+        .update({ last_tested_at: testedAt, last_error: null })
+        .eq('id', conn.id)
+        .eq('workspace_id', workspace.id);
+    }
   }
 
   return NextResponse.json({

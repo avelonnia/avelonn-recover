@@ -16,7 +16,7 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
     setError(null);
     if (!isSupabaseClientConfigured()) {
-      setSent(true);
+      setError('Le service de réinitialisation est momentanément indisponible sur cet environnement.');
       return;
     }
     setLoading(true);

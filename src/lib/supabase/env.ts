@@ -2,6 +2,22 @@ function normalizeEnv(value: string | undefined): string {
   return (value ?? '').trim().replace(/^["']|["']$/g, '');
 }
 
+interface RuntimePublicSupabaseConfig {
+  url?: string;
+  key?: string;
+}
+
+function getRuntimeWindowConfig(): RuntimePublicSupabaseConfig | null {
+  try {
+    const win = (
+      globalThis as { window?: { __AVELONN_SUPABASE__?: RuntimePublicSupabaseConfig } }
+    ).window;
+    return win?.__AVELONN_SUPABASE__ ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function isPlaceholder(value: string): boolean {
   if (!value || value.length < 20) return true;
   const lower = value.toLowerCase();
@@ -103,27 +119,11 @@ export function isValidServiceRoleKey(key: string, expectedRef?: string | null):
   return true;
 }
 
-function getCandidateUrls(overrideUrl?: string): string[] {
-  const rawList = [
-    overrideUrl,
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.SUPABASE_URL,
-  ];
-  const seen = new Set<string>();
-  const urls: string[] = [];
-  for (const raw of rawList) {
-    const clean = normalizeEnv(raw);
-    if (isValidUrl(clean) && !seen.has(clean)) {
-      seen.add(clean);
-      urls.push(clean);
-    }
-  }
-  return urls;
-}
-
 function getCandidatePublicKeys(overrideKey?: string): string[] {
+  const winCfg = getRuntimeWindowConfig();
   const rawList = [
     overrideKey,
+    winCfg?.key,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     process.env.SUPABASE_ANON_KEY,
@@ -141,14 +141,50 @@ function getCandidatePublicKeys(overrideKey?: string): string[] {
   return keys;
 }
 
-function resolveSupabasePublicPair(
+function getCandidateUrls(overrideUrl?: string, candidateKeys?: string[]): string[] {
+  const winCfg = getRuntimeWindowConfig();
+  const projectRef = normalizeEnv(process.env.SUPABASE_PROJECT_REF);
+  const projectRefUrl =
+    projectRef && /^[a-z0-9-]+$/i.test(projectRef) ? `https://${projectRef}.supabase.co` : '';
+
+  const derivedFromKeys: string[] = [];
+  for (const key of candidateKeys ?? []) {
+    const payload = decodeJwtPayload(key);
+    if (payload?.role === 'anon' && typeof payload.ref === 'string' && /^[a-z0-9-]+$/i.test(payload.ref)) {
+      derivedFromKeys.push(`https://${payload.ref.toLowerCase()}.supabase.co`);
+    }
+  }
+
+  const rawList = [
+    overrideUrl,
+    winCfg?.url,
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_URL,
+    projectRefUrl,
+    ...derivedFromKeys,
+  ];
+  const seen = new Set<string>();
+  const urls: string[] = [];
+  for (const raw of rawList) {
+    const clean = normalizeEnv(raw);
+    if (isValidUrl(clean) && !seen.has(clean)) {
+      seen.add(clean);
+      urls.push(clean);
+    }
+  }
+  return urls;
+}
+
+export function resolveSupabasePublicConfig(
   overrideUrl?: string,
   overrideKey?: string
 ): { url: string; key: string } {
-  const urls = getCandidateUrls(overrideUrl);
   const keys = getCandidatePublicKeys(overrideKey);
+  const urls = getCandidateUrls(overrideUrl, keys);
+
   if (urls.length === 0) {
-    return { url: '', key: '' };
+    const fallbackKey = keys.find((k) => isValidPublicKey(k, null)) ?? '';
+    return { url: '', key: fallbackKey };
   }
 
   // Prefer an exact ref match between URL and anon JWT payload first
@@ -181,12 +217,12 @@ function resolveSupabasePublicPair(
   return { url: urls[0], key: '' };
 }
 
-export function resolveSupabasePublicUrl(overrideUrl?: string): string {
-  return resolveSupabasePublicPair(overrideUrl).url;
+export function resolveSupabasePublicUrl(overrideUrl?: string, overrideKey?: string): string {
+  return resolveSupabasePublicConfig(overrideUrl, overrideKey).url;
 }
 
-export function resolveSupabasePublicKey(overrideKey?: string): string {
-  return resolveSupabasePublicPair(undefined, overrideKey).key;
+export function resolveSupabasePublicKey(overrideKey?: string, overrideUrl?: string): string {
+  return resolveSupabasePublicConfig(overrideUrl, overrideKey).key;
 }
 
 export function resolveSupabaseServiceRoleKeys(overrideUrl?: string): string[] {

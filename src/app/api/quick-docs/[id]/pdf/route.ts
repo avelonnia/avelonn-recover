@@ -212,16 +212,18 @@ export async function GET(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const workspaceRaw = await fetchUserWorkspace(supabase, user.id);
+  const workspaceRaw = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspaceRaw) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
   const workspace = workspaceRaw as WorkspaceRow;
+  const { getBestDbClient } = await import('@/lib/supabase/admin');
+  const db = getBestDbClient(supabase);
 
-  const { data: docRaw } = await supabase
+  const { data: docRaw } = await db
     .from('quick_documents')
     .select('*, contacts(display_name, first_name, email_primary)')
     .eq('id', id)
     .eq('workspace_id', workspace.id)
-    .single();
+    .maybeSingle();
 
   if (!docRaw) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
 

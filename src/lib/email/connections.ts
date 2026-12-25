@@ -89,15 +89,25 @@ export async function loadWorkspaceEmailConnections(
   supabase: SupabaseClient,
   workspace: { id: string; company_name: string; sender_name: string | null; reply_to_email: string }
 ): Promise<EmailConnectionPublicRow[]> {
-  const { data } = await supabase
-    .from('email_connections')
-    .select('*')
-    .eq('workspace_id', workspace.id)
-    .order('is_default', { ascending: false })
-    .order('created_at', { ascending: true });
+  try {
+    const { data, error } = await supabase
+      .from('email_connections')
+      .select('*')
+      .eq('workspace_id', workspace.id)
+      .order('created_at', { ascending: true });
 
-  const fallbackName = workspace.sender_name || workspace.company_name;
-  return (data ?? []).map((row) =>
-    toPublicEmailConnection(workspace.id, row as Record<string, unknown>, fallbackName, workspace.reply_to_email)
-  );
+    if (error) {
+      console.warn('[email/connections] load failed:', error.message);
+      return [];
+    }
+
+    const fallbackName = workspace.sender_name || workspace.company_name;
+    return (data ?? [])
+      .map((row) =>
+        toPublicEmailConnection(workspace.id, row as Record<string, unknown>, fallbackName, workspace.reply_to_email)
+      )
+      .sort((a, b) => Number(Boolean(b.is_default)) - Number(Boolean(a.is_default)));
+  } catch {
+    return [];
+  }
 }
