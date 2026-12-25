@@ -285,7 +285,19 @@ export function InscriptionClient({
         options: { emailRedirectTo: redirectUrl },
       });
       if (signUpErr) {
-        setError('Le service d’inscription est momentanément indisponible. Réessayez dans quelques instants.');
+        const msg = (signUpErr.message || '').toLowerCase();
+        if (
+          signUpErr.status === 422 ||
+          msg.includes('already registered') ||
+          msg.includes('already exists') ||
+          msg.includes('user already')
+        ) {
+          setError(
+            'Un compte existe déjà avec cet email. Utilisez la page Connexion (ou Google / Code email).'
+          );
+        } else {
+          setError('Le service d’inscription est momentanément indisponible. Réessayez dans quelques instants.');
+        }
         return;
       }
       if (data.session) {
