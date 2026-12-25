@@ -306,13 +306,17 @@ async function reconcileSubscriptionFromStripe(params: {
 
 export async function getWorkspaceRoutingState(
   supabase: SupabaseClient,
-  user: { id: string; email?: string | null }
+  user: { id: string; email?: string | null },
+  options?: { allowStripeReconcile?: boolean }
 ): Promise<WorkspaceRoutingState> {
   const isOwner = isOwnerAdminEmail(user.email);
   const adminClient = isSupabaseAdminConfigured() ? createSupabaseAdmin() : null;
   const writer = adminClient ?? supabase;
 
-  let workspace = await fetchUserWorkspace(supabase, user.id);
+  let workspace = await fetchUserWorkspace(supabase, user.id, {
+    createIfMissing: false,
+    userEmail: user.email,
+  });
 
   if (isOwner) {
     if (!workspace) {
@@ -351,7 +355,10 @@ export async function getWorkspaceRoutingState(
         } catch {
           // Non-blocking owner update
         }
-        workspace = await fetchUserWorkspace(writer, user.id);
+        workspace = await fetchUserWorkspace(writer, user.id, {
+          createIfMissing: false,
+          userEmail: user.email,
+        });
       }
     }
 
@@ -442,8 +449,16 @@ export async function getWorkspaceRoutingState(
     }
   }
 
+  const shouldReconcileStripe =
+    options?.allowStripeReconcile !== undefined
+      ? options.allowStripeReconcile
+      : true;
+  const hasStripeSignal = Boolean(
+    workspace?.stripe_customer_id || workspace?.stripe_subscription_id
+  );
+
   // Live Stripe reconciliation if DB still shows inactive
-  if (!hasActiveSubscription) {
+  if (!hasActiveSubscription && (shouldReconcileStripe || hasStripeSignal)) {
     const reconciled = await reconcileSubscriptionFromStripe({
       writer,
       user,

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { getPlanLimits, type PlanTier } from '@/lib/plans';
+import { getBestDbClient } from '@/lib/supabase/admin';
+import { getEffectivePlanLimits } from '@/config/plans';
 import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const updatePlaybookSchema = z.object({
@@ -35,11 +36,13 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
+  const db = getBestDbClient(supabase);
+
   if (parsed.data.automation_mode === 'AUTO') {
-    const planLimits = getPlanLimits((workspace.plan_tier as PlanTier) ?? 'TRIAL');
+    const planLimits = getEffectivePlanLimits(workspace.plan_tier, user.email);
     if (!planLimits.autoModeEnabled) {
       return NextResponse.json(
         {
@@ -50,15 +53,21 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const { data: conns } = await supabase
-      .from('email_connections')
-      .select('id, channel_type, status, is_active')
-      .eq('workspace_id', workspace.id)
-      .eq('is_active', true);
+    let hasVerifiedMailbox = false;
+    try {
+      const { data: conns } = await db
+        .from('email_connections')
+        .select('id, channel_type, status, is_active')
+        .eq('workspace_id', workspace.id)
+        .eq('is_active', true);
 
-    const hasVerifiedMailbox = (conns ?? []).some(
-      (c) => c.channel_type !== 'PLATFORM' && c.status === 'CONNECTED'
-    );
+      hasVerifiedMailbox = (conns ?? []).some(
+        (c) => c.channel_type !== 'PLATFORM' && c.status === 'CONNECTED'
+      );
+    } catch {
+      hasVerifiedMailbox = false;
+    }
+
     const hasValidFallbackSender = Boolean(
       workspace.sender_name?.trim() && workspace.reply_to_email?.trim()
     );
@@ -76,41 +85,110 @@ export async function PATCH(request: Request) {
   }
 
   const { id, cadence_days, ...fields } = parsed.data;
-  const updatePayload = cadence_days
-    ? { ...fields, cadence_days: [...cadence_days].sort((a, b) => a - b) }
+  const sortedCadence = cadence_days ? [...cadence_days].sort((a, b) => a - b) : undefined;
+  const fullPayload = sortedCadence
+    ? { ...fields, cadence_days: sortedCadence }
     : fields;
 
-  const { data, error } = await supabase
+  let saved: Record<string, unknown> | null = null;
+  const primaryRes = await db
     .from('playbooks')
-    .update(updatePayload)
+    .update(fullPayload)
     .eq('id', id)
     .eq('workspace_id', workspace.id)
     .select('*')
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
-    return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
-  }
+  if (!primaryRes.error && primaryRes.data) {
+    saved = primaryRes.data as Record<string, unknown>;
+  } else {
+    // Fallback for v1 remote schema without cadence_days / email_connection_id columns
+    const v1Payload: Record<string, unknown> = {};
+    if (fields.is_enabled !== undefined) v1Payload.is_enabled = fields.is_enabled;
+    if (fields.automation_mode !== undefined) v1Payload.automation_mode = fields.automation_mode;
+    if (fields.daily_send_cap !== undefined) v1Payload.daily_send_cap = fields.daily_send_cap;
+    if (fields.max_attempts !== undefined) v1Payload.max_attempts = fields.max_attempts;
+    if (fields.escalate_to_manual_task !== undefined) {
+      v1Payload.escalate_to_manual_task = fields.escalate_to_manual_task;
+    }
+    if (fields.require_unsubscribe_footer !== undefined) {
+      v1Payload.require_unsubscribe_footer = fields.require_unsubscribe_footer;
+    }
 
-  // Sync cadence offsets onto active reminder_rules for this playbook in sort_order
-  if (cadence_days) {
-    const sorted = [...cadence_days].sort((a, b) => a - b);
-    const { data: rules } = await supabase
-      .from('reminder_rules')
-      .select('id, sort_order')
-      .eq('workspace_id', workspace.id)
-      .eq('playbook_id', id)
-      .order('sort_order', { ascending: true });
+    if (Object.keys(v1Payload).length > 0) {
+      const retryRes = await db
+        .from('playbooks')
+        .update(v1Payload)
+        .eq('id', id)
+        .eq('workspace_id', workspace.id)
+        .select('*')
+        .maybeSingle();
 
-    for (let idx = 0; idx < (rules ?? []).length; idx += 1) {
-      if (idx < sorted.length) {
-        await supabase
-          .from('reminder_rules')
-          .update({ offset_days: sorted[idx] })
-          .eq('id', rules![idx].id);
+      if (!retryRes.error && retryRes.data) {
+        saved = retryRes.data as Record<string, unknown>;
+      } else {
+        console.error(
+          '[api/playbooks] update failed:',
+          primaryRes.error?.message,
+          retryRes.error?.message
+        );
       }
+    } else if (!primaryRes.error) {
+      // Only cadence_days / email_connection_id changed on v1 schema; re-fetch row
+      const refetch = await db
+        .from('playbooks')
+        .select('*')
+        .eq('id', id)
+        .eq('workspace_id', workspace.id)
+        .maybeSingle();
+      if (refetch.data) saved = refetch.data as Record<string, unknown>;
+    } else {
+      const refetch = await db
+        .from('playbooks')
+        .select('*')
+        .eq('id', id)
+        .eq('workspace_id', workspace.id)
+        .maybeSingle();
+      if (refetch.data) saved = refetch.data as Record<string, unknown>;
     }
   }
 
-  return NextResponse.json({ ok: true, playbook: data });
+  // Sync cadence offsets onto reminder_rules for this playbook in sort_order
+  if (sortedCadence) {
+    try {
+      const { data: rules } = await db
+        .from('reminder_rules')
+        .select('id, sort_order')
+        .eq('workspace_id', workspace.id)
+        .eq('playbook_id', id)
+        .order('sort_order', { ascending: true });
+
+      for (let idx = 0; idx < (rules ?? []).length; idx += 1) {
+        if (idx < sortedCadence.length) {
+          await db
+            .from('reminder_rules')
+            .update({ offset_days: sortedCadence[idx] })
+            .eq('id', rules![idx].id)
+            .eq('workspace_id', workspace.id);
+        }
+      }
+    } catch {
+      // Non-blocking cadence sync onto reminder_rules
+    }
+  }
+
+  if (!saved) {
+    return NextResponse.json(
+      { error: 'UPDATE_FAILED', message: 'Impossible de sauvegarder ce Playbook.' },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({
+    ok: true,
+    playbook: {
+      ...saved,
+      ...(sortedCadence ? { cadence_days: sortedCadence } : {}),
+    },
+  });
 }

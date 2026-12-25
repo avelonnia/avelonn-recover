@@ -1,7 +1,6 @@
 import { AppShell } from '@/components/layout/AppShell';
 import { AgendaClient } from '@/components/agenda/AgendaClient';
 import { getAppUrl } from '@/lib/app-url';
-import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
 import type { CalendarConnectionPublic } from '@/lib/calendar/google';
 import type { BookingRow, BookingSettingsRow, ScheduledCallRow } from '@/lib/types';
@@ -9,7 +8,8 @@ import type { BookingRow, BookingSettingsRow, ScheduledCallRow } from '@/lib/typ
 export const dynamic = 'force-dynamic';
 
 export default async function AgendaPage() {
-  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail } = await requireWorkspaceContext();
+  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail, db } =
+    await requireWorkspaceContext();
   const appUrl = getAppUrl();
 
   let calls: ScheduledCallRow[] = [];
@@ -18,26 +18,25 @@ export default async function AgendaPage() {
   let calendarConnection: CalendarConnectionPublic | null = null;
 
   if (!isDemo) {
-    const supabase = await createClient();
     const [{ data: c }, { data: b }, { data: s }, { data: cal }] = await Promise.all([
-      supabase
+      db
         .from('scheduled_calls')
         .select('*')
         .eq('workspace_id', workspace.id)
         .order('starts_at', { ascending: true })
         .limit(100),
-      supabase
+      db
         .from('bookings')
         .select('id, workspace_id, guest_name, guest_email, guest_phone, reason, starts_at, ends_at, status, created_at')
         .eq('workspace_id', workspace.id)
         .order('starts_at', { ascending: true })
         .limit(100),
-      supabase
+      db
         .from('booking_settings')
         .select('*')
         .eq('workspace_id', workspace.id)
         .maybeSingle(),
-      supabase
+      db
         .from('calendar_connections')
         .select('id, provider, account_email, status, sync_busy, create_events, last_synced_at')
         .eq('workspace_id', workspace.id)

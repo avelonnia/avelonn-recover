@@ -1,14 +1,14 @@
 import { AppShell } from '@/components/layout/AppShell';
 import { AssistantClient } from '@/components/assistant/AssistantClient';
 import { getEffectivePlanLimits } from '@/config/plans';
-import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
 import type { AiChatMessageRow, AiChatThreadRow } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AssistantPage() {
-  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail } = await requireWorkspaceContext();
+  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail, db } =
+    await requireWorkspaceContext();
   const limits = getEffectivePlanLimits(workspace.plan_tier, userEmail);
 
   if (isDemo || !limits.aiChatEnabled) {
@@ -32,36 +32,50 @@ export default async function AssistantPage() {
     );
   }
 
-  const supabase = await createClient();
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 
-  const [{ data: threads }, { count: usedThisMonth }] = await Promise.all([
-    supabase
-      .from('ai_chat_threads')
-      .select('*')
-      .eq('workspace_id', workspace.id)
-      .order('updated_at', { ascending: false })
-      .limit(30),
-    supabase
-      .from('ai_chat_messages')
-      .select('id', { count: 'exact', head: true })
-      .eq('workspace_id', workspace.id)
-      .eq('role', 'user')
-      .gte('created_at', monthStart),
-  ]);
-
-  const threadRows = (threads ?? []) as AiChatThreadRow[];
+  let threadRows: AiChatThreadRow[] = [];
+  let usedThisMonth = 0;
   let initialMessages: AiChatMessageRow[] = [];
-  if (threadRows[0]) {
-    const { data: msgs } = await supabase
-      .from('ai_chat_messages')
-      .select('*')
-      .eq('workspace_id', workspace.id)
-      .eq('thread_id', threadRows[0].id)
-      .order('created_at', { ascending: true })
-      .limit(100);
-    initialMessages = (msgs ?? []) as AiChatMessageRow[];
+
+  try {
+    const [threadsRes, countRes] = await Promise.all([
+      db
+        .from('ai_chat_threads')
+        .select('*')
+        .eq('workspace_id', workspace.id)
+        .order('updated_at', { ascending: false })
+        .limit(30),
+      db
+        .from('ai_chat_messages')
+        .select('id', { count: 'exact', head: true })
+        .eq('workspace_id', workspace.id)
+        .eq('role', 'user')
+        .gte('created_at', monthStart),
+    ]);
+
+    if (!threadsRes.error && threadsRes.data) {
+      threadRows = threadsRes.data as AiChatThreadRow[];
+    }
+    if (!countRes.error && typeof countRes.count === 'number') {
+      usedThisMonth = countRes.count;
+    }
+
+    if (threadRows[0]) {
+      const { data: msgs, error: msgErr } = await db
+        .from('ai_chat_messages')
+        .select('*')
+        .eq('workspace_id', workspace.id)
+        .eq('thread_id', threadRows[0].id)
+        .order('created_at', { ascending: true })
+        .limit(100);
+      if (!msgErr && msgs) {
+        initialMessages = msgs as AiChatMessageRow[];
+      }
+    }
+  } catch {
+    // Gracefully degrade when ai_chat_* tables are not yet migrated
   }
 
   return (
@@ -69,7 +83,7 @@ export default async function AssistantPage() {
       <AssistantClient
         planTier={workspace.plan_tier}
         monthlyLimit={limits.aiChatMonthlyLimit}
-        initialUsedThisMonth={usedThisMonth ?? 0}
+        initialUsedThisMonth={usedThisMonth}
         initialThreads={threadRows}
         initialMessages={initialMessages}
         isLocked={false}

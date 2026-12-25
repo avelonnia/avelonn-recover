@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { isValidISODate, todayInTimezoneISO } from '@/lib/billing/dates';
 import { DOC_TYPE_TO_PLAYBOOK } from '@/lib/i18n';
 import { getEffectivePlanLimits, type PlanTier } from '@/lib/plans';
@@ -48,12 +49,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+  const db = getBestDbClient(supabase);
 
   const limits = getEffectivePlanLimits((workspace.plan_tier as PlanTier) ?? 'TRIAL', user.email);
   if (limits.maxActiveDocs !== null) {
-    const { count } = await supabase
+    const { count } = await db
       .from('receivables')
       .select('id', { count: 'exact', head: true })
       .eq('workspace_id', workspace.id)
@@ -73,7 +75,7 @@ export async function POST(request: Request) {
 
   if (limits.maxActiveDocsMonthly !== null) {
     const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
-    const { count: monthCount } = await supabase
+    const { count: monthCount } = await db
       .from('receivables')
       .select('id', { count: 'exact', head: true })
       .eq('workspace_id', workspace.id)
@@ -91,7 +93,7 @@ export async function POST(request: Request) {
   }
 
   if (limits.maxContacts !== null) {
-    const { count: contactCount } = await supabase
+    const { count: contactCount } = await db
       .from('contacts')
       .select('id', { count: 'exact', head: true })
       .eq('workspace_id', workspace.id);
@@ -106,7 +108,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const { data: playbooks } = await supabase
+  const { data: playbooks } = await db
     .from('playbooks')
     .select('id, playbook_type')
     .eq('workspace_id', workspace.id);
@@ -115,7 +117,7 @@ export async function POST(request: Request) {
     (playbooks ?? []).map((p) => [p.playbook_type, p.id])
   );
 
-  const { data: existingContacts } = await supabase
+  const { data: existingContacts } = await db
     .from('contacts')
     .select('id, email_primary')
     .eq('workspace_id', workspace.id);
@@ -132,7 +134,7 @@ export async function POST(request: Request) {
     let contactId = contactByEmail.get(emailLower);
 
     if (!contactId) {
-      const { data: newContact, error: contactErr } = await supabase
+      const { data: newContact, error: contactErr } = await db
         .from('contacts')
         .insert({
           workspace_id: workspace.id,
@@ -164,7 +166,8 @@ export async function POST(request: Request) {
 
     const issueDate = item.issueDate && isValidISODate(item.issueDate) ? item.issueDate : null;
 
-    const { data: createdRec, error: recErr } = await supabase
+    let createdRecId: string | null = null;
+    const primaryRec = await db
       .from('receivables')
       .insert({
         workspace_id: workspace.id,
@@ -185,12 +188,43 @@ export async function POST(request: Request) {
         source_software_hint: item.sourceSoftwareHint ?? null,
       })
       .select('id')
-      .single();
+      .maybeSingle();
 
-    if (recErr || !createdRec) {
-      return NextResponse.json({ error: 'RECEIVABLE_CREATE_FAILED' }, { status: 500 });
+    if (!primaryRec.error && primaryRec.data?.id) {
+      createdRecId = String(primaryRec.data.id);
+    } else {
+      const fallbackRec = await db
+        .from('receivables')
+        .insert({
+          workspace_id: workspace.id,
+          contact_id: contactId,
+          playbook_id: playbookId,
+          doc_type: item.docType,
+          doc_number: item.docNumber,
+          issue_date: issueDate,
+          due_date: item.dueDate,
+          currency: item.currency.toUpperCase(),
+          total_cents: item.totalCents,
+          amount_paid_cents: paidCents,
+          status: initialStatus,
+          pdf_storage_path: item.pdfStoragePath ?? null,
+          source_software_hint: item.sourceSoftwareHint ?? null,
+        })
+        .select('id')
+        .maybeSingle();
+
+      if (!fallbackRec.error && fallbackRec.data?.id) {
+        createdRecId = String(fallbackRec.data.id);
+      } else {
+        console.error(
+          '[import-confirm] receivables insert failed:',
+          primaryRec.error?.message,
+          fallbackRec.error?.message
+        );
+        return NextResponse.json({ error: 'RECEIVABLE_CREATE_FAILED' }, { status: 500 });
+      }
     }
-    createdIds.push(createdRec.id);
+    createdIds.push(createdRecId);
   }
 
   return NextResponse.json({ ok: true, createdIds, count: createdIds.length });

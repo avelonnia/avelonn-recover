@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createSupabaseAdmin, isSupabaseAdminConfigured } from '@/lib/supabase/admin';
+import { getBestDbClient, getSupabaseAdminClients } from '@/lib/supabase/admin';
+import { isOwnerAdminEmail } from '@/lib/auth/owner';
 import type { WorkspaceRow } from '@/lib/types';
 
 const INACTIVE_SUB_STATUSES = new Set([
@@ -65,6 +66,35 @@ export function pickCanonicalWorkspace(
   });
 
   return sorted[0];
+}
+
+export function buildOwnerFallbackWorkspace(userId: string, email?: string | null): WorkspaceRow {
+  const nowIso = new Date().toISOString();
+  return {
+    id: userId,
+    owner_id: userId,
+    company_name: 'Avelonn',
+    sender_name: 'Avelonn',
+    country_code: 'FR',
+    default_locale: 'fr',
+    reporting_currency: 'EUR',
+    reply_to_email: email ?? 'avelonnia.bf@gmail.com',
+    bcc_owner_email: null,
+    signature_text: null,
+    payment_instructions: null,
+    legal_late_notice_fr: null,
+    legal_late_notice_en: null,
+    reminder_timezone: 'Europe/Paris',
+    reminder_send_hour: 9,
+    reminder_weekdays_only: true,
+    reminders_global_enabled: true,
+    plan_tier: 'PRO',
+    stripe_customer_id: null,
+    stripe_subscription_status: 'active',
+    onboarding_completed: true,
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
 }
 
 async function countWorkspaceData(
@@ -159,7 +189,6 @@ async function mergeAndCleanupDuplicates(
     }
   }
 
-  // Delete strictly empty duplicate workspaces with no distinct Stripe subscription ID
   for (const dup of duplicates) {
     const isEmpty = (counts[dup.id] ?? 0) === 0;
     const hasDistinctSub =
@@ -180,47 +209,133 @@ async function mergeAndCleanupDuplicates(
 
 export async function fetchUserWorkspace(
   supabase: SupabaseClient,
-  userId: string
+  userId: string,
+  options?: { createIfMissing?: boolean; userEmail?: string | null }
 ): Promise<WorkspaceRow | null> {
   if (!userId) return null;
 
   let rows: WorkspaceRow[] = [];
-  const { data: ssrRows, error: ssrErr } = await supabase
-    .from('workspaces')
-    .select('*')
-    .eq('owner_id', userId)
-    .order('created_at', { ascending: true })
-    .limit(20);
+  try {
+    const { data: ssrRows, error: ssrErr } = await supabase
+      .from('workspaces')
+      .select('*')
+      .eq('owner_id', userId)
+      .order('created_at', { ascending: true })
+      .limit(20);
 
-  if (!ssrErr && Array.isArray(ssrRows) && ssrRows.length > 0) {
-    rows = ssrRows as WorkspaceRow[];
+    if (!ssrErr && Array.isArray(ssrRows) && ssrRows.length > 0) {
+      rows = ssrRows as WorkspaceRow[];
+    }
+  } catch {
+    // Fall through to admin candidates
   }
 
-  const admin = isSupabaseAdminConfigured() ? createSupabaseAdmin() : null;
+  const adminClients = getSupabaseAdminClients();
+  const primaryAdmin = adminClients[0] ?? null;
 
-  if (rows.length === 0 && admin) {
-    try {
-      const { data: adminRows } = await admin
-        .from('workspaces')
-        .select('*')
-        .eq('owner_id', userId)
-        .order('created_at', { ascending: true })
-        .limit(20);
+  if (rows.length === 0 && adminClients.length > 0) {
+    for (const admin of adminClients) {
+      try {
+        const { data: adminRows } = await admin
+          .from('workspaces')
+          .select('*')
+          .eq('owner_id', userId)
+          .order('created_at', { ascending: true })
+          .limit(20);
 
-      if (Array.isArray(adminRows) && adminRows.length > 0) {
-        rows = adminRows as WorkspaceRow[];
+        if (Array.isArray(adminRows) && adminRows.length > 0) {
+          rows = adminRows as WorkspaceRow[];
+          break;
+        }
+      } catch {
+        // Try next candidate
       }
-    } catch {
-      // Keep rows empty
     }
   }
 
-  if (rows.length === 0) return null;
+  if (rows.length === 0) {
+    if (options?.createIfMissing === false) {
+      return null;
+    }
+
+    let email = options?.userEmail ?? null;
+    if (!email) {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user?.id === userId) {
+          email = user.email ?? null;
+        }
+      } catch {
+        email = null;
+      }
+    }
+
+    const isOwner = isOwnerAdminEmail(email);
+    try {
+      const { ensureWorkspaceBootstrapped } = await import('@/lib/supabase/bootstrap');
+      await ensureWorkspaceBootstrapped({
+        userId,
+        userEmail: email,
+        companyName: isOwner ? 'Avelonn' : (email?.split('@')[0] || 'Mon Entreprise').slice(0, 80),
+        replyToEmail: email || 'contact@entreprise.fr',
+        markOnboardingCompleted: isOwner,
+        client: supabase,
+      });
+    } catch (err) {
+      console.warn(
+        '[workspace-resolver] auto-bootstrap failed:',
+        err instanceof Error ? err.message : 'unknown'
+      );
+    }
+
+    const found = await fetchUserWorkspace(supabase, userId, { createIfMissing: false });
+    if (found) {
+      if (isOwner) {
+        const writer = getBestDbClient(supabase);
+        try {
+          const { error: updErr } = await writer
+            .from('workspaces')
+            .update({
+              plan_tier: 'PRO',
+              stripe_subscription_status: 'active',
+              trial_ends_at: null,
+              onboarding_completed: true,
+            })
+            .eq('id', found.id);
+          if (updErr) {
+            await writer
+              .from('workspaces')
+              .update({ plan_tier: 'PRO', stripe_subscription_status: 'active' })
+              .eq('id', found.id);
+          }
+        } catch {
+          // Keep in-memory elevation
+        }
+        return {
+          ...found,
+          plan_tier: 'PRO',
+          stripe_subscription_status: 'active',
+          trial_ends_at: null,
+          onboarding_completed: true,
+        };
+      }
+      return found;
+    }
+
+    if (isOwner) {
+      return buildOwnerFallbackWorkspace(userId, email);
+    }
+
+    return null;
+  }
+
   if (rows.length === 1) return rows[0];
 
-  if (admin) {
+  if (primaryAdmin) {
     try {
-      return await mergeAndCleanupDuplicates(admin, rows);
+      return await mergeAndCleanupDuplicates(primaryAdmin, rows);
     } catch {
       // Fall back to pure scoring selection
     }

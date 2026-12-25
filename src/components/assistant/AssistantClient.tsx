@@ -109,7 +109,11 @@ export function AssistantClient({
       const res = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ threadId: activeThreadId, message: text }),
+        body: JSON.stringify({
+          threadId: activeThreadId,
+          message: text,
+          history: messages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -129,7 +133,12 @@ export function AssistantClient({
         setActiveThreadId(data.threadId);
       }
 
-      setMessages((prev) => [...prev, data.userMessage, data.assistantMessage]);
+      const appended: AiChatMessageRow[] = [];
+      if (data.userMessage) appended.push(data.userMessage as AiChatMessageRow);
+      if (data.assistantMessage) appended.push(data.assistantMessage as AiChatMessageRow);
+      if (appended.length > 0) {
+        setMessages((prev) => [...prev, ...appended]);
+      }
       if (typeof data.usedThisMonth === 'number') {
         setUsedThisMonth(data.usedThisMonth);
       }

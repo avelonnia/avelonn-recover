@@ -68,7 +68,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL('/connexion', appUrl));
   }
 
-  const existingWs = await fetchUserWorkspace(supabase, user.id);
+  const existingWs = await fetchUserWorkspace(supabase, user.id, {
+    createIfMissing: false,
+    userEmail: user.email,
+  });
 
   const existingOnboardingCompleted = Boolean(existingWs?.onboarding_completed);
 

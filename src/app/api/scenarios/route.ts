@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
 
 const updateRuleSchema = z.object({
@@ -43,21 +44,71 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
+  const db = getBestDbClient(supabase);
   const { id, ...fields } = parsed.data;
-  const { data, error } = await supabase
+
+  const primaryRes = await db
     .from('reminder_rules')
     .update(fields)
     .eq('id', id)
     .eq('workspace_id', workspace.id)
     .select('*')
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
+  if (!primaryRes.error && primaryRes.data) {
+    return NextResponse.json({ ok: true, rule: primaryRes.data });
+  }
+
+  // Fallback for remote schemas without optional email_connection_id column
+  const fallbackFields: Record<string, unknown> = { ...fields };
+  delete fallbackFields.email_connection_id;
+
+  const retryRes = await db
+    .from('reminder_rules')
+    .update(fallbackFields)
+    .eq('id', id)
+    .eq('workspace_id', workspace.id)
+    .select('*')
+    .maybeSingle();
+
+  if (!retryRes.error && retryRes.data) {
+    return NextResponse.json({ ok: true, rule: retryRes.data });
+  }
+
+  // Minimal v1 fallback
+  const coreFields: Record<string, unknown> = {};
+  for (const key of [
+    'name',
+    'offset_days',
+    'tone',
+    'format_mode',
+    'include_payment_instructions',
+    'include_late_notice',
+    'include_unsubscribe_link',
+    'subject_fr',
+    'body_fr',
+    'subject_en',
+    'body_en',
+    'is_active',
+  ] as const) {
+    if (fields[key] !== undefined) coreFields[key] = fields[key];
+  }
+
+  const coreRetry = await db
+    .from('reminder_rules')
+    .update(coreFields)
+    .eq('id', id)
+    .eq('workspace_id', workspace.id)
+    .select('*')
+    .maybeSingle();
+
+  if (coreRetry.error || !coreRetry.data) {
+    console.error('[api/scenarios] update failed:', primaryRes.error?.message, coreRetry.error?.message);
     return NextResponse.json({ error: 'UPDATE_FAILED' }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, rule: data });
+  return NextResponse.json({ ok: true, rule: coreRetry.data });
 }

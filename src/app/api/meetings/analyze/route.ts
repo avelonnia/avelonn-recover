@@ -5,6 +5,7 @@ import { getEffectivePlanLimits, isTrialExpired, type PlanTier } from '@/config/
 import { addDaysISO, todayInTimezoneISO } from '@/lib/billing/dates';
 import type { ContactRelationTone, MeetingType, WorkspaceRow } from '@/lib/types';
 import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
+import { resolveAiConfig } from '@/lib/ai/provider';
 
 const analyzeSchema = z.object({
   meetingType: z.enum(['CALL', 'VIDEO', 'IN_PERSON', 'EVENT']).default('CALL'),
@@ -109,11 +110,8 @@ async function callModelForMeeting(
   workspace: WorkspaceRow,
   todayISO: string
 ): Promise<AnalyzedMeetingPayload | null> {
-  const apiKey = process.env.VISION_API_KEY?.trim();
-  if (!apiKey) return null;
-
-  const provider = (process.env.VISION_PROVIDER || 'gemini').toLowerCase();
-  const model = process.env.VISION_MODEL || (provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini');
+  const ai = resolveAiConfig();
+  if (!ai) return null;
 
   const toneInstruction: Record<ContactRelationTone, string> = {
     TU: 'Tutoiement naturel et cordial en français.',
@@ -140,63 +138,68 @@ Signature à utiliser : ${workspace.signature_text || workspace.company_name}
 Notes brutes :
 ${input.rawNotes}`;
 
-  try {
-    let rawText = '';
-    if (provider === 'gemini') {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(20_000),
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
-        }),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  for (const model of ai.models) {
+    try {
+      let rawText = '';
+      if (ai.provider === 'gemini') {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(ai.apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(20_000),
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
+          }),
+        });
+        if (res.status === 404) continue;
+        if (!res.ok) return null;
+        const data = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+      } else {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${ai.apiKey}`,
+          },
+          signal: AbortSignal.timeout(20_000),
+          body: JSON.stringify({
+            model,
+            temperature: 0.2,
+            response_format: { type: 'json_object' },
+            messages: [{ role: 'user', content: prompt }],
+          }),
+        });
+        if (res.status === 404) continue;
+        if (!res.ok) return null;
+        const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+        rawText = data.choices?.[0]?.message?.content ?? '';
+      }
+
+      const parsedJson = JSON.parse(rawText.replace(/^```json\s*|\s*```$/g, '').trim()) as Partial<AnalyzedMeetingPayload>;
+      if (!parsedJson.followupSubject || !parsedJson.followupBody) return null;
+
+      return {
+        summary: Array.isArray(parsedJson.summary) ? parsedJson.summary.slice(0, 4).map(String) : [],
+        objections: Array.isArray(parsedJson.objections) ? parsedJson.objections.slice(0, 4).map(String) : [],
+        nextAction: String(parsedJson.nextAction || 'Envoyer le suivi post-RDV'),
+        suggestedDueDate:
+          typeof parsedJson.suggestedDueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsedJson.suggestedDueDate)
+            ? parsedJson.suggestedDueDate
+            : addDaysISO(todayISO, 2),
+        relationshipCue: String(parsedJson.relationshipCue || ''),
+        followupSubject: String(parsedJson.followupSubject),
+        followupBody: String(parsedJson.followupBody),
+        aiPowered: true,
       };
-      rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-    } else {
-      const res = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        signal: AbortSignal.timeout(20_000),
-        body: JSON.stringify({
-          model,
-          temperature: 0.2,
-          response_format: { type: 'json_object' },
-          messages: [{ role: 'user', content: prompt }],
-        }),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-      rawText = data.choices?.[0]?.message?.content ?? '';
+    } catch {
+      continue;
     }
-
-    const parsedJson = JSON.parse(rawText.replace(/^```json\s*|\s*```$/g, '').trim()) as Partial<AnalyzedMeetingPayload>;
-    if (!parsedJson.followupSubject || !parsedJson.followupBody) return null;
-
-    return {
-      summary: Array.isArray(parsedJson.summary) ? parsedJson.summary.slice(0, 4).map(String) : [],
-      objections: Array.isArray(parsedJson.objections) ? parsedJson.objections.slice(0, 4).map(String) : [],
-      nextAction: String(parsedJson.nextAction || 'Envoyer le suivi post-RDV'),
-      suggestedDueDate:
-        typeof parsedJson.suggestedDueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsedJson.suggestedDueDate)
-          ? parsedJson.suggestedDueDate
-          : addDaysISO(todayISO, 2),
-      relationshipCue: String(parsedJson.relationshipCue || ''),
-      followupSubject: String(parsedJson.followupSubject),
-      followupBody: String(parsedJson.followupBody),
-      aiPowered: true,
-    };
-  } catch {
-    return null;
   }
+  return null;
 }
 
 export async function POST(request: Request) {
@@ -218,7 +221,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: 'Saisissez au moins quelques mots de compte-rendu.' }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) {
     return NextResponse.json({ message: 'Espace introuvable.' }, { status: 404 });
   }
@@ -243,13 +246,23 @@ export async function POST(request: Request) {
   }
 
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
-  const { count } = await supabase
-    .from('meeting_notes')
-    .select('id', { count: 'exact', head: true })
-    .eq('workspace_id', ws.id)
-    .gte('created_at', monthStart);
+  let usedNotes = 0;
+  try {
+    const { getBestDbClient } = await import('@/lib/supabase/admin');
+    const db = getBestDbClient(supabase);
+    const { count, error } = await db
+      .from('meeting_notes')
+      .select('id', { count: 'exact', head: true })
+      .eq('workspace_id', ws.id)
+      .gte('created_at', monthStart);
+    if (!error && typeof count === 'number') {
+      usedNotes = count;
+    }
+  } catch {
+    usedNotes = 0;
+  }
 
-  if ((count ?? 0) >= limits.maxMeetingNotesMonthly) {
+  if (usedNotes >= limits.maxMeetingNotesMonthly) {
     return NextResponse.json(
       {
         error: 'MEETING_NOTES_QUOTA_REACHED',

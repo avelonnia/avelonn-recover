@@ -5,23 +5,36 @@ import { useRouter } from 'next/navigation';
 import { Bell, CheckCheck } from 'lucide-react';
 import type { NotificationRow } from '@/lib/types';
 
+let notifCache: { items: NotificationRow[]; unreadCount: number; fetchedAt: number } | null = null;
+const NOTIF_CACHE_TTL_MS = 30_000;
+
 export function NotificationsBell({ isDemoMode = false }: { isDemoMode?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<'unread' | 'all'>('unread');
-  const [items, setItems] = useState<NotificationRow[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [items, setItems] = useState<NotificationRow[]>(() =>
+    !isDemoMode && notifCache ? notifCache.items : []
+  );
+  const [unreadCount, setUnreadCount] = useState(() =>
+    !isDemoMode && notifCache ? notifCache.unreadCount : 0
+  );
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isDemoMode) return;
+    if (notifCache && Date.now() - notifCache.fetchedAt < NOTIF_CACHE_TTL_MS) {
+      return;
+    }
     let active = true;
     fetch('/api/notifications')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!active || !data) return;
-        setItems(data.notifications ?? []);
-        setUnreadCount(data.unreadCount ?? 0);
+        const nextItems = (data.notifications ?? []) as NotificationRow[];
+        const nextUnread = Number(data.unreadCount ?? 0);
+        notifCache = { items: nextItems, unreadCount: nextUnread, fetchedAt: Date.now() };
+        setItems(nextItems);
+        setUnreadCount(nextUnread);
       })
       .catch(() => undefined);
     return () => {
@@ -48,7 +61,12 @@ export function NotificationsBell({ isDemoMode = false }: { isDemoMode?: boolean
   }, [open]);
 
   const markAllRead = async () => {
-    setItems((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() })));
+    const readIso = new Date().toISOString();
+    setItems((prev) => {
+      const next = prev.map((n) => ({ ...n, read_at: n.read_at ?? readIso }));
+      if (!isDemoMode) notifCache = { items: next, unreadCount: 0, fetchedAt: Date.now() };
+      return next;
+    });
     setUnreadCount(0);
     if (!isDemoMode) {
       await fetch('/api/notifications', {
@@ -61,10 +79,14 @@ export function NotificationsBell({ isDemoMode = false }: { isDemoMode?: boolean
 
   const openNotification = async (n: NotificationRow) => {
     if (!n.read_at) {
-      setItems((prev) =>
-        prev.map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x))
-      );
-      setUnreadCount((c) => Math.max(0, c - 1));
+      const readIso = new Date().toISOString();
+      const nextUnread = Math.max(0, unreadCount - 1);
+      setItems((prev) => {
+        const next = prev.map((x) => (x.id === n.id ? { ...x, read_at: readIso } : x));
+        if (!isDemoMode) notifCache = { items: next, unreadCount: nextUnread, fetchedAt: Date.now() };
+        return next;
+      });
+      setUnreadCount(nextUnread);
       if (!isDemoMode) {
         void fetch('/api/notifications', {
           method: 'PATCH',

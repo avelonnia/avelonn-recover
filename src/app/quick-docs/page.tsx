@@ -1,6 +1,5 @@
 import { AppShell } from '@/components/layout/AppShell';
 import { QuickDocsClient, type QuickDocFollowupInfo } from '@/components/quick-docs/QuickDocsClient';
-import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
 import { buildDemoDataset } from '@/lib/demo-data';
 import type { ContactRow, QuickDocumentRow, ReceivableRow, ReminderLogRow } from '@/lib/types';
@@ -8,7 +7,8 @@ import type { ContactRow, QuickDocumentRow, ReceivableRow, ReminderLogRow } from
 export const dynamic = 'force-dynamic';
 
 export default async function QuickDocsPage() {
-  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail } = await requireWorkspaceContext();
+  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail, db } =
+    await requireWorkspaceContext();
 
   if (isDemo) {
     const demo = buildDemoDataset(userEmail, workspace.company_name);
@@ -46,24 +46,23 @@ export default async function QuickDocsPage() {
     );
   }
 
-  const supabase = await createClient();
   const [{ data: docs }, { data: receivables }, { data: logs }, { data: contacts }] = await Promise.all([
-    supabase
+    db
       .from('quick_documents')
       .select('*')
       .eq('workspace_id', workspace.id)
       .order('created_at', { ascending: false })
       .limit(100),
-    supabase
+    db
       .from('receivables')
       .select('id, status')
       .eq('workspace_id', workspace.id),
-    supabase
+    db
       .from('reminder_logs')
       .select('receivable_id, status')
       .eq('workspace_id', workspace.id)
       .in('status', ['SENT', 'DELIVERED', 'OPENED', 'DRAFT_REVIEW']),
-    supabase
+    db
       .from('contacts')
       .select('*')
       .eq('workspace_id', workspace.id),

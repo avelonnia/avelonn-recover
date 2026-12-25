@@ -43,7 +43,10 @@ export async function createStripeCheckoutForUser(params: {
     params.rawInterval === 'year' && isAnnualStripeConfigured() ? 'year' : 'month';
 
   const { fetchUserWorkspace } = await import('@/lib/supabase/workspace-resolver');
-  const existingWs = await fetchUserWorkspace(supabase, user.id);
+  const existingWs = await fetchUserWorkspace(supabase, user.id, {
+    createIfMissing: false,
+    userEmail: user.email,
+  });
 
   let workspace = existingWs;
   if (!workspace) {

@@ -1,11 +1,44 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getBestDbClient } from '@/lib/supabase/admin';
 import { addDaysISO, isValidISODate, todayInTimezoneISO } from '@/lib/billing/dates';
 import { parseAmountToCents } from '@/lib/billing/money';
 import { ALLOWED_VAT_RATES_BPS, computeDocumentTotals } from '@/lib/billing/invoice-math';
 import type { ManualPaymentEntry, QuickDocumentLine, QuickDocumentRow } from '@/lib/types';
 import { fetchUserWorkspace } from '@/lib/supabase/workspace-resolver';
+
+async function computeFallbackDocumentNumber(
+  db: SupabaseClient,
+  workspaceId: string,
+  docKind: 'QUOTE' | 'INVOICE' | 'CREDIT_NOTE' | 'QUICK_INVOICE',
+  year: number
+): Promise<string> {
+  const prefix = docKind === 'QUOTE' ? 'DV' : docKind === 'CREDIT_NOTE' ? 'AV' : 'FA';
+  const pattern = `${prefix}-${year}-%`;
+  let maxSeq = 0;
+  try {
+    const { data } = await db
+      .from('quick_documents')
+      .select('doc_number')
+      .eq('workspace_id', workspaceId)
+      .ilike('doc_number', pattern)
+      .limit(500);
+
+    for (const row of data ?? []) {
+      const num = typeof row.doc_number === 'string' ? row.doc_number : '';
+      const match = num.match(/(\d+)$/);
+      if (match) {
+        const parsed = Number.parseInt(match[1], 10);
+        if (Number.isFinite(parsed) && parsed > maxSeq) maxSeq = parsed;
+      }
+    }
+  } catch {
+    maxSeq = 0;
+  }
+  return `${prefix}-${year}-${String(maxSeq + 1).padStart(3, '0')}`;
+}
 
 const lineInputSchema = z.object({
   label: z.string().trim().min(1).max(240),
@@ -97,7 +130,7 @@ function normalizeLines(rawLines: z.infer<typeof lineInputSchema>[]): QuickDocum
 }
 
 async function upsertContactForDoc(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: SupabaseClient,
   workspaceId: string,
   countryCode: string,
   defaultLocale: string,
@@ -140,7 +173,7 @@ async function upsertContactForDoc(
 }
 
 async function createLinkedReceivable(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: SupabaseClient,
   params: {
     workspaceId: string;
     contactId: string;
@@ -199,14 +232,15 @@ export async function GET(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+  const db = getBestDbClient(supabase);
 
   const url = new URL(request.url);
   const docKind = url.searchParams.get('docKind');
   const status = url.searchParams.get('status');
 
-  let query = supabase
+  let query = db
     .from('quick_documents')
     .select('*')
     .eq('workspace_id', workspace.id)
@@ -244,8 +278,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
+  const db = getBestDbClient(supabase);
 
   const d = parsed.data;
   const lines = normalizeLines(d.lines);
@@ -261,7 +296,7 @@ export async function POST(request: Request) {
   let contactId: string;
   try {
     contactId = await upsertContactForDoc(
-      supabase,
+      db,
       workspace.id,
       workspace.country_code,
       workspace.default_locale,
@@ -279,16 +314,17 @@ export async function POST(request: Request) {
   let docNumber: string | null = null;
   if (!isDraft) {
     const issueYear = Number(issueDate.slice(0, 4)) || new Date().getUTCFullYear();
-    const { data: seqNum, error: seqErr } = await supabase.rpc('next_document_number', {
+    const { data: seqNum, error: seqErr } = await db.rpc('next_document_number', {
       p_workspace_id: workspace.id,
       p_doc_kind: d.docKind,
       p_year: issueYear,
     });
     if (seqErr || !seqNum) {
-      console.error('[quick-docs] next_document_number failed:', seqErr?.message);
-      return NextResponse.json({ error: 'NUMBERING_FAILED' }, { status: 500 });
+      console.warn('[quick-docs] next_document_number RPC failed, using TS fallback:', seqErr?.message);
+      docNumber = await computeFallbackDocumentNumber(db, workspace.id, d.docKind, issueYear);
+    } else {
+      docNumber = String(seqNum);
     }
-    docNumber = String(seqNum);
   }
 
   const initialStatus = isDraft
@@ -299,7 +335,7 @@ export async function POST(request: Request) {
 
   const isLocked = !isDraft && d.docKind !== 'QUOTE';
 
-  const { data: createdDoc, error: docErr } = await supabase
+  const { data: createdDoc, error: docErr } = await db
     .from('quick_documents')
     .insert({
       workspace_id: workspace.id,
@@ -339,7 +375,7 @@ export async function POST(request: Request) {
 
   let linkedReceivableId: string | null = null;
   if (d.mode === 'ISSUE_AND_FOLLOW' && docNumber && d.docKind !== 'CREDIT_NOTE') {
-    linkedReceivableId = await createLinkedReceivable(supabase, {
+    linkedReceivableId = await createLinkedReceivable(db, {
       workspaceId: workspace.id,
       contactId,
       docKind: d.docKind,

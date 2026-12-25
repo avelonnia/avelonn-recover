@@ -1,7 +1,7 @@
 import { AppShell } from '@/components/layout/AppShell';
 import { ScenariosClient } from '@/components/scenarios/ScenariosClient';
-import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
+import { ensureWorkspaceDefaultsSeeded } from '@/lib/supabase/bootstrap';
 import { buildDemoDataset } from '@/lib/demo-data';
 import { loadWorkspaceEmailConnections } from '@/lib/email/connections';
 import { todayInTimezoneISO } from '@/lib/billing/dates';
@@ -11,7 +11,8 @@ import type { DashboardReceivable } from '@/components/dashboard/DashboardClient
 export const dynamic = 'force-dynamic';
 
 export default async function ScenariosPage() {
-  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail } = await requireWorkspaceContext();
+  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail, db } =
+    await requireWorkspaceContext();
 
   if (isDemo) {
     const demo = buildDemoDataset(userEmail, workspace.company_name);
@@ -35,24 +36,47 @@ export default async function ScenariosPage() {
     );
   }
 
-  const supabase = await createClient();
-  const [{ data: playbooks }, { data: rules }, { data: recs }, emailConnections] = await Promise.all([
-    supabase
+  let [playbooksRes, rulesRes] = await Promise.all([
+    db
       .from('playbooks')
       .select('*')
       .eq('workspace_id', workspace.id)
       .order('created_at', { ascending: true }),
-    supabase
+    db
       .from('reminder_rules')
       .select('*')
       .eq('workspace_id', workspace.id)
       .order('sort_order', { ascending: true }),
-    supabase
+  ]);
+
+  if ((playbooksRes.data ?? []).length === 0 || (rulesRes.data ?? []).length === 0) {
+    await ensureWorkspaceDefaultsSeeded(
+      db,
+      workspace.id,
+      workspace.company_name,
+      workspace.reply_to_email
+    );
+    [playbooksRes, rulesRes] = await Promise.all([
+      db
+        .from('playbooks')
+        .select('*')
+        .eq('workspace_id', workspace.id)
+        .order('created_at', { ascending: true }),
+      db
+        .from('reminder_rules')
+        .select('*')
+        .eq('workspace_id', workspace.id)
+        .order('sort_order', { ascending: true }),
+    ]);
+  }
+
+  const [{ data: recs }, emailConnections] = await Promise.all([
+    db
       .from('receivables')
       .select('*, contacts(*)')
       .eq('workspace_id', workspace.id)
       .limit(10),
-    loadWorkspaceEmailConnections(supabase, workspace),
+    loadWorkspaceEmailConnections(db, workspace),
   ]);
 
   const sampleReceivables: DashboardReceivable[] = (recs ?? []).map((row) => {
@@ -69,8 +93,8 @@ export default async function ScenariosPage() {
       <ScenariosClient
         workspace={workspace}
         todayISO={todayInTimezoneISO(workspace.reminder_timezone)}
-        playbooks={(playbooks ?? []) as PlaybookRow[]}
-        initialRules={(rules ?? []) as ReminderRuleRow[]}
+        playbooks={(playbooksRes.data ?? []) as PlaybookRow[]}
+        initialRules={(rulesRes.data ?? []) as ReminderRuleRow[]}
         sampleReceivables={sampleReceivables}
         emailConnections={emailConnections}
       />

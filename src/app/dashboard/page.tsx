@@ -5,7 +5,6 @@ import {
   type DashboardReceivable,
   type FollowupStat,
 } from '@/components/dashboard/DashboardClient';
-import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
 import { loadWorkspaceEmailConnections } from '@/lib/email/connections';
 import { todayInTimezoneISO } from '@/lib/billing/dates';
@@ -20,9 +19,8 @@ export default async function DashboardPage({
 }) {
   const sp = searchParams ? await searchParams : undefined;
   const initialSearchQuery = sp?.q ?? '';
-  const { workspace, userEmail } = await requireWorkspaceContext();
+  const { workspace, userEmail, db } = await requireWorkspaceContext();
 
-  const supabase = await createClient();
   const todayISO = todayInTimezoneISO(workspace.reminder_timezone);
 
   const [
@@ -33,28 +31,28 @@ export default async function DashboardPage({
     { count: quickDocsCount },
     { count: meetingNotesCount },
   ] = await Promise.all([
-    supabase
+    db
       .from('playbooks')
       .select('*')
       .eq('workspace_id', workspace.id)
       .order('created_at', { ascending: true }),
-    supabase
+    db
       .from('receivables')
       .select('*, contacts(*)')
       .eq('workspace_id', workspace.id)
       .order('due_date', { ascending: true }),
-    supabase
+    db
       .from('reminder_logs')
       .select('*')
       .eq('workspace_id', workspace.id)
       .in('status', ['SENT', 'DELIVERED', 'OPENED', 'DRAFT_REVIEW', 'BOUNCED', 'COMPLAINED', 'FAILED'])
       .order('created_at', { ascending: false }),
-    loadWorkspaceEmailConnections(supabase, workspace),
-    supabase
+    loadWorkspaceEmailConnections(db, workspace),
+    db
       .from('quick_documents')
       .select('id', { count: 'exact', head: true })
       .eq('workspace_id', workspace.id),
-    supabase
+    db
       .from('meeting_notes')
       .select('id', { count: 'exact', head: true })
       .eq('workspace_id', workspace.id),

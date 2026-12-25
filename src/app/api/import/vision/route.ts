@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   const rl = await checkRateLimit('vision-import', user.id, 15, '10 m');
   if (!rl.allowed) return NextResponse.json({ error: 'RATE_LIMITED' }, { status: 429 });
 
-  const workspace = await fetchUserWorkspace(supabase, user.id);
+  const workspace = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!workspace) return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
 
   const tier = (workspace.plan_tier as PlanTier) ?? 'TRIAL';
@@ -103,7 +103,22 @@ export async function POST(request: Request) {
       requiresHumanConfirmation: true,
     });
   } catch (err) {
-    console.error('[vision-import] extraction failed', err instanceof Error ? err.message : 'unknown');
+    const code = err instanceof Error ? err.message : 'unknown';
+    console.error('[vision-import] extraction failed', code);
+    if (code === 'VISION_API_KEY_MISSING') {
+      return NextResponse.json(
+        {
+          storagePath,
+          mime: validation.mime,
+          draft: null,
+          error: 'VISION_NOT_CONFIGURED',
+          message:
+            'L’analyse automatique IA n’est pas encore activée sur cet environnement. Vous pouvez saisir les champs manuellement ci-dessous.',
+          requiresHumanConfirmation: true,
+        },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { storagePath, mime: validation.mime, draft: null, error: 'EXTRACTION_FAILED', requiresHumanConfirmation: true },
       { status: 200 }

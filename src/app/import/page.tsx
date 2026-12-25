@@ -1,12 +1,12 @@
 import { AppShell } from '@/components/layout/AppShell';
 import { ImportClient } from '@/components/import/ImportClient';
-import { createClient } from '@/lib/supabase/server';
 import { requireWorkspaceContext } from '@/lib/supabase/workspace-loader';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ImportPage() {
-  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail } = await requireWorkspaceContext();
+  const { workspace, userEmail, isDemo, hasUsedTrialForDemoEmail, db } =
+    await requireWorkspaceContext();
 
   if (isDemo) {
     return (
@@ -26,9 +26,7 @@ export default async function ImportPage() {
     );
   }
 
-  const supabase = await createClient();
-
-  const { data: csvProfile } = await supabase
+  const { data: csvProfile } = await db
     .from('integrations')
     .select('config_json')
     .eq('workspace_id', workspace.id)

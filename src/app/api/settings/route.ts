@@ -107,10 +107,12 @@ export async function PATCH(request: Request) {
   }
 
   const { fetchUserWorkspace } = await import('@/lib/supabase/workspace-resolver');
-  const currentWs = await fetchUserWorkspace(supabase, user.id);
+  const { getBestDbClient } = await import('@/lib/supabase/admin');
+  const currentWs = await fetchUserWorkspace(supabase, user.id, { userEmail: user.email });
   if (!currentWs) {
     return NextResponse.json({ error: 'WORKSPACE_NOT_FOUND' }, { status: 404 });
   }
+  const db = getBestDbClient(supabase);
 
   // Enforce recent re-authentication when modifying IBAN/BIC
   if (payload.bank_iban !== undefined || payload.bank_bic !== undefined) {
@@ -149,7 +151,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'INVALID_DATE' }, { status: 400 });
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('workspaces')
     .update(payload)
     .eq('id', currentWs.id)
@@ -168,7 +170,7 @@ export async function PATCH(request: Request) {
     delete corePayload.holiday_pause_start;
     delete corePayload.holiday_pause_end;
 
-    const retry = await supabase
+    const retry = await db
       .from('workspaces')
       .update(corePayload)
       .eq('id', currentWs.id)

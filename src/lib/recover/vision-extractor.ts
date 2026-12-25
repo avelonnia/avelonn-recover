@@ -1,6 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
-import { getServerEnv } from '@/lib/env';
+import { resolveAiConfig } from '@/lib/ai/provider';
 import { isValidISODate } from '@/lib/billing/dates';
 import { parseAmountToCents } from '@/lib/billing/money';
 import type { AllowedMime } from '@/lib/security/file-validation';
@@ -178,12 +178,33 @@ export async function extractReceivableWithVision(params: {
   mime: AllowedMime;
   fileName: string;
 }): Promise<ExtractedReceivableDraft> {
-  const env = getServerEnv();
+  const ai = resolveAiConfig();
+  if (!ai) {
+    throw new Error('VISION_API_KEY_MISSING');
+  }
   const base64 = Buffer.from(params.bytes).toString('base64');
 
-  const rawText = env.VISION_PROVIDER === 'gemini'
-    ? await callGeminiVision(base64, params.mime, env.VISION_MODEL, env.VISION_API_KEY)
-    : await callOpenAIVision(base64, params.mime, params.fileName, env.VISION_MODEL, env.VISION_API_KEY);
+  let rawText = '';
+  let lastErr: unknown = null;
+  for (const model of ai.models) {
+    try {
+      rawText =
+        ai.provider === 'gemini'
+          ? await callGeminiVision(base64, params.mime, model, ai.apiKey)
+          : await callOpenAIVision(base64, params.mime, params.fileName, model, ai.apiKey);
+      lastErr = null;
+      break;
+    } catch (err) {
+      lastErr = err;
+      if (err instanceof Error && err.message === 'VISION_PROVIDER_ERROR_404') {
+        continue;
+      }
+      throw err;
+    }
+  }
+  if (!rawText) {
+    throw lastErr instanceof Error ? lastErr : new Error('VISION_EMPTY_RESPONSE');
+  }
 
   const parsed = rawVisionOutputSchema.parse(extractJsonObject(rawText));
 

@@ -21,7 +21,10 @@ export async function DELETE() {
 
   const admin = createSupabaseAdmin();
 
-  const workspace = await fetchUserWorkspace(admin, user.id);
+  const workspace = await fetchUserWorkspace(admin, user.id, {
+    createIfMissing: false,
+    userEmail: user.email,
+  });
 
   if (workspace) {
     const { data: files } = await admin.storage.from('recover-pdfs').list(workspace.id);

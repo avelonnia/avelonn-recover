@@ -71,7 +71,10 @@ export async function GET(request: NextRequest) {
     }
 
     const user = data.user;
-    const existingWs = await fetchUserWorkspace(supabase, user.id);
+    const existingWs = await fetchUserWorkspace(supabase, user.id, {
+      createIfMissing: false,
+      userEmail: user.email,
+    });
 
     if (!existingWs) {
       const metaName =
